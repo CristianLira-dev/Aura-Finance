@@ -1,0 +1,18 @@
+.content {
+  color: #eaf2ff;
+}
+.content h1 {
+  margin: 0 0 28px;
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  letter-spacing: -0.04em;
+}
+.chartContainer {
+  padding: 26px;
+  border: 1px solid #3c3d81;
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    rgba(34, 38, 91, 0.75),
+    rgba(9, 28, 53, 0.85)
+  );
+}

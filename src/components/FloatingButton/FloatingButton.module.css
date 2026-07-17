@@ -1,0 +1,32 @@
+.button {
+  position: fixed;
+  right: 32px;
+  bottom: 32px;
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border: 0;
+  border-radius: 18px;
+  color: #041321;
+  background: linear-gradient(135deg, #4de4ff, #7c6cff);
+  box-shadow: 0 14px 30px rgba(77, 228, 255, 0.3);
+  font-size: 1.2rem;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 38px rgba(77, 228, 255, 0.42);
+}
+.button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .button {
+    right: 20px;
+    bottom: 20px;
+  }
+}

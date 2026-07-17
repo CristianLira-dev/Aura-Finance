@@ -1,34 +1,38 @@
-import React from 'react';
-import { FaHome, FaMoneyBillWave, FaWallet, FaChartPie, FaCalendarAlt } from 'react-icons/fa';
-
+import {
+  FaHome,
+  FaMoneyBillWave,
+  FaWallet,
+  FaChartPie,
+  FaCalendarAlt,
+} from "react-icons/fa";
+import styles from "./Sidebar.module.css";
 const menuItems = [
-  { id: 'dashboard', label: 'Resumo', icon: <FaHome /> },
-  { id: 'expenses', label: 'Despesas', icon: <FaMoneyBillWave /> },
-  { id: 'income', label: 'Receitas', icon: <FaWallet /> },
-  { id: 'categories', label: 'Categorias', icon: <FaChartPie /> },
-  { id: 'evolution', label: 'Evolução', icon: <FaCalendarAlt /> },
+  { id: "dashboard", label: "Resumo", icon: <FaHome /> },
+  { id: "expenses", label: "Despesas", icon: <FaMoneyBillWave /> },
+  { id: "income", label: "Receitas", icon: <FaWallet /> },
+  { id: "categories", label: "Categorias", icon: <FaChartPie /> },
+  { id: "evolution", label: "Evolução", icon: <FaCalendarAlt /> },
 ];
-
 function Sidebar({ activeTab, setActiveTab }) {
   return (
-    <div className="sidebar">
-      <div className="sidebar-logo">
-        <h2>Finanças</h2>
+    <aside className={styles.sidebar}>
+      <div className={styles.logo}>
+        <span className={styles.mark}>A</span>
+        <h2>Aura</h2>
       </div>
-      <ul className="sidebar-menu">
+      <ul className={styles.menu}>
         {menuItems.map((item) => (
           <li
             key={item.id}
-            className={activeTab === item.id ? 'active' : ''}
+            className={activeTab === item.id ? styles.active : ""}
             onClick={() => setActiveTab(item.id)}
           >
-            <span className="icon">{item.icon}</span>
+            <span className={styles.icon}>{item.icon}</span>
             <span>{item.label}</span>
           </li>
         ))}
       </ul>
-    </div>
+    </aside>
   );
 }
-
 export default Sidebar;

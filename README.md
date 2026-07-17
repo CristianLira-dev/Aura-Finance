@@ -1,8 +1,13 @@
-# React + Vite
+# Aura Finance
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Executar localmente
 
-Currently, two official plugins are available:
+1. Copie `.env.example` para `.env`.
+2. Defina `GROQ_API_KEY` com uma chave válida da Groq.
+3. Execute `npm run dev`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+O aplicativo estará disponível no endereço mostrado pelo Vite. O comando também inicia a API local, que mantém a chave da Groq fora do navegador.
+
+## Lançamentos com IA
+
+No botão de adicionar transação, selecione **Adicionar com IA** e descreva o lançamento em linguagem natural, por exemplo: `Paguei R$ 120 de internet hoje`. A IA preenche os campos para revisão; ao confirmar, o painel e os gráficos são atualizados imediatamente.

@@ -1,6 +1,4 @@
-import React from 'react';
-import Aura from './pages/aura';
-import './App.css';
+import Aura from "./pages/aura";
 
 function App() {
   return <Aura />;

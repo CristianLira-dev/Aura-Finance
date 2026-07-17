@@ -1,12 +1,14 @@
-import React from 'react';
-import { FaPlus } from 'react-icons/fa';
-
+import { FaPlus } from "react-icons/fa";
+import styles from "./FloatingButton.module.css";
 function FloatingButton({ onClick }) {
   return (
-    <button className="floating-btn" onClick={onClick}>
+    <button
+      className={styles.button}
+      onClick={onClick}
+      aria-label="Adicionar transação"
+    >
       <FaPlus />
     </button>
   );
 }
-
 export default FloatingButton;

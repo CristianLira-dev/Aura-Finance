@@ -1,75 +1,79 @@
-import React from 'react';
-import { Line } from 'react-chartjs-2';
-
+import { Line } from "react-chartjs-2";
+import {
+  CategoryScale,
+  Chart as ChartJS,
+  Legend,
+  LineElement,
+  LinearScale,
+  PointElement,
+  Tooltip,
+} from "chart.js";
+import styles from "./EvolutionChart.module.css";
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Tooltip,
+  Legend,
+);
 function EvolutionChart({ transactions }) {
-  // Agrupa por mês
   const months = {};
   transactions.forEach((t) => {
-    const month = t.date.slice(0, 7); // YYYY-MM
-    if (!months[month]) {
-      months[month] = { income: 0, expense: 0 };
-    }
-    if (t.type === 'income') {
-      months[month].income += t.amount;
-    } else {
-      months[month].expense += t.amount;
-    }
+    const month = t.date.slice(0, 7);
+    if (!months[month]) months[month] = { income: 0, expense: 0 };
+    months[month][t.type] += t.amount;
   });
-
-  const sortedMonths = Object.keys(months).sort();
-  const incomeData = sortedMonths.map((m) => months[m].income);
-  const expenseData = sortedMonths.map((m) => months[m].expense);
-  const balanceData = sortedMonths.map((m) => months[m].income - months[m].expense);
-
+  const labels = Object.keys(months).sort();
   const data = {
-    labels: sortedMonths,
+    labels,
     datasets: [
       {
-        label: 'Receitas',
-        data: incomeData,
-        borderColor: '#4CAF50',
-        backgroundColor: 'rgba(76, 175, 80, 0.2)',
+        label: "Receitas",
+        data: labels.map((m) => months[m].income),
+        borderColor: "#5cf0b4",
+        backgroundColor: "rgba(92, 240, 180, .1)",
         fill: true,
-        tension: 0.1,
+        tension: 0.3,
       },
       {
-        label: 'Despesas',
-        data: expenseData,
-        borderColor: '#f44336',
-        backgroundColor: 'rgba(244, 67, 54, 0.2)',
+        label: "Despesas",
+        data: labels.map((m) => months[m].expense),
+        borderColor: "#ff8298",
+        backgroundColor: "rgba(255, 130, 152, .1)",
         fill: true,
-        tension: 0.1,
+        tension: 0.3,
       },
       {
-        label: 'Saldo',
-        data: balanceData,
-        borderColor: '#2196F3',
-        backgroundColor: 'rgba(33, 150, 243, 0.2)',
+        label: "Saldo",
+        data: labels.map((m) => months[m].income - months[m].expense),
+        borderColor: "#61c8ff",
+        backgroundColor: "rgba(97, 200, 255, .1)",
         fill: true,
-        tension: 0.1,
+        tension: 0.3,
         borderDash: [5, 5],
       },
     ],
   };
-
   const options = {
     responsive: true,
-    plugins: {
-      legend: { position: 'top' },
-    },
+    plugins: { legend: { labels: { color: "#b9cde5" } } },
     scales: {
-      y: { beginAtZero: true },
+      y: {
+        beginAtZero: true,
+        ticks: { color: "#a9c0db" },
+        grid: { color: "#234568" },
+      },
+      x: { ticks: { color: "#a9c0db" }, grid: { display: false } },
     },
   };
-
   return (
-    <div className="tab-content">
-      <h2>Evolução Mensal</h2>
-      <div className="chart-container">
+    <section className={styles.content}>
+      <h1>Evolução mensal</h1>
+      <div className={styles.chartContainer}>
         <Line data={data} options={options} />
       </div>
-    </div>
+    </section>
   );
 }
-
 export default EvolutionChart;

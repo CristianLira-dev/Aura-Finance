@@ -1,0 +1,163 @@
+.content {
+  color: #eaf2ff;
+}
+.heading {
+  margin-bottom: 28px;
+}
+.heading p,
+.tableHeader p {
+  margin: 0 0 7px;
+  color: #67d8ff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.heading h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  letter-spacing: -0.04em;
+}
+.summaryCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.card {
+  min-height: 132px;
+  padding: 22px;
+  border: 1px solid #203a5e;
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    rgba(20, 49, 84, 0.9),
+    rgba(10, 29, 54, 0.88)
+  );
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+.card span {
+  display: block;
+  color: #9db5d2;
+  font-size: 0.9rem;
+}
+.card strong {
+  display: block;
+  margin-top: 14px;
+  font-size: clamp(1.25rem, 2.4vw, 1.8rem);
+  letter-spacing: -0.04em;
+}
+.income strong {
+  color: #5cf0b4;
+}
+.expense strong {
+  color: #ff8298;
+}
+.balance strong {
+  color: #61c8ff;
+}
+.overview {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.7fr) minmax(0, 1.3fr);
+  gap: 20px;
+  margin-top: 28px;
+  align-items: start;
+}
+.chartContainer,
+.tableCard {
+  padding: 24px;
+  border: 1px solid #203a5e;
+  border-radius: 18px;
+  background: rgba(12, 34, 62, 0.78);
+}
+.tableHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.tableHeader h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+}
+.tableHeader > span {
+  padding: 6px 9px;
+  border-radius: 99px;
+  color: #8fb1d2;
+  background: #102e50;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.tableScroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.86rem;
+}
+th {
+  padding: 0 12px 11px;
+  color: #7896b7;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+td {
+  padding: 13px 12px;
+  border-top: 1px solid #1b3d61;
+  color: #bbcee3;
+  white-space: nowrap;
+}
+td:first-child {
+  min-width: 132px;
+}
+td strong {
+  display: block;
+  color: #eaf2ff;
+  font-weight: 650;
+}
+td small {
+  display: block;
+  margin-top: 3px;
+  color: #7291b2;
+}
+.status {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 99px;
+  color: #58e6ae;
+  background: rgba(92, 240, 180, 0.1);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.amount {
+  color: #ff93a7;
+  font-weight: 700;
+}
+.empty {
+  margin: 0;
+  color: #8fa9c7;
+}
+@media (max-width: 950px) {
+  .overview {
+    grid-template-columns: 1fr;
+  }
+  .chartContainer {
+    max-width: 520px;
+    width: 100%;
+    margin: auto;
+  }
+}
+@media (max-width: 700px) {
+  .summaryCards {
+    grid-template-columns: 1fr;
+  }
+  .tableCard,
+  .chartContainer {
+    padding: 18px;
+  }
+}
