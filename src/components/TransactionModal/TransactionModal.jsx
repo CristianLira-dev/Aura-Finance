@@ -150,6 +150,7 @@ function TransactionModal({ isOpen, onClose, onAddTransaction }) {
                 onChange={(event) => setType(event.target.value)}
               >
                 <option value="expense">Despesa</option>
+                <option value="invest">Investimento</option>
                 <option value="income">Receita</option>
               </select>
             </div>

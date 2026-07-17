@@ -43,15 +43,19 @@ function Dashboard({ transactions }) {
         <h1>Resumo geral</h1>
       </div>
       <div className={styles.summaryCards}>
-        <div className={`${styles.card} ${styles.income}`}>
+        <div className={`${styles.cardreceita} ${styles.income}`}>
           <span>Receitas</span>
           <strong>{currency.format(totalIncome)}</strong>
         </div>
-        <div className={`${styles.card} ${styles.expense}`}>
+        <div className={`${styles.cardinvestimento} ${styles.invest}`}>
+          <span>Investimentos</span>
+          <strong>{currency.format(totalIncome)}</strong>
+        </div>
+        <div className={`${styles.carddespesa} ${styles.expense}`}>
           <span>Despesas</span>
           <strong>{currency.format(totalExpense)}</strong>
         </div>
-        <div className={`${styles.card} ${styles.balance}`}>
+        <div className={`${styles.cardsaldo} ${styles.balance}`}>
           <span>Saldo</span>
           <strong>{currency.format(totalIncome - totalExpense)}</strong>
         </div>

@@ -23,24 +23,61 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
-.card {
+.cardreceita {
   min-height: 132px;
   padding: 22px;
-  border: 1px solid #203a5e;
+  border-left: 5px solid #5cf0b4;
   border-radius: 18px;
   background: linear-gradient(
     145deg,
-    rgba(20, 49, 84, 0.9),
+    rgba(92, 240, 180, 0.4),
     rgba(10, 29, 54, 0.88)
   );
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
 }
-.card span {
+.cardinvestimento {
+  min-height: 132px;
+  padding: 22px;
+  border-left: 5px solid rgb(128, 22, 233);
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    rgb(128, 22, 233, 0.3),
+    rgba(10, 29, 54, 0.88)
+  );
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+
+.carddespesa {
+  min-height: 132px;
+  padding: 22px;
+  border-left: 5px solid #ff8298;
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 130, 152, 0.4),
+    rgba(10, 29, 54, 0.88)
+  );
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+.cardsaldo {
+  min-height: 132px;
+  padding: 22px;
+  border-left: 5px solid #61c8ff;
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    rgba(97, 200, 255, 0.3),
+    rgba(10, 29, 54, 0.88)
+  );
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+.cardreceita span, .cardinvestimento span, .carddespesa span, .cardsaldo span {
   display: block;
-  color: #9db5d2;
+  color: #fafafa;
   font-size: 0.9rem;
 }
-.card strong {
+.cardreceita strong, .cardinvestimento strong, .carddespesa strong, .cardsaldo strong {
   display: block;
   margin-top: 14px;
   font-size: clamp(1.25rem, 2.4vw, 1.8rem);
@@ -54,6 +91,9 @@
 }
 .balance strong {
   color: #61c8ff;
+}
+.invest strong {
+  color: rgb(128, 22, 233);
 }
 .overview {
   display: grid;

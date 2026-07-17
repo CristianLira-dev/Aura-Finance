@@ -16,6 +16,10 @@
 * {
   box-sizing: border-box;
 }
+::selection{
+  background-color: rgba(97, 200, 255, 1);
+  color: white;
+}
 body {
   margin: 0;
   min-width: 320px;
