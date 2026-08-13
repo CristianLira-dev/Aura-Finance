@@ -18,110 +18,61 @@ function Aura() {
   const [isModalOpen, setModalOpen] = useState(false);
 
   const getAuthToken = () => localStorage.getItem("authToken");
-
   const API_BASE = import.meta.env.VITE_API_URL || "";
-
-  // debug: show resolved API base at runtime
-  console.log("[aura] API_BASE:", API_BASE);
 
   const authFetch = async (path, options = {}) => {
     const token = getAuthToken();
     if (!token) throw new Error("Usuário não autenticado.");
-    const headers = { ...(options.headers || {}), Authorization: `Bearer ${token}` };
+
+    const headers = {
+      ...(options.headers || {}),
+      Authorization: `Bearer ${token}`,
+    };
+
     return fetch(API_BASE + path, { ...options, headers });
   };
 
+  const readJsonOrError = async (response, fallbackMessage) => {
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || fallbackMessage);
+    return payload;
+  };
+
   const fetchTransactions = async () => {
-    try {
-      const response = await authFetch("/api/transactions");
-      if (!response.ok) throw new Error("Falha ao carregar transações.");
-      const data = await response.json();
-      setTransactions(data);
-    } catch (error) {
-      console.error(error);
-    }
+    const response = await authFetch("/api/transactions");
+    const data = await readJsonOrError(response, "Falha ao carregar transações.");
+    setTransactions(data);
   };
 
   const fetchScheduledTransactions = async () => {
-    try {
-      const response = await authFetch("/api/scheduled-transactions");
-      if (!response.ok) throw new Error("Falha ao carregar agendados.");
-      const data = await response.json();
-      setScheduledTransactions(data);
-    } catch (error) {
-      console.error(error);
-    }
+    const response = await authFetch("/api/scheduled-transactions");
+    const data = await readJsonOrError(response, "Falha ao carregar agendamentos.");
+    setScheduledTransactions(data);
   };
 
   const fetchInvestmentBoxes = async () => {
-    try {
-      const response = await authFetch("/api/investment-boxes");
-      if (!response.ok) throw new Error("Falha ao carregar caixinhas de investimento.");
-      const data = await response.json();
-      setInvestmentBoxes(data.map((box) => ({ ...box, active: true })));
-    } catch (error) {
-      console.error(error);
-    }
+    const response = await authFetch("/api/investment-boxes");
+    const data = await readJsonOrError(response, "Falha ao carregar caixinhas de investimento.");
+    setInvestmentBoxes(data);
   };
 
-  const formatISODate = (date) => date.toISOString().split("T")[0];
-
-  const addOneMonth = (dateString) => {
-    const dateObject = new Date(`${dateString}T00:00:00`);
-    const day = dateObject.getDate();
-
-    dateObject.setMonth(dateObject.getMonth() + 1);
-    if (dateObject.getDate() !== day) {
-      dateObject.setDate(0);
-    }
-
-    return formatISODate(dateObject);
-  };
-
-  const handleAddTransaction = async (newTransaction) => {
-    try {
-      const response = await authFetch("/api/transactions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newTransaction),
-      });
-      if (!response.ok) throw new Error("Erro ao salvar transação.");
-      const saved = await response.json();
-      setTransactions((currentTransactions) => [...currentTransactions, saved]);
-    } catch (error) {
-      console.error(error);
-      setTransactions((currentTransactions) => [
-        ...currentTransactions,
-        { ...newTransaction, createdAt: new Date().toISOString() },
-      ]);
-    }
-  };
-
-  const handleAddScheduledTransaction = async (newScheduled) => {
-    try {
-      const response = await authFetch("/api/scheduled-transactions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newScheduled),
-      });
-      if (!response.ok) throw new Error("Erro ao salvar agendamento.");
-      await response.json();
-      fetchScheduledTransactions();
-    } catch (error) {
-      console.error(error);
-      setScheduledTransactions((currentScheduled) => [
-        ...currentScheduled,
-        { ...newScheduled, id: crypto.randomUUID() },
-      ]);
-    }
+  const fetchActivityLog = async () => {
+    const response = await authFetch("/api/activity-logs");
+    const data = await readJsonOrError(response, "Falha ao carregar o histórico de atividades.");
+    setActivityLog(data);
   };
 
   useEffect(() => {
-    if (getAuthToken()) {
-      fetchTransactions();
-      fetchScheduledTransactions();
-      fetchInvestmentBoxes();
-    }
+    if (!getAuthToken()) return;
+
+    Promise.all([
+      fetchTransactions(),
+      fetchScheduledTransactions(),
+      fetchInvestmentBoxes(),
+      fetchActivityLog(),
+    ]).catch((error) => console.error(error));
+    // A carga inicial é intencionalmente executada apenas ao montar o painel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const totalIncome = transactions
@@ -135,34 +86,34 @@ function Aura() {
     .reduce((total, box) => total + box.amount, 0);
   const availableBalance = totalIncome - totalExpense - totalInvested;
 
+  const handleAddTransaction = async (newTransaction) => {
+    const response = await authFetch("/api/transactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newTransaction),
+    });
+    await readJsonOrError(response, "Erro ao salvar transação.");
+    await fetchTransactions();
+  };
+
+  const handleAddScheduledTransaction = async (newScheduled) => {
+    const response = await authFetch("/api/scheduled-transactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newScheduled),
+    });
+    await readJsonOrError(response, "Erro ao salvar agendamento.");
+    await fetchScheduledTransactions();
+  };
+
   const handleCreateBox = async ({ name, cdiPercent }) => {
-    try {
-      const response = await authFetch("/api/investment-boxes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, cdiPercent }),
-      });
-      if (!response.ok) throw new Error("Erro ao criar caixinha.");
-      const saved = await response.json();
-      setInvestmentBoxes((boxes) => [...boxes, { ...saved, active: true }]);
-      setActivityLog((events) => [
-        ...events,
-        {
-          id: crypto.randomUUID(),
-          type: "box-created",
-          description: name,
-          category: "Caixinha criada",
-          createdAt: new Date().toISOString(),
-        },
-      ]);
-    } catch (error) {
-      console.error(error);
-      const id = crypto.randomUUID();
-      setInvestmentBoxes((boxes) => [
-        ...boxes,
-        { id, name, amount: 0, cdiPercent, active: true },
-      ]);
-    }
+    const response = await authFetch("/api/investment-boxes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, cdiPercent }),
+    });
+    await readJsonOrError(response, "Erro ao criar caixinha.");
+    await Promise.all([fetchInvestmentBoxes(), fetchActivityLog()]);
   };
 
   const handleTransferToBox = async ({ boxId, amount }) => {
@@ -176,40 +127,22 @@ function Aura() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amount }),
       });
-      if (!response.ok) throw new Error("Erro ao transferir para caixinha.");
-      const updated = await response.json();
-      setInvestmentBoxes((boxes) =>
-        boxes.map((box) =>
-          box.id === boxId ? { ...box, amount: updated.amount } : box,
-        ),
-      );
-      const box = investmentBoxes.find((item) => item.id === boxId);
-      setActivityLog((events) => [
-        ...events,
-        {
-          id: crypto.randomUUID(),
-          type: "investment-transfer",
-          description: `Aporte em ${box?.name || "caixinha"}`,
-          category: "Transferência para investimento",
-          amount,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
+      await readJsonOrError(response, "Erro ao transferir para caixinha.");
+      await Promise.all([fetchInvestmentBoxes(), fetchActivityLog()]);
       return { success: true };
     } catch (error) {
       console.error(error);
-      return { error: "Erro ao transferir para a caixinha." };
+      return { error: error.message || "Erro ao transferir para a caixinha." };
     }
   };
 
   const handleDeleteTransaction = async (id) => {
-    try {
-      const response = await authFetch(`/api/transactions/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error("Erro ao excluir transação.");
-      setTransactions((current) => current.filter((t) => t.id !== id));
-    } catch (error) {
-      console.error(error);
+    const response = await authFetch(`/api/transactions/${id}`, { method: "DELETE" });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error || "Erro ao excluir transação.");
     }
+    await fetchTransactions();
   };
 
   const renderContent = () => {
@@ -242,7 +175,15 @@ function Aura() {
       case "evolution":
         return <EvolutionChart transactions={transactions} />;
       default:
-        return <Dashboard transactions={transactions} activityLog={activityLog} onDeleteTransaction={handleDeleteTransaction} />;
+        return (
+          <Dashboard
+            transactions={transactions}
+            activityLog={activityLog}
+            totalInvested={totalInvested}
+            scheduledTransactions={scheduledTransactions}
+            onDeleteTransaction={handleDeleteTransaction}
+          />
+        );
     }
   };
 

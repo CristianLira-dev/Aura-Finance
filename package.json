@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "node backend/server.js",
-    "test": "vitest",
     "dev:web": "vite",
+    "dev:full": "concurrently \"npm run dev:web\" \"npm run dev:api\"",
+    "db:migrate": "node backend/migrate.js",
+    "test": "vitest",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

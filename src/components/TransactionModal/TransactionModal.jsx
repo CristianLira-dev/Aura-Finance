@@ -48,9 +48,13 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
 
     try {
       const API_BASE = import.meta.env.VITE_API_URL || "";
+      const token = localStorage.getItem("authToken");
       const response = await fetch(API_BASE + "/api/transactions/parse", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ description: aiDescription }),
       });
       const transaction = await response.json();
@@ -70,7 +74,7 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
     }
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     if (!amount || !category) {
       alert("Preencha todos os campos!");
@@ -80,15 +84,18 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
     const effectiveDescription = description || category || (type === "expense" ? "Despesa" : "Receita");
 
     if (scheduleType === "none") {
-      onAddTransaction({
-        id: Date.now(),
-        type,
-        amount: Number(amount),
-        description: effectiveDescription,
-        category,
-        date,
-      });
-      handleClose();
+      try {
+        await onAddTransaction({
+          type,
+          amount: Number(amount),
+          description: effectiveDescription,
+          category,
+          date,
+        });
+        handleClose();
+      } catch (error) {
+        alert(error.message || "Não foi possível salvar a transação.");
+      }
       return;
     }
 
@@ -97,15 +104,19 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
       return;
     }
 
-    onAddScheduledTransaction?.({
-      type,
-      amount: Number(amount),
-      description: effectiveDescription,
-      category,
-      nextDate,
-      recurrence,
-    });
-    handleClose();
+    try {
+      await onAddScheduledTransaction?.({
+        type,
+        amount: Number(amount),
+        description: effectiveDescription,
+        category,
+        nextDate,
+        recurrence,
+      });
+      handleClose();
+    } catch (error) {
+      alert(error.message || "Não foi possível salvar o agendamento.");
+    }
   };
 
   if (!isOpen) return null;
@@ -142,7 +153,8 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
             type="button"
             onClick={() => setMode("ai")}
           >
-            ✨ Adicionar com IA
+                        Adicionar com IA
+
           </button>
         </div>
 

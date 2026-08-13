@@ -28,7 +28,7 @@ function Login() {
       localStorage.setItem("authToken", data.token);
       localStorage.setItem("authName", data.name);
       navigate("/");
-    } catch (error) {
+    } catch {
       setError("Erro ao conectar com o servidor.");
     }
   };
