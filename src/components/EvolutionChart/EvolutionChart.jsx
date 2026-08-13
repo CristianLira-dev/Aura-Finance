@@ -22,7 +22,7 @@ function EvolutionChart({ transactions }) {
   transactions.forEach((t) => {
     const month = t.date.slice(0, 7);
     if (!months[month]) months[month] = { income: 0, expense: 0 };
-    months[month][t.type] += t.amount;
+    if (t.type === "income" || t.type === "expense") months[month][t.type] += t.amount;
   });
   const labels = Object.keys(months).sort();
   const data = {

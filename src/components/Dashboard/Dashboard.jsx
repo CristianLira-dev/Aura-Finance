@@ -1,17 +1,31 @@
 import { Pie } from "react-chartjs-2";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js";
+import { FaTrash } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
-function Dashboard({ transactions }) {
+function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTransactions = [], onDeleteTransaction }) {
   const totalIncome = transactions
-    .filter((t) => t.type === "income")
-    .reduce((acc, t) => acc + t.amount, 0);
-  const expenses = transactions
-    .filter((t) => t.type === "expense")
-    .sort((a, b) => new Date(b.date) - new Date(a.date));
-  const totalExpense = expenses.reduce((acc, t) => acc + t.amount, 0);
+    .filter((transaction) => transaction.type === "income")
+    .reduce((total, transaction) => total + transaction.amount, 0);
+  const totalExpense = transactions
+    .filter((transaction) => transaction.type === "expense")
+    .reduce((total, transaction) => total + transaction.amount, 0);
+  const recentRecords = [
+    ...transactions.map((transaction) => ({
+      ...transaction,
+      recordType: transaction.type,
+      recordDate: transaction.date,
+      sortDate: transaction.createdAt || `${transaction.date}T12:00:00`,
+    })),
+    ...activityLog.map((event) => ({
+      ...event,
+      recordType: event.type,
+      recordDate: event.createdAt.slice(0, 10),
+      sortDate: event.createdAt,
+    })),
+  ].sort((first, second) => new Date(second.sortDate) - new Date(first.sortDate));
   const currency = new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
@@ -21,19 +35,32 @@ function Dashboard({ transactions }) {
     month: "short",
     year: "numeric",
   });
+  const totalScheduled = scheduledTransactions.length;
+  const upcomingScheduled = [...scheduledTransactions]
+    .sort((first, second) => new Date(first.nextDate) - new Date(second.nextDate))
+    .slice(0, 4);
+
   const data = {
     labels: ["Receitas", "Despesas"],
-    datasets: [
-      {
-        data: [totalIncome, totalExpense],
-        backgroundColor: ["#5cf0b4", "#ff8298"],
-        borderColor: ["#102b4d", "#102b4d"],
-        borderWidth: 3,
-      },
-    ],
+    datasets: [{
+      data: [totalIncome, totalExpense],
+      backgroundColor: ["#5cf0b4", "#ff8298"],
+      borderColor: ["#102b4d", "#102b4d"],
+      borderWidth: 3,
+    }],
   };
   const options = {
     plugins: { legend: { position: "bottom", labels: { color: "#b9cde5" } } },
+  };
+  const recordDetails = {
+    income: { label: "Receita", status: "Recebido", amountPrefix: "+" },
+    expense: { label: "Despesa", status: "Pago", amountPrefix: "-" },
+    "investment-transfer": {
+      label: "Investimento",
+      status: "Transferido",
+      amountPrefix: "+",
+    },
+    "box-created": { label: "Caixinha", status: "Criada", amountPrefix: "" },
   };
 
   return (
@@ -44,74 +71,90 @@ function Dashboard({ transactions }) {
       </div>
       <div className={styles.summaryCards}>
         <div className={`${styles.cardreceita} ${styles.income}`}>
-          <span>Receitas</span>
-          <strong>{currency.format(totalIncome)}</strong>
+          <span>Receitas</span><strong>{currency.format(totalIncome)}</strong>
         </div>
         <div className={`${styles.cardinvestimento} ${styles.invest}`}>
-          <span>Investimentos</span>
-          <strong>{currency.format(totalIncome)}</strong>
+          <span>Investimentos</span><strong>{currency.format(totalInvested)}</strong>
         </div>
         <div className={`${styles.carddespesa} ${styles.expense}`}>
-          <span>Despesas</span>
-          <strong>{currency.format(totalExpense)}</strong>
+          <span>Despesas</span><strong>{currency.format(totalExpense)}</strong>
+        </div>
+        <div className={`${styles.cardagendados} ${styles.scheduled}`}>
+          <span>Programados</span><strong>{totalScheduled}</strong>
         </div>
         <div className={`${styles.cardsaldo} ${styles.balance}`}>
-          <span>Saldo</span>
-          <strong>{currency.format(totalIncome - totalExpense)}</strong>
+          <span>Saldo</span><strong>{currency.format(totalIncome - totalExpense - totalInvested)}</strong>
         </div>
       </div>
       <div className={styles.overview}>
         <div className={styles.chartContainer}>
           <Pie data={data} options={options} />
+          <div className={styles.scheduledPanel}>
+            <div className={styles.scheduledHeader}>
+              <p>Próximos lançamentos</p>
+              <span>{upcomingScheduled.length} itens</span>
+            </div>
+            {upcomingScheduled.length ? (
+              <ul className={styles.scheduledList}>
+                {upcomingScheduled.map((item) => (
+                  <li key={item.id}>
+                    <strong>{item.description}</strong>
+                    <small>{item.category} • {date.format(new Date(`${item.nextDate}T00:00:00`))}</small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.empty}>Nenhum lançamento agendado.</p>
+            )}
+          </div>
         </div>
         <div className={styles.tableCard}>
           <div className={styles.tableHeader}>
-            <div>
-              <p>Registros recentes</p>
-              <h2>Despesas</h2>
-            </div>
-            <span>{expenses.length} lançamentos</span>
+            <div><p>Registros recentes</p><h2>Todos os lançamentos</h2></div>
+            <span>{recentRecords.length} lançamentos</span>
           </div>
-          {expenses.length ? (
+          {recentRecords.length ? (
             <div className={styles.tableScroll}>
               <table>
-                <thead>
-                  <tr>
-                    <th>Detalhe</th>
-                    <th>Categoria</th>
-                    <th>Data</th>
-                    <th>Status</th>
-                    <th>Valor</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Detalhe</th><th>Categoria</th><th>Data</th><th>Status</th><th>Valor</th><th>Ações</th></tr></thead>
                 <tbody>
-                  {expenses.map((expense) => (
-                    <tr key={expense.id}>
-                      <td>
-                        <strong>{expense.description}</strong>
-                        <small>Saída registrada</small>
-                      </td>
-                      <td>{expense.category}</td>
-                      <td>
-                        {date.format(new Date(`${expense.date}T12:00:00`))}
-                      </td>
-                      <td>
-                        <span className={styles.status}>Pago</span>
-                      </td>
-                      <td className={styles.amount}>
-                        -{currency.format(expense.amount)}
-                      </td>
-                    </tr>
-                  ))}
+                  {recentRecords.map((record) => {
+                    const details = recordDetails[record.recordType];
+                    return (
+                      <tr key={record.id}>
+                        <td><strong>{record.description}</strong><small>{details.label}</small></td>
+                        <td>{record.category}</td>
+                        <td>{date.format(new Date(`${record.recordDate}T12:00:00`))}</td>
+                        <td><span className={styles.status}>{details.status}</span></td>
+                        <td className={`${styles.amount} ${styles[record.recordType]}`}>
+                          {record.amount ? `${details.amountPrefix}${currency.format(record.amount)}` : "—"}
+                        </td>
+                        <td>
+                          {onDeleteTransaction && (record.recordType === "income" || record.recordType === "expense") && record.id ? (
+                            <button
+                              className={styles.deleteBtn}
+                              onClick={() => {
+                                if (window.confirm("Confirma exclusão deste lançamento?")) {
+                                  onDeleteTransaction(record.id);
+                                }
+                              }}
+                              aria-label="Excluir lançamento"
+                            >
+                              <FaTrash />
+                            </button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-          ) : (
-            <p className={styles.empty}>Nenhuma despesa registrada ainda.</p>
-          )}
+          ) : <p className={styles.empty}>Nenhum lançamento registrado ainda.</p>}
         </div>
       </div>
     </section>
   );
 }
+
 export default Dashboard;

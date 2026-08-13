@@ -4,12 +4,14 @@ import {
   FaWallet,
   FaChartPie,
   FaCalendarAlt,
+  FaPiggyBank,
 } from "react-icons/fa";
 import styles from "./Sidebar.module.css";
 const menuItems = [
   { id: "dashboard", label: "Resumo", icon: <FaHome /> },
   { id: "expenses", label: "Despesas", icon: <FaMoneyBillWave /> },
   { id: "income", label: "Receitas", icon: <FaWallet /> },
+  { id: "investments", label: "Caixinhas", icon: <FaPiggyBank /> },
   { id: "categories", label: "Categorias", icon: <FaChartPie /> },
   { id: "evolution", label: "Evolução", icon: <FaCalendarAlt /> },
 ];

@@ -20,7 +20,7 @@
 }
 .summaryCards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 .cardreceita {
@@ -43,6 +43,19 @@
   background: linear-gradient(
     145deg,
     rgb(128, 22, 233, 0.3),
+    rgba(10, 29, 54, 0.88)
+  );
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+
+.cardagendados {
+  min-height: 132px;
+  padding: 22px;
+  border-left: 5px solid #6bf0ff;
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    rgba(107, 240, 255, 0.3),
     rgba(10, 29, 54, 0.88)
   );
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
@@ -138,6 +151,56 @@ table {
   text-align: left;
   font-size: 0.86rem;
 }
+.scheduledPanel {
+  margin-top: 24px;
+  border: 1px solid #1b3d61;
+  border-radius: 18px;
+  padding: 18px;
+  background: rgba(3, 16, 31, 0.7);
+}
+.scheduledHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.scheduledHeader p {
+  margin: 0;
+  color: #8bf5ff;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.scheduledHeader span {
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: #8fb1d2;
+  background: #102e50;
+  font-size: 0.75rem;
+}
+.scheduledList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scheduledList li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(8, 22, 40, 0.9);
+}
+.scheduledList strong {
+  color: #f5faff;
+  font-size: 0.95rem;
+}
+.scheduledList small {
+  color: #92b5d1;
+  font-size: 0.82rem;
+}
 th {
   padding: 0 12px 11px;
   color: #7896b7;
@@ -178,6 +241,9 @@ td small {
   color: #ff93a7;
   font-weight: 700;
 }
+.amount.income { color: #5cf0b4; }
+.amount.investment-transfer { color: #c2a8ff; }
+.amount.box-created { color: #8fa9c7; }
 .empty {
   margin: 0;
   color: #8fa9c7;

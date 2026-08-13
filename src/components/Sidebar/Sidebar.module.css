@@ -74,7 +74,7 @@
     padding: 0 4px 15px;
   }
   .menu {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 5px;
   }
   .menu li {

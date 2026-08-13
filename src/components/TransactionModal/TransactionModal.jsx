@@ -4,13 +4,16 @@ import styles from "./TransactionModal.module.css";
 
 const getToday = () => new Date().toISOString().split("T")[0];
 
-function TransactionModal({ isOpen, onClose, onAddTransaction }) {
+function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTransaction }) {
   const [mode, setMode] = useState("manual");
   const [type, setType] = useState("expense");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
   const [date, setDate] = useState(getToday());
+  const [scheduleType, setScheduleType] = useState("none");
+  const [nextDate, setNextDate] = useState(getToday());
+  const [recurrence, setRecurrence] = useState("one-time");
   const [aiDescription, setAiDescription] = useState("");
   const [isLoadingAi, setIsLoadingAi] = useState(false);
   const [aiError, setAiError] = useState("");
@@ -21,6 +24,9 @@ function TransactionModal({ isOpen, onClose, onAddTransaction }) {
     setDescription("");
     setCategory("");
     setDate(getToday());
+    setScheduleType("none");
+    setNextDate(getToday());
+    setRecurrence("one-time");
     setAiDescription("");
     setAiError("");
   };
@@ -41,7 +47,8 @@ function TransactionModal({ isOpen, onClose, onAddTransaction }) {
     setAiError("");
 
     try {
-      const response = await fetch("/api/transactions/parse", {
+      const API_BASE = import.meta.env.VITE_API_URL || "";
+      const response = await fetch(API_BASE + "/api/transactions/parse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ description: aiDescription }),
@@ -65,18 +72,38 @@ function TransactionModal({ isOpen, onClose, onAddTransaction }) {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (!amount || !description || !category) {
+    if (!amount || !category) {
       alert("Preencha todos os campos!");
       return;
     }
 
-    onAddTransaction({
-      id: Date.now(),
+    const effectiveDescription = description || category || (type === "expense" ? "Despesa" : "Receita");
+
+    if (scheduleType === "none") {
+      onAddTransaction({
+        id: Date.now(),
+        type,
+        amount: Number(amount),
+        description: effectiveDescription,
+        category,
+        date,
+      });
+      handleClose();
+      return;
+    }
+
+    if (!nextDate) {
+      alert("Escolha uma data para o agendamento.");
+      return;
+    }
+
+    onAddScheduledTransaction?.({
       type,
       amount: Number(amount),
-      description,
+      description: effectiveDescription,
       category,
-      date,
+      nextDate,
+      recurrence,
     });
     handleClose();
   };
@@ -150,7 +177,6 @@ function TransactionModal({ isOpen, onClose, onAddTransaction }) {
                 onChange={(event) => setType(event.target.value)}
               >
                 <option value="expense">Despesa</option>
-                <option value="invest">Investimento</option>
                 <option value="income">Receita</option>
               </select>
             </div>
@@ -167,16 +193,6 @@ function TransactionModal({ isOpen, onClose, onAddTransaction }) {
               />
             </div>
             <div className={styles.formGroup}>
-              <label htmlFor="transaction-description">Descrição</label>
-              <input
-                id="transaction-description"
-                type="text"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Ex.: Aluguel"
-              />
-            </div>
-            <div className={styles.formGroup}>
               <label htmlFor="transaction-category">Categoria</label>
               <input
                 id="transaction-category"
@@ -187,14 +203,50 @@ function TransactionModal({ isOpen, onClose, onAddTransaction }) {
               />
             </div>
             <div className={styles.formGroup}>
-              <label htmlFor="transaction-date">Data</label>
-              <input
-                id="transaction-date"
-                type="date"
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
-              />
+              <label htmlFor="transaction-schedule">Agendamento</label>
+              <select
+                id="transaction-schedule"
+                value={scheduleType}
+                onChange={(event) => setScheduleType(event.target.value)}
+              >
+                <option value="none">Registrar agora</option>
+                <option value="scheduled">Programar lançamento</option>
+              </select>
             </div>
+            {scheduleType === "scheduled" ? (
+              <>
+                <div className={styles.formGroup}>
+                  <label htmlFor="transaction-next-date">Próxima data</label>
+                  <input
+                    id="transaction-next-date"
+                    type="date"
+                    value={nextDate}
+                    onChange={(event) => setNextDate(event.target.value)}
+                  />
+                </div>
+                <div className={styles.formGroup}>
+                  <label htmlFor="transaction-recurrence">Recorrência</label>
+                  <select
+                    id="transaction-recurrence"
+                    value={recurrence}
+                    onChange={(event) => setRecurrence(event.target.value)}
+                  >
+                    <option value="one-time">Uma vez</option>
+                    <option value="monthly">Mensal</option>
+                  </select>
+                </div>
+              </>
+            ) : (
+              <div className={styles.formGroup}>
+                <label htmlFor="transaction-date">Data</label>
+                <input
+                  id="transaction-date"
+                  type="date"
+                  value={date}
+                  onChange={(event) => setDate(event.target.value)}
+                />
+              </div>
+            )}
             <button type="submit" className={styles.submitButton}>
               Adicionar
             </button>
