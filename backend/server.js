@@ -7,6 +7,7 @@ import {
   validateSupabaseEnvironment,
   verifySupabaseConnection,
 } from "./supabase.js";
+import { buildCsv, buildOfx, buildPdf } from "./statement-export.js";
 
 validateSupabaseEnvironment();
 
@@ -213,6 +214,48 @@ app.get("/api/transactions", authenticate, asyncRoute(async (req, res) => {
     .order("created_at", { ascending: false });
   if (error) throw databaseError(error);
   res.json(data.map(serializeTransaction));
+}));
+
+app.get("/api/statement/export/:format", authenticate, asyncRoute(async (req, res) => {
+  const format = String(req.params.format || "").toLowerCase();
+  const from = toIsoDate(req.query.from);
+  const to = toIsoDate(req.query.to);
+
+  if (!["csv", "ofx", "pdf"].includes(format)) {
+    return res.status(400).json({ error: "Formato de exportação inválido." });
+  }
+  if (!from || !to || from > to) {
+    return res.status(400).json({ error: "Informe um período válido para o extrato." });
+  }
+
+  const { data, error } = await getSupabaseAdmin()
+    .from("transactions")
+    .select("id, type, amount, description, category, transaction_date")
+    .eq("user_id", req.user.id)
+    .gte("transaction_date", from)
+    .lte("transaction_date", to)
+    .order("transaction_date", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw databaseError(error);
+
+  const transactions = data.map(serializeTransaction);
+  const range = { from, to };
+  const filename = `aura-extrato-${from}-${to}.${format}`;
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
+  if (format === "csv") {
+    res.type("text/csv; charset=utf-8").send(buildCsv(transactions, range));
+    return;
+  }
+  if (format === "ofx") {
+    res.type("application/x-ofx").send(buildOfx(transactions, range));
+    return;
+  }
+
+  const pdf = await buildPdf(transactions, range);
+  res.type("application/pdf").send(pdf);
 }));
 
 app.post("/api/transactions", authenticate, asyncRoute(async (req, res) => {

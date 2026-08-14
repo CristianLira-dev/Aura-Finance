@@ -62,6 +62,32 @@ try {
   assert.equal(Number(persistedTransaction.amount), 100, "A requisição deve gravar o valor no banco.");
   assert.equal(persistedTransaction.description, "Receita de teste");
 
+  const csvExport = await request(app)
+    .get("/api/statement/export/csv")
+    .query({ from: "2026-08-01", to: "2026-08-14" })
+    .set(authorization)
+    .expect(200);
+  assert.match(csvExport.headers["content-type"], /text\/csv/);
+  assert.match(csvExport.text, /Receita de teste/);
+  assert.match(csvExport.text, /100,00/);
+
+  const ofxExport = await request(app)
+    .get("/api/statement/export/ofx")
+    .query({ from: "2026-08-01", to: "2026-08-14" })
+    .set(authorization)
+    .expect(200);
+  assert.match(ofxExport.headers["content-type"], /application\/x-ofx/);
+  assert.match(ofxExport.text, /<TRNTYPE>CREDIT<\/TRNTYPE>/);
+  assert.match(ofxExport.text, /<TRNAMT>100\.00<\/TRNAMT>/);
+
+  const pdfExport = await request(app)
+    .get("/api/statement/export/pdf")
+    .query({ from: "2026-08-01", to: "2026-08-14" })
+    .set(authorization)
+    .expect(200);
+  assert.match(pdfExport.headers["content-type"], /application\/pdf/);
+  assert.equal(pdfExport.body.subarray(0, 5).toString(), "%PDF-");
+
   const investmentBox = await request(app)
     .post("/api/investment-boxes")
     .set(authorization)

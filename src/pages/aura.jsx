@@ -7,6 +7,7 @@ import ExpensesChart from "../components/ExpensesChart/ExpensesChart";
 import IncomeChart from "../components/IncomeChart/IncomeChart";
 import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
 import InvestmentBoxes from "../components/InvestmentBoxes/InvestmentBoxes";
+import StatementExport from "../components/StatementExport/StatementExport";
 import styles from "./aura.module.css";
 
 function Aura() {
@@ -136,6 +137,27 @@ function Aura() {
     }
   };
 
+  const handleExportStatement = async ({ format, from, to }) => {
+    const response = await authFetch(`/api/statement/export/${format}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error || "Erro ao gerar o extrato.");
+    }
+
+    const blob = await response.blob();
+    const contentDisposition = response.headers.get("Content-Disposition") || "";
+    const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+    const filename = filenameMatch?.[1] || `aura-extrato-${from}-${to}.${format}`;
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  };
+
   const handleDeleteTransaction = async (id) => {
     const response = await authFetch(`/api/transactions/${id}`, { method: "DELETE" });
     if (!response.ok) {
@@ -174,6 +196,8 @@ function Aura() {
         return <ExpensesChart transactions={transactions} />;
       case "evolution":
         return <EvolutionChart transactions={transactions} />;
+      case "statement":
+        return <StatementExport onExport={handleExportStatement} />;
       default:
         return (
           <Dashboard

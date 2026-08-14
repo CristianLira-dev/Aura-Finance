@@ -5,6 +5,7 @@ import {
   FaChartPie,
   FaCalendarAlt,
   FaPiggyBank,
+  FaFileAlt,
 } from "react-icons/fa";
 import styles from "./Sidebar.module.css";
 const menuItems = [
@@ -14,6 +15,7 @@ const menuItems = [
   { id: "investments", label: "Caixinhas", icon: <FaPiggyBank /> },
   { id: "categories", label: "Categorias", icon: <FaChartPie /> },
   { id: "evolution", label: "Evolução", icon: <FaCalendarAlt /> },
+  { id: "statement", label: "Extrato", icon: <FaFileAlt /> },
 ];
 function Sidebar({ activeTab, setActiveTab }) {
   return (
