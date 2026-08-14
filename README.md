@@ -15,6 +15,7 @@ Copie `.env.example` para `.env` e preencha as variáveis do Supabase. A chave `
 | `SUPABASE_SECRET_KEY` | Chave exclusiva do backend para operações administrativas de dados. Nunca a exponha no navegador. |
 | `SUPABASE_JWKS_URL` | Endpoint público de chaves de assinatura do Supabase Auth. |
 | `CORS_ORIGIN` | Origem permitida para o cliente web; localmente, use `http://localhost:5173`. |
+| `SUPABASE_AUTO_CONFIRM_EMAIL` | Use `true` somente em desenvolvimento/teste para criar contas já confirmadas, sem enviar e-mails. Mantenha `false` em produção. |
 
 Instale as dependências e inicie a aplicação completa:
 

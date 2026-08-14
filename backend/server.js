@@ -143,6 +143,31 @@ app.post("/api/register", asyncRoute(async (req, res) => {
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 320) return res.status(400).json({ error: "Informe um e-mail válido." });
   if (password.length < 8 || password.length > 128) return res.status(400).json({ error: "A senha deve ter entre 8 e 128 caracteres." });
 
+  const autoConfirmEmail = process.env.SUPABASE_AUTO_CONFIRM_EMAIL === "true";
+
+  if (autoConfirmEmail) {
+    const { data: created, error: creationError } = await getSupabaseAdmin().auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { name },
+    });
+    if (creationError) return res.status(400).json({ error: creationError.message });
+
+    const { data: sessionData, error: sessionError } = await getSupabasePublic().auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (sessionError || !sessionData.session) {
+      throw new Error(sessionError?.message || "A conta foi criada, mas não foi possível iniciar a sessão.");
+    }
+
+    return res.status(201).json({
+      token: sessionData.session.access_token,
+      name: created.user.user_metadata?.name || name,
+    });
+  }
+
   const { data, error } = await getSupabasePublic().auth.signUp({
     email,
     password,
