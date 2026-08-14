@@ -20,7 +20,7 @@ Instale as dependências e inicie a aplicação completa:
 
 ```bash
 npm install
-npm run dev:full
+npm run dev
 ```
 
 O cliente Vite será iniciado na porta padrão e a API ficará disponível em `http://localhost:3001`.
