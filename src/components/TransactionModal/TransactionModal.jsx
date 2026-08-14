@@ -2,8 +2,24 @@ import { useState } from "react";
 import { MdClose } from "react-icons/md";
 import styles from "./TransactionModal.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
+import CustomSelect from "../CustomSelect/CustomSelect";
 
 const getToday = () => new Date().toISOString().split("T")[0];
+
+const transactionTypeOptions = [
+  { value: "expense", label: "Despesa" },
+  { value: "income", label: "Receita" },
+];
+
+const scheduleTypeOptions = [
+  { value: "none", label: "Registrar agora" },
+  { value: "scheduled", label: "Programar lançamento" },
+];
+
+const recurrenceOptions = [
+  { value: "one-time", label: "Uma vez" },
+  { value: "monthly", label: "Mensal" },
+];
 
 function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTransaction }) {
   const { notify } = useFeedback();
@@ -210,15 +226,14 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
         ) : (
           <form onSubmit={handleSubmit}>
             <div className={styles.formGroup}>
-              <label htmlFor="transaction-type">Tipo</label>
-              <select
+              <label id="transaction-type-label">Tipo</label>
+              <CustomSelect
                 id="transaction-type"
+                ariaLabelledBy="transaction-type-label"
                 value={type}
-                onChange={(event) => setType(event.target.value)}
-              >
-                <option value="expense">Despesa</option>
-                <option value="income">Receita</option>
-              </select>
+                onChange={setType}
+                options={transactionTypeOptions}
+              />
             </div>
             <div className={styles.formGroup}>
               <label htmlFor="transaction-amount">Valor (R$)</label>
@@ -243,15 +258,14 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
               />
             </div>
             <div className={styles.formGroup}>
-              <label htmlFor="transaction-schedule">Agendamento</label>
-              <select
+              <label id="transaction-schedule-label">Agendamento</label>
+              <CustomSelect
                 id="transaction-schedule"
+                ariaLabelledBy="transaction-schedule-label"
                 value={scheduleType}
-                onChange={(event) => setScheduleType(event.target.value)}
-              >
-                <option value="none">Registrar agora</option>
-                <option value="scheduled">Programar lançamento</option>
-              </select>
+                onChange={setScheduleType}
+                options={scheduleTypeOptions}
+              />
             </div>
             {scheduleType === "scheduled" ? (
               <>
@@ -265,15 +279,14 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
                   />
                 </div>
                 <div className={styles.formGroup}>
-                  <label htmlFor="transaction-recurrence">Recorrência</label>
-                  <select
+                  <label id="transaction-recurrence-label">Recorrência</label>
+                  <CustomSelect
                     id="transaction-recurrence"
+                    ariaLabelledBy="transaction-recurrence-label"
                     value={recurrence}
-                    onChange={(event) => setRecurrence(event.target.value)}
-                  >
-                    <option value="one-time">Uma vez</option>
-                    <option value="monthly">Mensal</option>
-                  </select>
+                    onChange={setRecurrence}
+                    options={recurrenceOptions}
+                  />
                 </div>
               </>
             ) : (

@@ -87,9 +87,7 @@
 }
 
 .inlineForm input,
-.inlineForm select,
-.transferCard input,
-.transferCard select {
+.transferCard input {
   width: 100%;
   padding: 11px 12px;
   border: 1px solid var(--color-border);
@@ -100,9 +98,7 @@
 }
 
 .inlineForm input:focus,
-.inlineForm select:focus,
-.transferCard input:focus,
-.transferCard select:focus {
+.transferCard input:focus {
   border-color: var(--color-blue);
   box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.18);
 }

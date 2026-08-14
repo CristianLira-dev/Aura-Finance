@@ -1,11 +1,19 @@
 import { useState } from "react";
 import { FaPlus, FaPiggyBank } from "react-icons/fa";
 import styles from "./InvestmentBoxes.module.css";
+import CustomSelect from "../CustomSelect/CustomSelect";
 
 const currency = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
 });
+
+const cdiOptions = [
+  { value: 100, label: "100% do CDI" },
+  { value: 110, label: "110% do CDI" },
+  { value: 120, label: "120% do CDI" },
+  { value: 130, label: "130% do CDI" },
+];
 
 function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
   const [boxName, setBoxName] = useState("");
@@ -13,6 +21,11 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
   const [selectedBoxId, setSelectedBoxId] = useState("");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
+
+  const boxOptions = [
+    { value: "", label: "Selecione uma caixinha", disabled: true },
+    ...boxes.map((box) => ({ value: box.id, label: box.name })),
+  ];
 
   const handleCreate = (event) => {
     event.preventDefault();
@@ -72,17 +85,14 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
             placeholder="Ex.: Reserva de emergência"
             maxLength="60"
           />
-          <label htmlFor="box-cdi">Porcentagem do CDI</label>
-          <select
+          <label id="box-cdi-label">Porcentagem do CDI</label>
+          <CustomSelect
             id="box-cdi"
+            ariaLabelledBy="box-cdi-label"
             value={cdiPercent}
-            onChange={(event) => setCdiPercent(Number(event.target.value))}
-          >
-            <option value={100}>100% do CDI</option>
-            <option value={110}>110% do CDI</option>
-            <option value={120}>120% do CDI</option>
-            <option value={130}>130% do CDI</option>
-          </select>
+            onChange={(value) => setCdiPercent(Number(value))}
+            options={cdiOptions}
+          />
           {error && <p className={styles.error}>{error}</p>}
           <button type="submit" aria-label="Criar caixinha">
             <FaPlus /> Criar
@@ -114,16 +124,15 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
         <form className={styles.transferCard} onSubmit={handleTransfer}>
           <p>Movimentação</p>
           <h2>Transferir para caixinha</h2>
-          <label htmlFor="box-select">Destino</label>
-          <select
+          <label id="box-select-label">Destino</label>
+          <CustomSelect
             id="box-select"
+            ariaLabelledBy="box-select-label"
             value={selectedBoxId}
-            onChange={(event) => setSelectedBoxId(event.target.value)}
+            onChange={setSelectedBoxId}
+            options={boxOptions}
             disabled={!boxes.length}
-          >
-            <option value="">Selecione uma caixinha</option>
-            {boxes.map((box) => <option key={box.id} value={box.id}>{box.name}</option>)}
-          </select>
+          />
           <label htmlFor="transfer-amount">Valor (R$)</label>
           <input
             id="transfer-amount"

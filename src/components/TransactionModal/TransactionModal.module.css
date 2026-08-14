@@ -65,7 +65,6 @@
 }
 
 .formGroup input,
-.formGroup select,
 .formGroup textarea {
   width: 100%;
   padding: 11px 12px;
@@ -82,7 +81,6 @@
 }
 
 .formGroup input:focus,
-.formGroup select:focus,
 .formGroup textarea:focus {
   border-color: var(--color-blue);
   box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.18);
