@@ -1,26 +1,220 @@
-.content { color: #eaf2ff; }
-.heading { margin-bottom: 28px; }
-.heading p, .transferCard > p { margin: 0 0 7px; color: #b996ff; font-size: .76rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.heading h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 2.5rem); letter-spacing: -.04em; }
-.heading > span, .empty, .balanceCard small { color: #8fa9c7; }
-.topGrid, .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.topGrid { margin-bottom: 20px; }
-.balanceCard, .formCard, .boxesCard, .transferCard { padding: 22px; border: 1px solid #203a5e; border-radius: 18px; background: rgba(12, 34, 62, .78); }
-.balanceCard { border-left: 5px solid #9c70ff; }
-.balanceCard span, .balanceCard small { display: block; }
-.balanceCard span { font-size: .9rem; }
-.balanceCard strong { display: block; margin: 12px 0 7px; color: #bb9aff; font-size: clamp(1.4rem, 2.4vw, 1.9rem); letter-spacing: -.04em; }
-.formCard label, .transferCard label { display: block; margin-bottom: 8px; color: #a9c0db; font-size: .86rem; }
-.inlineForm { display: flex; gap: 8px; }
-input, select { width: 100%; padding: 11px 12px; border: 1px solid #28547c; border-radius: 10px; outline: 0; color: #edf7ff; background: #081b31; }
-input:focus, select:focus { border-color: #ad8aff; box-shadow: 0 0 0 3px rgba(173, 138, 255, .12); }
-.inlineForm button, .transferCard button { border: 0; border-radius: 10px; color: #100522; background: #b89aff; font-weight: 800; }
-.inlineForm button { padding: 0 14px; white-space: nowrap; }
-.boxesCard h2, .transferCard h2 { margin: 0 0 18px; font-size: 1.2rem; letter-spacing: -.03em; }
-.boxList { display: grid; gap: 10px; }
-.box { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 13px; padding: 14px; border: 1px solid #1d4269; border-radius: 13px; background: #0a2039; }
-.icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; color: #c2a8ff; background: rgba(156, 112, 255, .16); }
-.box h3, .box p { margin: 0; }.box h3 { font-size: .96rem; }.box p { margin-top: 3px; color: #7796b7; font-size: .78rem; }.box strong { color: #c2a8ff; }
-.transferCard label:not(:first-of-type) { margin-top: 15px; }.transferCard button { width: 100%; margin-top: 18px; padding: 12px; }.transferCard button:disabled { cursor: not-allowed; opacity: .55; }.error { margin: 10px 0 0; color: #ff9dae; font-size: .86rem; }
-@media (max-width: 850px) { .topGrid, .layout { grid-template-columns: 1fr; } }
-@media (max-width: 500px) { .inlineForm { flex-direction: column; }.inlineForm button { padding: 11px; } }
+.heading {
+  margin-bottom: 32px;
+}
+
+.heading p,
+.transferCard > p {
+  margin: 0 0 8px;
+  color: var(--color-blue-soft);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.heading h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 2.65rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+
+.heading > span,
+.empty,
+.balanceCard small {
+  color: var(--color-text-muted);
+}
+
+.topGrid,
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.topGrid {
+  margin-bottom: 20px;
+}
+
+.balanceCard,
+.formCard,
+.boxesCard,
+.transferCard {
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-inset);
+}
+
+.balanceCard {
+  border-top: 3px solid var(--color-blue);
+}
+
+.balanceCard span,
+.balanceCard small {
+  display: block;
+}
+
+.balanceCard span {
+  font-size: 0.85rem;
+}
+
+.balanceCard strong {
+  display: block;
+  margin: 12px 0 7px;
+  color: #7db7ff;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.formCard label,
+.transferCard label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.inlineForm {
+  display: flex;
+  gap: 8px;
+}
+
+.inlineForm input,
+.inlineForm select,
+.transferCard input,
+.transferCard select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  outline: 0;
+  color: var(--color-text);
+  background: #080d15;
+}
+
+.inlineForm input:focus,
+.inlineForm select:focus,
+.transferCard input:focus,
+.transferCard select:focus {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.18);
+}
+
+.inlineForm button,
+.transferCard button {
+  border: 1px solid var(--color-blue);
+  border-radius: var(--radius-sm);
+  color: var(--color-white);
+  background: var(--color-blue);
+  font-weight: 700;
+}
+
+.inlineForm button:hover,
+.transferCard button:hover {
+  background: var(--color-blue-strong);
+}
+
+.inlineForm button {
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+.boxesCard h2,
+.transferCard h2 {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: 1.16rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.boxList {
+  display: grid;
+  gap: 10px;
+}
+
+.box {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 13px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(47, 128, 237, 0.35);
+  border-radius: var(--radius-sm);
+  color: #7db7ff;
+  background: rgba(47, 128, 237, 0.12);
+}
+
+.box h3,
+.box p {
+  margin: 0;
+}
+
+.box h3 {
+  font-size: 0.95rem;
+}
+
+.box p {
+  margin-top: 3px;
+  color: var(--color-text-subtle);
+  font-size: 0.78rem;
+}
+
+.box strong {
+  color: #9bc8ff;
+}
+
+.transferCard label:not(:first-of-type) {
+  margin-top: 15px;
+}
+
+.transferCard button {
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px;
+}
+
+.transferCard button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.error {
+  margin: 10px 0 0;
+  color: var(--color-danger);
+  font-size: 0.86rem;
+}
+
+@media (max-width: 850px) {
+  .topGrid,
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 500px) {
+  .inlineForm {
+    flex-direction: column;
+  }
+
+  .inlineForm button {
+    padding: 11px;
+  }
+}
