@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { Line } from "react-chartjs-2";
 import {
   CategoryScale,
   Chart as ChartJS,
+  Filler,
   Legend,
   LineElement,
   LinearScale,
@@ -9,71 +11,246 @@ import {
   Tooltip,
 } from "chart.js";
 import styles from "./EvolutionChart.module.css";
+
 ChartJS.register(
   CategoryScale,
   LinearScale,
   PointElement,
   LineElement,
+  Filler,
   Tooltip,
   Legend,
 );
+
+const currencyFormatter = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  maximumFractionDigits: 0,
+});
+
+const compactCurrencyFormatter = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+const monthFormatter = new Intl.DateTimeFormat("pt-BR", {
+  month: "short",
+  year: "2-digit",
+  timeZone: "UTC",
+});
+
+function toMonthDate(monthKey) {
+  return new Date(`${monthKey}-01T00:00:00.000Z`);
+}
+
+function toMonthKey(date) {
+  return date.toISOString().slice(0, 7);
+}
+
+function addMonths(date, amount) {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + amount, 1));
+}
+
 function EvolutionChart({ transactions }) {
-  const months = {};
-  transactions.forEach((t) => {
-    const month = t.date.slice(0, 7);
-    if (!months[month]) months[month] = { income: 0, expense: 0 };
-    if (t.type === "income" || t.type === "expense") months[month][t.type] += t.amount;
-  });
-  const labels = Object.keys(months).sort();
-  const data = {
-    labels,
+  const evolution = useMemo(() => {
+    const validTransactions = transactions.filter((transaction) => (
+      (transaction.type === "income" || transaction.type === "expense")
+      && Number.isFinite(Number(transaction.amount))
+      && /^\d{4}-\d{2}-\d{2}$/.test(transaction.date || "")
+    ));
+
+    if (validTransactions.length === 0) {
+      return { hasData: false, labels: [], income: [], expense: [], balance: [], totalIncome: 0, totalExpense: 0 };
+    }
+
+    const totalsByMonth = new Map();
+    validTransactions.forEach((transaction) => {
+      const monthKey = transaction.date.slice(0, 7);
+      const current = totalsByMonth.get(monthKey) || { income: 0, expense: 0 };
+      current[transaction.type] += Number(transaction.amount);
+      totalsByMonth.set(monthKey, current);
+    });
+
+    const transactionMonths = [...totalsByMonth.keys()].sort();
+    const firstTransactionMonth = toMonthDate(transactionMonths[0]);
+    const latestTransactionMonth = toMonthDate(transactionMonths.at(-1));
+    const currentMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+    const lastMonth = latestTransactionMonth > currentMonth ? latestTransactionMonth : currentMonth;
+    const monthsBetween = (
+      (lastMonth.getUTCFullYear() - firstTransactionMonth.getUTCFullYear()) * 12
+      + lastMonth.getUTCMonth() - firstTransactionMonth.getUTCMonth()
+    );
+    const firstMonth = monthsBetween < 5 ? addMonths(lastMonth, -5) : firstTransactionMonth;
+
+    const labels = [];
+    const income = [];
+    const expense = [];
+    const balance = [];
+    let accumulatedBalance = 0;
+
+    for (let date = firstMonth; date <= lastMonth; date = addMonths(date, 1)) {
+      const monthKey = toMonthKey(date);
+      const totals = totalsByMonth.get(monthKey) || { income: 0, expense: 0 };
+      accumulatedBalance += totals.income - totals.expense;
+      labels.push(monthFormatter.format(date).replace(".", ""));
+      income.push(totals.income);
+      expense.push(totals.expense);
+      balance.push(accumulatedBalance);
+    }
+
+    return {
+      hasData: true,
+      labels,
+      income,
+      expense,
+      balance,
+      totalIncome: income.reduce((total, value) => total + value, 0),
+      totalExpense: expense.reduce((total, value) => total + value, 0),
+    };
+  }, [transactions]);
+
+  const currentBalance = evolution.balance.at(-1) || 0;
+  const previousBalance = evolution.balance.at(-2) || 0;
+  const monthlyVariation = currentBalance - previousBalance;
+  const chartData = {
+    labels: evolution.labels,
     datasets: [
       {
-        label: "Receitas",
-        data: labels.map((m) => months[m].income),
-        borderColor: "#5cf0b4",
-        backgroundColor: "rgba(92, 240, 180, .1)",
+        label: "Saldo acumulado",
+        data: evolution.balance,
+        borderColor: "#61c8ff",
+        backgroundColor: "rgba(97, 200, 255, 0.16)",
         fill: true,
-        tension: 0.3,
+        tension: 0.38,
+        borderWidth: 3,
+        pointBackgroundColor: "#61c8ff",
+        pointBorderColor: "#081b33",
+        pointBorderWidth: 2,
+        pointHoverRadius: 6,
+        pointRadius: 3,
+      },
+      {
+        label: "Receitas",
+        data: evolution.income,
+        borderColor: "#5cf0b4",
+        backgroundColor: "rgba(92, 240, 180, 0.08)",
+        tension: 0.32,
+        borderWidth: 2,
+        pointBackgroundColor: "#5cf0b4",
+        pointHoverRadius: 5,
+        pointRadius: 2,
       },
       {
         label: "Despesas",
-        data: labels.map((m) => months[m].expense),
+        data: evolution.expense,
         borderColor: "#ff8298",
-        backgroundColor: "rgba(255, 130, 152, .1)",
-        fill: true,
-        tension: 0.3,
-      },
-      {
-        label: "Saldo",
-        data: labels.map((m) => months[m].income - months[m].expense),
-        borderColor: "#61c8ff",
-        backgroundColor: "rgba(97, 200, 255, .1)",
-        fill: true,
-        tension: 0.3,
-        borderDash: [5, 5],
+        backgroundColor: "rgba(255, 130, 152, 0.08)",
+        tension: 0.32,
+        borderWidth: 2,
+        pointBackgroundColor: "#ff8298",
+        pointHoverRadius: 5,
+        pointRadius: 2,
       },
     ],
   };
-  const options = {
+
+  const chartOptions = {
     responsive: true,
-    plugins: { legend: { labels: { color: "#b9cde5" } } },
+    maintainAspectRatio: false,
+    interaction: { intersect: false, mode: "index" },
+    animation: { duration: 420, easing: "easeOutQuart" },
+    plugins: {
+      legend: {
+        position: "bottom",
+        labels: {
+          color: "#c8d8eb",
+          boxWidth: 10,
+          boxHeight: 10,
+          usePointStyle: true,
+          pointStyle: "circle",
+          padding: 20,
+          font: { family: "Inter, system-ui, sans-serif", size: 12, weight: "600" },
+        },
+      },
+      tooltip: {
+        backgroundColor: "rgba(6, 20, 38, 0.96)",
+        borderColor: "rgba(151, 193, 227, 0.24)",
+        borderWidth: 1,
+        padding: 12,
+        titleColor: "#f1f6fc",
+        bodyColor: "#c8d8eb",
+        displayColors: true,
+        callbacks: {
+          label: (context) => `${context.dataset.label}: ${currencyFormatter.format(context.parsed.y || 0)}`,
+        },
+      },
+    },
     scales: {
       y: {
-        beginAtZero: true,
-        ticks: { color: "#a9c0db" },
-        grid: { color: "#234568" },
+        ticks: {
+          color: "#98afca",
+          padding: 10,
+          maxTicksLimit: 6,
+          callback: (value) => compactCurrencyFormatter.format(value),
+        },
+        grid: { color: "rgba(135, 175, 211, 0.14)", drawTicks: false },
+        border: { display: false },
       },
-      x: { ticks: { color: "#a9c0db" }, grid: { display: false } },
+      x: {
+        ticks: { color: "#98afca", padding: 8, maxRotation: 0, autoSkipPadding: 18 },
+        grid: { display: false },
+        border: { display: false },
+      },
     },
   };
+
   return (
-    <section className={styles.content}>
-      <h1>Evolução mensal</h1>
-      <div className={styles.chartContainer}>
-        <Line data={data} options={options} />
+    <section className={styles.content} aria-labelledby="evolution-title">
+      <div className={styles.heading}>
+        <div>
+          <p className={styles.eyebrow}>Visão consolidada</p>
+          <h1 id="evolution-title">Evolução financeira</h1>
+          <p className={styles.description}>Acompanhe receitas, despesas e a evolução do saldo ao longo dos meses.</p>
+        </div>
+        <div className={styles.balanceHighlight}>
+          <span>Saldo atual</span>
+          <strong className={currentBalance < 0 ? styles.negative : ""}>{currencyFormatter.format(currentBalance)}</strong>
+        </div>
       </div>
+
+      {evolution.hasData ? (
+        <>
+          <div className={styles.metrics} aria-label="Resumo da evolução financeira">
+            <article className={styles.metricCard}>
+              <span>Receitas no período</span>
+              <strong className={styles.income}>{currencyFormatter.format(evolution.totalIncome)}</strong>
+            </article>
+            <article className={styles.metricCard}>
+              <span>Despesas no período</span>
+              <strong className={styles.expense}>{currencyFormatter.format(evolution.totalExpense)}</strong>
+            </article>
+            <article className={styles.metricCard}>
+              <span>Variação no último mês</span>
+              <strong className={monthlyVariation < 0 ? styles.negative : styles.balance}>
+                {monthlyVariation > 0 ? "+" : ""}{currencyFormatter.format(monthlyVariation)}
+              </strong>
+            </article>
+          </div>
+          <div className={styles.chartContainer}>
+            <Line data={chartData} options={chartOptions} aria-label="Gráfico de linhas da evolução financeira" />
+          </div>
+        </>
+      ) : (
+        <div className={styles.emptyState}>
+          <span className={styles.emptyIcon}>↗</span>
+          <h2>Sem dados para exibir</h2>
+          <p>Adicione receitas ou despesas para visualizar sua evolução financeira em linhas.</p>
+        </div>
+      )}
     </section>
   );
 }
+
 export default EvolutionChart;
