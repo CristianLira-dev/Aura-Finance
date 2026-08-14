@@ -2,10 +2,12 @@ import { Pie } from "react-chartjs-2";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js";
 import { FaTrash } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
+import { useFeedback } from "../Feedback/FeedbackContext";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
 function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTransactions = [], onDeleteTransaction }) {
+  const { confirm, notify } = useFeedback();
   const totalIncome = transactions
     .filter((transaction) => transaction.type === "income")
     .reduce((total, transaction) => total + transaction.amount, 0);
@@ -39,6 +41,30 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
   const upcomingScheduled = [...scheduledTransactions]
     .sort((first, second) => new Date(first.nextDate) - new Date(second.nextDate))
     .slice(0, 4);
+
+  const handleDelete = async (id) => {
+    const approved = await confirm({
+      title: "Excluir lançamento?",
+      message: "Esta ação removerá o lançamento permanentemente e não poderá ser desfeita.",
+      confirmLabel: "Excluir lançamento",
+    });
+    if (!approved) return;
+
+    try {
+      await onDeleteTransaction(id);
+      notify({
+        title: "Lançamento excluído",
+        message: "O registro foi removido da sua lista.",
+        variant: "success",
+      });
+    } catch (error) {
+      notify({
+        title: "Não foi possível excluir",
+        message: error.message || "Tente novamente em instantes.",
+        variant: "error",
+      });
+    }
+  };
 
   const data = {
     labels: ["Receitas", "Despesas"],
@@ -133,11 +159,7 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
                           {onDeleteTransaction && (record.recordType === "income" || record.recordType === "expense") && record.id ? (
                             <button
                               className={styles.deleteBtn}
-                              onClick={() => {
-                                if (window.confirm("Confirma exclusão deste lançamento?")) {
-                                  onDeleteTransaction(record.id);
-                                }
-                              }}
+                              onClick={() => void handleDelete(record.id)}
                               aria-label="Excluir lançamento"
                             >
                               <FaTrash />

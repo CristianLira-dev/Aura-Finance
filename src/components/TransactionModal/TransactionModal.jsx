@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { MdClose } from "react-icons/md";
 import styles from "./TransactionModal.module.css";
+import { useFeedback } from "../Feedback/FeedbackContext";
 
 const getToday = () => new Date().toISOString().split("T")[0];
 
 function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTransaction }) {
+  const { notify } = useFeedback();
   const [mode, setMode] = useState("manual");
   const [type, setType] = useState("expense");
   const [amount, setAmount] = useState("");
@@ -77,7 +79,11 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!amount || !category) {
-      alert("Preencha todos os campos!");
+      notify({
+        title: "Campos obrigatórios",
+        message: "Informe o valor e a categoria para continuar.",
+        variant: "warning",
+      });
       return;
     }
 
@@ -92,15 +98,28 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
           category,
           date,
         });
+        notify({
+          title: "Transação salva",
+          message: "O lançamento foi adicionado à sua lista.",
+          variant: "success",
+        });
         handleClose();
       } catch (error) {
-        alert(error.message || "Não foi possível salvar a transação.");
+        notify({
+          title: "Não foi possível salvar",
+          message: error.message || "Tente adicionar a transação novamente.",
+          variant: "error",
+        });
       }
       return;
     }
 
     if (!nextDate) {
-      alert("Escolha uma data para o agendamento.");
+      notify({
+        title: "Data necessária",
+        message: "Escolha uma data para o agendamento.",
+        variant: "warning",
+      });
       return;
     }
 
@@ -113,9 +132,18 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
         nextDate,
         recurrence,
       });
+      notify({
+        title: "Agendamento salvo",
+        message: "O lançamento recorrente foi adicionado à sua agenda.",
+        variant: "success",
+      });
       handleClose();
     } catch (error) {
-      alert(error.message || "Não foi possível salvar o agendamento.");
+      notify({
+        title: "Não foi possível agendar",
+        message: error.message || "Tente salvar o agendamento novamente.",
+        variant: "error",
+      });
     }
   };
 
