@@ -20,8 +20,17 @@ function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/registrar" element={<Register />} />
             <Route
               path="/aurafinance"
+              element={
+                <RequireAuth>
+                  <Aura />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/aura"
               element={
                 <RequireAuth>
                   <Aura />

@@ -154,7 +154,14 @@
   border-bottom: 1px solid var(--landing-line);
 }
 
+.heroRays {
+  z-index: 0;
+  opacity: 0.52;
+}
+
 .heroInner {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(500px, 1.18fr);
   gap: 40px;
@@ -655,6 +662,8 @@
 }
 
 .heroRail {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 13px;

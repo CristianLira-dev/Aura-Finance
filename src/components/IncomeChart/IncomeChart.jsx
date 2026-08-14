@@ -30,8 +30,8 @@ function IncomeChart({ transactions }) {
       {
         label: "Receitas por Categoria",
         data: amounts,
-        backgroundColor: "rgba(47, 128, 237, 0.58)",
-        borderColor: "#2f80ed",
+        backgroundColor: "rgba(62, 207, 142, 0.58)",
+        borderColor: "#3ecf8e",
         borderWidth: 1,
       },
     ],

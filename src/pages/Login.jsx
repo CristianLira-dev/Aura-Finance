@@ -28,7 +28,7 @@ function Login() {
 
       localStorage.setItem("authToken", data.token);
       localStorage.setItem("authName", data.name);
-      navigate("/aurafinance");
+      navigate("/aura");
     } catch {
       setError("Erro ao conectar com o servidor.");
     }
@@ -66,7 +66,7 @@ function Login() {
           <button type="submit" className={styles.submit}>Entrar</button>
         </form>
         <p className={styles.footer}>
-          Não tem uma conta? <Link to="/register">Criar conta</Link>
+          Não tem uma conta? <Link to="/registrar">Criar conta</Link>
         </p>
       </section>
     </main>

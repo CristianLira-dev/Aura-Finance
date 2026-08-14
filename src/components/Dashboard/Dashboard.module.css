@@ -1,4 +1,4 @@
-.content {
+.page {
   color: var(--color-text);
 }
 
@@ -8,27 +8,29 @@
 
 .heading p,
 .tableHeader p {
-  margin: 0 0 8px;
-  color: var(--color-blue-soft);
-  font-family: var(--font-display);
-  font-size: 0.75rem;
+  margin: 0 0 9px;
+  color: var(--color-blue);
+  font-family: var(--font-code);
+  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .heading h1 {
   margin: 0;
+  color: var(--color-white);
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 2.65rem);
-  font-weight: 600;
-  letter-spacing: -0.05em;
+  font-size: clamp(2.25rem, 4vw, 3.45rem);
+  font-weight: 700;
+  letter-spacing: -0.075em;
+  line-height: 0.98;
 }
 
 .summaryCards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: 10px;
 }
 
 .cardreceita,
@@ -36,33 +38,34 @@
 .cardagendados,
 .carddespesa,
 .cardsaldo {
-  min-height: 128px;
+  position: relative;
+  min-height: 132px;
+  overflow: hidden;
   padding: 20px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: var(--shadow-inset);
 }
 
-.cardreceita {
-  border-top: 3px solid var(--color-success);
+.cardreceita::before,
+.cardinvestimento::before,
+.cardagendados::before,
+.carddespesa::before,
+.cardsaldo::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--color-blue);
+  content: "";
 }
 
-.cardinvestimento {
-  border-top: 3px solid var(--color-blue);
-}
-
-.cardagendados {
-  border-top: 3px solid #79b7ff;
-}
-
-.carddespesa {
-  border-top: 3px solid var(--color-danger);
-}
-
-.cardsaldo {
-  border-top: 3px solid var(--color-blue);
-}
+.cardinvestimento::before { background: var(--color-accent-blue); }
+.cardagendados::before { background: var(--color-accent-violet); }
+.carddespesa::before { background: var(--color-danger); }
+.cardsaldo::before { background: var(--color-blue); }
 
 .cardreceita span,
 .cardinvestimento span,
@@ -71,8 +74,8 @@
 .cardsaldo span {
   display: block;
   color: var(--color-text-muted);
-  font-size: 0.82rem;
-  font-weight: 500;
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
 .cardreceita strong,
@@ -81,40 +84,32 @@
 .carddespesa strong,
 .cardsaldo strong {
   display: block;
-  margin-top: 16px;
+  margin-top: 18px;
   color: var(--color-white);
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
-  font-weight: 600;
-  letter-spacing: -0.04em;
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
 }
 
-.income strong {
-  color: var(--color-success);
-}
-
-.expense strong {
-  color: var(--color-danger);
-}
-
+.income strong { color: var(--color-success); }
+.expense strong { color: var(--color-danger); }
 .balance strong,
-.invest strong {
-  color: #7db7ff;
-}
+.invest strong { color: var(--color-accent-blue); }
 
 .overview {
   display: grid;
   grid-template-columns: minmax(260px, 0.7fr) minmax(0, 1.3fr);
-  gap: 20px;
+  gap: 12px;
   margin-top: 32px;
   align-items: start;
 }
 
 .chartContainer,
 .tableCard {
-  padding: 24px;
+  padding: 22px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: var(--shadow-inset);
 }
@@ -129,10 +124,11 @@
 
 .tableHeader h2 {
   margin: 0;
+  color: var(--color-white);
   font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
 }
 
 .tableHeader > span,
@@ -141,8 +137,8 @@
   border: 1px solid var(--color-border);
   border-radius: 999px;
   color: var(--color-text-muted);
-  background: #0a1019;
-  font-size: 0.72rem;
+  background: #0c1011;
+  font: 500 0.6rem/1 var(--font-code);
   white-space: nowrap;
 }
 
@@ -154,15 +150,15 @@ table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 0.86rem;
+  font-size: 0.82rem;
 }
 
 .scheduledPanel {
-  margin-top: 24px;
-  padding: 18px;
+  margin-top: 22px;
+  padding: 17px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: #0a1019;
+  border-radius: var(--radius-md);
+  background: #0d1112;
 }
 
 .scheduledHeader {
@@ -170,19 +166,20 @@ table {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 15px;
 }
 
 .scheduledHeader p {
   margin: 0;
-  color: var(--color-blue-soft);
-  font-size: 0.8rem;
-  font-weight: 700;
+  color: var(--color-blue);
+  font: 600 0.66rem/1 var(--font-code);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .scheduledList {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -192,27 +189,26 @@ table {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px;
+  padding: 13px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
 }
 
 .scheduledList strong {
   color: var(--color-text);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }
 
 .scheduledList small {
   color: var(--color-text-muted);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
 }
 
 th {
   padding: 0 12px 11px;
   color: var(--color-text-subtle);
-  font-size: 0.7rem;
-  font-weight: 700;
+  font: 600 0.62rem/1 var(--font-code);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -238,17 +234,17 @@ td small {
   display: block;
   margin-top: 3px;
   color: var(--color-text-subtle);
+  font-size: 0.69rem;
 }
 
 .status {
   display: inline-block;
   padding: 4px 8px;
-  border: 1px solid rgba(72, 201, 138, 0.35);
+  border: 1px solid rgba(62, 207, 142, 0.35);
   border-radius: 999px;
   color: var(--color-success);
-  background: rgba(72, 201, 138, 0.1);
-  font-size: 0.72rem;
-  font-weight: 700;
+  background: rgba(62, 207, 142, 0.1);
+  font: 600 0.63rem/1 var(--font-code);
 }
 
 .amount {
@@ -256,14 +252,9 @@ td small {
   font-weight: 700;
 }
 
-.amount.income {
-  color: var(--color-success);
-}
-
+.amount.income { color: var(--color-success); }
 .amount.investment-transfer,
-.amount.box-created {
-  color: #7db7ff;
-}
+.amount.box-created { color: var(--color-accent-blue); }
 
 .empty {
   margin: 0;
@@ -277,18 +268,24 @@ td small {
 
   .chartContainer {
     width: 100%;
-    max-width: 520px;
+    max-width: 620px;
     margin: auto;
   }
 }
 
 @media (max-width: 700px) {
   .summaryCards {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .tableCard,
   .chartContainer {
     padding: 18px;
+  }
+}
+
+@media (max-width: 470px) {
+  .summaryCards {
+    grid-template-columns: 1fr;
   }
 }

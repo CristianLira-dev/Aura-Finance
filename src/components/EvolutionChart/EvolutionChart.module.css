@@ -40,7 +40,7 @@
 .balanceHighlight {
   min-width: 176px;
   padding: 16px 18px;
-  border: 1px solid rgba(47, 128, 237, 0.46);
+  border: 1px solid rgba(62, 207, 142, 0.46);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-inset);
@@ -91,7 +91,7 @@
 
 .income,
 .balance {
-  color: #8fc3ff;
+  color: var(--color-accent-blue);
 }
 
 .expense,
@@ -123,10 +123,10 @@
   width: 42px;
   height: 42px;
   place-items: center;
-  border: 1px solid rgba(47, 128, 237, 0.4);
+  border: 1px solid rgba(62, 207, 142, 0.4);
   border-radius: var(--radius-md);
-  background: rgba(47, 128, 237, 0.14);
-  color: #8fc3ff;
+  background: rgba(62, 207, 142, 0.14);
+  color: var(--color-accent-blue);
   font-size: 1.5rem;
   font-weight: 700;
 }
@@ -172,7 +172,7 @@
 
   .metricCard:hover,
   .balanceHighlight:hover {
-    border-color: rgba(47, 128, 237, 0.55);
+    border-color: rgba(62, 207, 142, 0.55);
     background: var(--color-surface-hover);
   }
 }

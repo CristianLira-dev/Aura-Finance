@@ -17,6 +17,7 @@ import {
   FaWallet,
 } from "react-icons/fa";
 import styles from "./LandingPage.module.css";
+import SideRays from "../SideRays/SideRays";
 
 const features = [
   { icon: FaWallet, eyebrow: "01", title: "Controle financeiro", description: "Tenha uma visão clara do que entra, do que sai e do que merece sua atenção.", accent: "mint" },
@@ -208,7 +209,7 @@ function PlanCard({ plan }) {
       <span className={styles.planName}>{plan.name}</span>
       <p>{plan.description}</p>
       <div className={styles.planPrice}><strong>{plan.price}</strong><span>{plan.suffix}</span></div>
-      <Link to="/register" className={plan.recommended ? styles.primaryButton : styles.secondaryButton}>{plan.cta}<FaArrowRight /></Link>
+      <Link to="/registrar" className={plan.recommended ? styles.primaryButton : styles.secondaryButton}>{plan.cta}<FaArrowRight /></Link>
       <div className={styles.planDivider} />
       <span className={styles.planIncludes}>Inclui:</span>
       <ul>{plan.features.map((feature) => <li key={feature}><FaCheck /> {feature}</li>)}</ul>
@@ -248,20 +249,34 @@ function LandingPage() {
           </nav>
           <div className={styles.navActions}>
             <Link to="/login" className={styles.loginLink}>Entrar</Link>
-            <Link to="/register" className={styles.navCta}>Começar agora <FaArrowRight /></Link>
+            <Link to="/registrar" className={styles.navCta}>Começar agora <FaArrowRight /></Link>
           </div>
         </div>
       </header>
 
       <main>
         <section className={styles.hero}>
+          <SideRays
+            className={styles.heroRays}
+            speed={0.65}
+            rayColor1="#3ecf8e"
+            rayColor2="#75aaf9"
+            intensity={1.1}
+            spread={1.35}
+            origin="top-right"
+            tilt={-9}
+            saturation={1.1}
+            blend={0.62}
+            falloff={1.9}
+            opacity={0.52}
+          />
           <div className={styles.heroInner}>
             <div className={styles.heroCopy}>
               <div className={styles.statusPill}><span className={styles.statusDot} /> Clareza financeira, todos os dias</div>
               <h1>Seu dinheiro merece <span>um lugar melhor.</span></h1>
               <p>O AuraFinance transforma movimentações em clareza para você organizar sua vida, acompanhar seus objetivos e decidir com mais confiança.</p>
               <div className={styles.heroActions}>
-                <Link to="/register" className={styles.primaryButton}>Começar agora <FaArrowRight /></Link>
+                <Link to="/registrar" className={styles.primaryButton}>Começar agora <FaArrowRight /></Link>
                 <a href="#produto" className={styles.textButton}>Conhecer a plataforma <FaArrowRight /></a>
               </div>
               <div className={styles.heroProof}><div className={styles.avatarStack}><span>MA</span><span>RM</span><span>CR</span><b>+</b></div><span>Feito para decisões mais tranquilas.</span></div>
@@ -278,7 +293,7 @@ function LandingPage() {
         <section className={`${styles.section} ${styles.introSection}`} id="produto">
           <div className={styles.sectionGrid}>
             <SectionHeader eyebrow="O produto" title="Menos ansiedade. Mais contexto." description="O AuraFinance nasceu para tirar o peso de controlar o dinheiro e devolver a sensação de direção. Uma experiência simples para enxergar o presente e construir o próximo passo." />
-            <div className={styles.introStatement}><span>01 —</span><p>Organização não precisa ser complicada. Precisa ser constante.</p><Link to="/register" className={styles.inlineLink}>Comece em poucos minutos <FaArrowRight /></Link></div>
+            <div className={styles.introStatement}><span>01 —</span><p>Organização não precisa ser complicada. Precisa ser constante.</p><Link to="/registrar" className={styles.inlineLink}>Comece em poucos minutos <FaArrowRight /></Link></div>
           </div>
           <div className={styles.principleGrid}><div className={styles.principleCard}><span>01</span><strong>Veja o todo</strong><p>Um painel que transforma números dispersos em uma narrativa financeira fácil de entender.</p></div><div className={styles.principleCard}><span>02</span><strong>Escolha melhor</strong><p>Dados bem organizados criam espaço para decisões mais conscientes e menos impulsivas.</p></div><div className={styles.principleCard}><span>03</span><strong>Avance sempre</strong><p>Metas, caixinhas e histórico tornam cada pequena evolução visível ao longo do tempo.</p></div></div>
         </section>
@@ -310,10 +325,10 @@ function LandingPage() {
           <div className={styles.testimonialGrid}>{testimonials.map((testimonial) => <article className={styles.testimonialCard} key={testimonial.name}><FaQuoteLeft className={styles.quoteIcon} /><p>“{testimonial.quote}”</p><div><span className={styles.testimonialAvatar}>{testimonial.name.split(" ").map((part) => part[0]).join("")}</span><span><strong>{testimonial.name}</strong><small>{testimonial.role}</small></span></div></article>)}</div>
         </section>
 
-        <section className={styles.finalCta}><div><span className={styles.eyebrow}>Seu próximo passo começa aqui</span><h2>Organize o presente.<br /><span>Construa o próximo.</span></h2></div><Link to="/register" className={styles.primaryButton}>Começar agora <FaArrowRight /></Link></section>
+        <section className={styles.finalCta}><div><span className={styles.eyebrow}>Seu próximo passo começa aqui</span><h2>Organize o presente.<br /><span>Construa o próximo.</span></h2></div><Link to="/registrar" className={styles.primaryButton}>Começar agora <FaArrowRight /></Link></section>
       </main>
 
-      <footer className={styles.footer}><div className={styles.footerTop}><Brand compact /><p>Uma forma mais clara de cuidar do seu dinheiro.</p><div className={styles.footerLinks}><div><strong>Produto</strong><a href="#funcionalidades">Funcionalidades</a><a href="#planos">Planos</a><a href="#depoimentos">Histórias</a></div><div><strong>Conta</strong><Link to="/login">Entrar</Link><Link to="/register">Criar conta</Link><Link to="/aurafinance">Abrir painel</Link></div><div><strong>Institucional</strong><a href="#produto">Sobre o AuraFinance</a><a href="#produto">Privacidade</a><a href="#produto">Contato</a></div></div></div><div className={styles.footerBottom}><span>© 2026 AuraFinance. Projeto demonstrativo.</span><span>Feito para decisões mais tranquilas. <span className={styles.footerDot}>●</span></span></div></footer>
+      <footer className={styles.footer}><div className={styles.footerTop}><Brand compact /><p>Uma forma mais clara de cuidar do seu dinheiro.</p><div className={styles.footerLinks}><div><strong>Produto</strong><a href="#funcionalidades">Funcionalidades</a><a href="#planos">Planos</a><a href="#depoimentos">Histórias</a></div><div><strong>Conta</strong><Link to="/login">Entrar</Link><Link to="/registrar">Criar conta</Link><Link to="/aura">Abrir painel</Link></div><div><strong>Institucional</strong><a href="#produto">Sobre o AuraFinance</a><a href="#produto">Privacidade</a><a href="#produto">Contato</a></div></div></div><div className={styles.footerBottom}><span>© 2026 AuraFinance. Projeto demonstrativo.</span><span>Feito para decisões mais tranquilas. <span className={styles.footerDot}>●</span></span></div></footer>
     </div>
   );
 }
