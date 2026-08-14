@@ -8,13 +8,13 @@
     "dev:api": "node backend/server.js",
     "dev:web": "vite",
     "dev:full": "concurrently \"npm run dev:web\" \"npm run dev:api\"",
-    "db:migrate": "node backend/migrate.js",
     "test": "vitest",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.112.3",
     "@tailwindcss/vite": "^4.3.3",
     "bcryptjs": "^3.0.3",
     "chart.js": "^4.5.1",

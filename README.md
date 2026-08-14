@@ -1,30 +1,48 @@
 # Aura Finance
 
-## Executar localmente
+## Visão geral
 
-1. Copie `.env.example` para `.env`.
-2. Defina `GROQ_API_KEY` com uma chave válida da Groq.
-3. Execute `npm run dev`.
+O Aura Finance é uma aplicação React com uma API Express. A autenticação e a persistência dos dados financeiros são fornecidas pelo **Supabase**. O backend usa o Supabase Auth para cadastro, login e validação de sessão, enquanto transações, lançamentos agendados, caixinhas e eventos são armazenados no PostgreSQL do projeto.
 
-O aplicativo estará disponível no endereço mostrado pelo Vite. O comando também inicia a API local, que mantém a chave da Groq fora do navegador.
+## Configuração local
+
+Copie `.env.example` para `.env` e preencha as variáveis do Supabase. A chave `SUPABASE_SECRET_KEY` é usada apenas pelo servidor e o arquivo `.env` é ignorado pelo Git.
+
+| Variável | Finalidade |
+| --- | --- |
+| `SUPABASE_URL` | URL do projeto Supabase. |
+| `SUPABASE_PUBLISHABLE_KEY` | Chave pública utilizada pelo backend nos fluxos de autenticação. |
+| `SUPABASE_SECRET_KEY` | Chave exclusiva do backend para operações administrativas de dados. Nunca a exponha no navegador. |
+| `SUPABASE_JWKS_URL` | Endpoint público de chaves de assinatura do Supabase Auth. |
+| `CORS_ORIGIN` | Origem permitida para o cliente web; localmente, use `http://localhost:5173`. |
+
+Instale as dependências e inicie a aplicação completa:
+
+```bash
+npm install
+npm run dev:full
+```
+
+O cliente Vite será iniciado na porta padrão e a API ficará disponível em `http://localhost:3001`.
+
+## Banco de dados e segurança
+
+O esquema em `database/schema.sql` contém as tabelas, índices, funções, *triggers* e políticas RLS do projeto. Ele já foi aplicado ao projeto Supabase configurado. Cada tabela financeira referencia `auth.users`, e as políticas de **Row Level Security** limitam o acesso aos registros do próprio usuário autenticado.
+
+> Para novas instâncias Supabase, aplique o conteúdo de `database/schema.sql` pelo SQL Editor ou por uma migração controlada. Não use a chave secreta, nem credenciais de banco, em arquivos versionados.
+
+## Endpoints principais
+
+| Grupo | Operações |
+| --- | --- |
+| Autenticação | `POST /api/register` e `POST /api/login`. |
+| Transações | Listar, criar e excluir em `/api/transactions`. |
+| Agendamentos | Listar e criar em `/api/scheduled-transactions`. |
+| Caixinhas | Listar, criar e transferir valores em `/api/investment-boxes`. |
+| Atividade | Consultar eventos em `/api/activity-logs`. |
+
+Todas as rotas de dados exigem o token de acesso emitido pelo Supabase Auth.
 
 ## Lançamentos com IA
 
-No botão de adicionar transação, selecione **Adicionar com IA** e descreva o lançamento em linguagem natural, por exemplo: `Paguei R$ 120 de internet hoje`. A IA preenche os campos para revisão; ao confirmar, o painel e os gráficos são atualizados imediatamente.
-
-## Banco de dados e API
-
-A aplicação possui uma API Express que persiste usuários, transações, lançamentos agendados, caixinhas de investimento e o histórico de atividades em **PostgreSQL**. As rotas que alteram ou consultam dados financeiros exigem um token JWT e filtram os registros pelo usuário autenticado.
-
-| Item | Finalidade |
-| --- | --- |
-| `DATABASE_URL` | URL de conexão PostgreSQL, mantida apenas no ambiente de execução. |
-| `JWT_SECRET` | Segredo obrigatório para assinar os tokens de sessão. |
-| `database/schema.sql` | Esquema versionado das tabelas e índices. |
-| `npm run db:migrate` | Aplica o esquema no banco configurado. |
-| `npm run dev:api` | Inicia a API na porta `3001` por padrão. |
-| `npm run dev:full` | Inicia simultaneamente o cliente Vite e a API. |
-
-Copie `.env.example` para `.env` e preencha os valores de conexão antes de iniciar a API. O arquivo `.env` é ignorado pelo Git e **não deve ser enviado ao repositório**. Para o cliente de desenvolvimento, informe `VITE_API_URL=http://localhost:3001` em `.env.local`.
-
-> Antes do primeiro uso, crie o banco PostgreSQL indicado em `DATABASE_URL` e execute `npm run db:migrate`. Em produção, configure as mesmas variáveis no provedor de hospedagem; mantenha `DATABASE_SSL` habilitado, salvo se o ambiente local exigir `false`.
+No botão de adicionar transação, selecione **Adicionar com IA** e descreva o lançamento em linguagem natural, por exemplo: `Paguei R$ 120 de internet hoje`. A interface está preparada para esse fluxo, mas o endpoint de interpretação ainda requer a configuração de um provedor de IA.
