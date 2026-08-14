@@ -85,6 +85,7 @@ function serializeInvestmentBox(row) {
     name: row.name,
     cdiPercent: decimal(row.cdi_percent),
     amount: decimal(row.amount),
+    lastYieldAppliedAt: row.last_yield_applied_at,
     active: true,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

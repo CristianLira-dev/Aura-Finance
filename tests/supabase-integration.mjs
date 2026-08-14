@@ -37,11 +37,31 @@ try {
     .expect(201);
   assert.equal(transaction.body.amount, 100);
 
+  const { data: persistedTransaction, error: transactionQueryError } = await getSupabaseAdmin()
+    .from("transactions")
+    .select("user_id, amount, description")
+    .eq("id", transaction.body.id)
+    .single();
+  if (transactionQueryError) throw transactionQueryError;
+  assert.equal(persistedTransaction.user_id, userId, "A transação deve pertencer ao usuário autenticado.");
+  assert.equal(Number(persistedTransaction.amount), 100, "A requisição deve gravar o valor no banco.");
+  assert.equal(persistedTransaction.description, "Receita de teste");
+
   const investmentBox = await request(app)
     .post("/api/investment-boxes")
     .set(authorization)
     .send({ name: "Caixinha de teste", cdiPercent: 100 })
     .expect(201);
+
+  const { data: persistedBox, error: boxQueryError } = await getSupabaseAdmin()
+    .from("investment_boxes")
+    .select("user_id, amount, last_yield_applied_at")
+    .eq("id", investmentBox.body.id)
+    .single();
+  if (boxQueryError) throw boxQueryError;
+  assert.equal(persistedBox.user_id, userId);
+  assert.equal(Number(persistedBox.amount), 0);
+  assert.equal(persistedBox.last_yield_applied_at, null, "O novo campo do SQL deve existir no banco.");
 
   const transfer = await request(app)
     .patch(`/api/investment-boxes/${investmentBox.body.id}/transfer`)
@@ -49,6 +69,14 @@ try {
     .send({ amount: 50 })
     .expect(200);
   assert.equal(transfer.body.amount, 50);
+
+  const { data: persistedTransfer, error: transferQueryError } = await getSupabaseAdmin()
+    .from("investment_boxes")
+    .select("amount")
+    .eq("id", investmentBox.body.id)
+    .single();
+  if (transferQueryError) throw transferQueryError;
+  assert.equal(Number(persistedTransfer.amount), 50, "O aporte deve atualizar o saldo no banco.");
 
   const logs = await request(app)
     .get("/api/activity-logs")
@@ -60,6 +88,14 @@ try {
     .delete(`/api/transactions/${transaction.body.id}`)
     .set(authorization)
     .expect(204);
+
+  const { data: removedTransaction, error: removalQueryError } = await getSupabaseAdmin()
+    .from("transactions")
+    .select("id")
+    .eq("id", transaction.body.id)
+    .maybeSingle();
+  if (removalQueryError) throw removalQueryError;
+  assert.equal(removedTransaction, null, "A exclusão pela API deve remover o registro do banco.");
 
   console.log("Integração Supabase validada com sucesso.");
 } finally {

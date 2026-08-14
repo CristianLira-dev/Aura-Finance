@@ -38,9 +38,13 @@ CREATE TABLE IF NOT EXISTS public.investment_boxes (
   name VARCHAR(120) NOT NULL,
   cdi_percent NUMERIC(7, 2) NOT NULL CHECK (cdi_percent >= 0),
   amount NUMERIC(14, 2) NOT NULL DEFAULT 0 CHECK (amount >= 0),
+  last_yield_applied_at DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.investment_boxes
+  ADD COLUMN IF NOT EXISTS last_yield_applied_at DATE;
 
 CREATE INDEX IF NOT EXISTS investment_boxes_user_idx
   ON public.investment_boxes (user_id, created_at DESC);
