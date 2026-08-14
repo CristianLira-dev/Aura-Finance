@@ -1,0 +1,130 @@
+.page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+  background: var(--color-page);
+}
+
+.card {
+  width: min(100%, 432px);
+  padding: 32px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-inset);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  color: var(--color-white);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.mark {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-sm);
+  background: var(--color-blue);
+  font-size: 0.82rem;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-white);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 7vw, 2.45rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+
+.description {
+  margin: 10px 0 28px;
+  color: var(--color-text-muted);
+  line-height: 1.55;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background: #080d15;
+}
+
+.field input:focus {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.18);
+  outline: 0;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.submit {
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid var(--color-blue);
+  border-radius: var(--radius-sm);
+  color: var(--color-white);
+  background: var(--color-blue);
+  font-weight: 700;
+}
+
+.submit:hover {
+  background: var(--color-blue-strong);
+}
+
+.footer {
+  margin: 22px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.footer a {
+  color: #8fc3ff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footer a:hover {
+  color: var(--color-white);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: 16px;
+  }
+
+  .card {
+    padding: 24px;
+  }
+}

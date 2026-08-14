@@ -23,8 +23,8 @@ function ExpensesChart({ transactions }) {
       {
         label: "Despesas por Categoria",
         data: amounts,
-        backgroundColor: "rgba(255, 130, 152, .65)",
-        borderColor: "#ff8298",
+        backgroundColor: "rgba(114, 130, 154, 0.58)",
+        borderColor: "#72829a",
         borderWidth: 1,
       },
     ],
@@ -35,10 +35,10 @@ function ExpensesChart({ transactions }) {
     scales: {
       y: {
         beginAtZero: true,
-        ticks: { color: "#a9c0db" },
-        grid: { color: "#4f3047" },
+        ticks: { color: "#94a3b8" },
+        grid: { color: "rgba(255, 255, 255, 0.1)" },
       },
-      x: { ticks: { color: "#a9c0db" }, grid: { display: false } },
+      x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
     },
   };
   return (

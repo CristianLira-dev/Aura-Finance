@@ -23,8 +23,8 @@ function IncomeChart({ transactions }) {
       {
         label: "Receitas por Categoria",
         data: amounts,
-        backgroundColor: "rgba(77, 228, 255, .62)",
-        borderColor: "#4de4ff",
+        backgroundColor: "rgba(47, 128, 237, 0.58)",
+        borderColor: "#2f80ed",
         borderWidth: 1,
       },
     ],
@@ -35,10 +35,10 @@ function IncomeChart({ transactions }) {
     scales: {
       y: {
         beginAtZero: true,
-        ticks: { color: "#a9c0db" },
-        grid: { color: "#234568" },
+        ticks: { color: "#94a3b8" },
+        grid: { color: "rgba(255, 255, 255, 0.1)" },
       },
-      x: { ticks: { color: "#a9c0db" }, grid: { display: false } },
+      x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
     },
   };
   return (

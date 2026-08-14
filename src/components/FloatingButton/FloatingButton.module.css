@@ -1,32 +1,33 @@
 .button {
   position: fixed;
-  right: 32px;
-  bottom: 32px;
+  right: 28px;
+  bottom: 28px;
+  z-index: 5;
   display: grid;
-  width: 58px;
-  height: 58px;
+  width: 54px;
+  height: 54px;
   place-items: center;
-  border: 0;
-  border-radius: 18px;
-  color: #041321;
-  background: linear-gradient(135deg, #4de4ff, #7c6cff);
-  box-shadow: 0 14px 30px rgba(77, 228, 255, 0.3);
-  font-size: 1.2rem;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: var(--radius-lg);
+  color: var(--color-white);
+  background: var(--color-blue);
+  box-shadow: var(--shadow-inset);
+  font-size: 1.25rem;
+  transition: background-color 160ms ease-out, transform 160ms ease-out;
 }
+
 .button:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 20px 38px rgba(77, 228, 255, 0.42);
+  background: var(--color-blue-strong);
+  transform: translateY(-2px);
 }
-.button:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
+
+.button:active {
+  transform: scale(0.97);
 }
+
 @media (max-width: 760px) {
   .button {
-    right: 20px;
-    bottom: 20px;
+    right: 16px;
+    bottom: 18px;
   }
 }

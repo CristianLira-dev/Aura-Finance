@@ -4,10 +4,25 @@ import { app } from "../backend/server.js";
 import { getSupabaseAdmin } from "../backend/supabase.js";
 
 const email = `aura.integration.${Date.now()}@example.com`;
+const registrationEmail = `aura-reg-${Date.now().toString().slice(-8)}@example.com`;
 const password = "TesteSupabase#2026";
 let userId;
+let registrationUserId;
 
 try {
+  const registration = await request(app)
+    .post("/api/register")
+    .send({ name: "Cadastro Aura", email: registrationEmail, password })
+    .expect(201);
+  assert.ok(registration.body.token, "O cadastro automático deve retornar uma sessão.");
+
+  const { data: registeredUsers, error: registeredUsersError } = await getSupabaseAdmin().auth.admin.listUsers();
+  if (registeredUsersError) throw registeredUsersError;
+  const registeredUser = registeredUsers.users.find((user) => user.email === registrationEmail);
+  assert.ok(registeredUser, "O cadastro deve criar o usuário no Supabase Auth.");
+  assert.equal(registeredUser.email_confirmed_at !== null, true, "O usuário de teste deve ser confirmado sem e-mail.");
+  registrationUserId = registeredUser.id;
+
   const { data: created, error: createError } = await getSupabaseAdmin().auth.admin.createUser({
     email,
     password,
@@ -101,6 +116,10 @@ try {
 } finally {
   if (userId) {
     const { error } = await getSupabaseAdmin().auth.admin.deleteUser(userId);
+    if (error) throw error;
+  }
+  if (registrationUserId) {
+    const { error } = await getSupabaseAdmin().auth.admin.deleteUser(registrationUserId);
     if (error) throw error;
   }
 }
