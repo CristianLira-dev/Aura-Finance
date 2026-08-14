@@ -35,7 +35,7 @@ function Register() {
 
       localStorage.setItem("authToken", data.token);
       localStorage.setItem("authName", data.name);
-      navigate("/");
+      navigate("/aurafinance");
     } catch {
       setError("Erro ao conectar com o servidor.");
     }
