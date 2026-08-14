@@ -3,6 +3,7 @@ import { MdClose } from "react-icons/md";
 import styles from "./TransactionModal.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
 import CustomSelect from "../CustomSelect/CustomSelect";
+import CurrencyInput from "../CurrencyInput/CurrencyInput";
 
 const getToday = () => new Date().toISOString().split("T")[0];
 
@@ -80,7 +81,7 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
       if (!response.ok) throw new Error(transaction.error);
 
       setType(transaction.type);
-      setAmount(String(transaction.amount));
+      setAmount(Number(transaction.amount));
       setDescription(transaction.description);
       setCategory(transaction.category);
       setDate(transaction.date);
@@ -237,14 +238,11 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
             </div>
             <div className={styles.formGroup}>
               <label htmlFor="transaction-amount">Valor (R$)</label>
-              <input
+              <CurrencyInput
                 id="transaction-amount"
-                type="number"
-                step="0.01"
-                min="0"
                 value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                placeholder="0,00"
+                onValueChange={setAmount}
+                placeholder="R$ 0,00"
               />
             </div>
             <div className={styles.formGroup}>

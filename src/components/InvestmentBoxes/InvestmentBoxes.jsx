@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FaPlus, FaPiggyBank } from "react-icons/fa";
 import styles from "./InvestmentBoxes.module.css";
 import CustomSelect from "../CustomSelect/CustomSelect";
+import CurrencyInput from "../CurrencyInput/CurrencyInput";
 
 const currency = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -134,14 +135,11 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
             disabled={!boxes.length}
           />
           <label htmlFor="transfer-amount">Valor (R$)</label>
-          <input
+          <CurrencyInput
             id="transfer-amount"
-            type="number"
-            min="0.01"
-            step="0.01"
             value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            placeholder="0,00"
+            onValueChange={setAmount}
+            placeholder="R$ 0,00"
             disabled={!boxes.length}
           />
           {error && <p className={styles.error}>{error}</p>}
