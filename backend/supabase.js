@@ -22,6 +22,12 @@ const clientOptions = {
 let adminClient;
 let publicClient;
 
+export function validateSupabaseEnvironment() {
+  requireEnvironment("SUPABASE_URL", supabaseUrl);
+  requireEnvironment("SUPABASE_PUBLISHABLE_KEY", supabasePublishableKey);
+  requireEnvironment("SUPABASE_SECRET_KEY", supabaseSecretKey);
+}
+
 /**
  * Cliente exclusivo do backend. A chave secreta nunca deve ser exposta ao navegador.
  */

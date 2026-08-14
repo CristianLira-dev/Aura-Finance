@@ -1,7 +1,14 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
-import { getSupabaseAdmin, getSupabasePublic, verifySupabaseConnection } from "./supabase.js";
+import {
+  getSupabaseAdmin,
+  getSupabasePublic,
+  validateSupabaseEnvironment,
+  verifySupabaseConnection,
+} from "./supabase.js";
+
+validateSupabaseEnvironment();
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -313,11 +320,18 @@ app.post("/api/transactions/parse", authenticate, (_req, res) => {
   res.status(501).json({ error: "A interpretação por IA ainda não está configurada." });
 });
 
-app.use((error, _req, res, next) => {
+app.use((error, req, res, next) => {
   void next;
   const status = error?.statusCode || 500;
-  if (status >= 500) console.error("Erro na API:", error);
-  res.status(status).json({ error: status === 500 ? "Erro interno do servidor." : error.message });
+  if (status >= 500) {
+    console.error(`[API] ${req.method} ${req.originalUrl}:`, error);
+  }
+
+  const isProduction = process.env.NODE_ENV === "production";
+  const message = status === 500 && isProduction
+    ? "Erro interno do servidor."
+    : (error?.message || "Erro interno do servidor.");
+  res.status(status).json({ error: message });
 });
 
 export { app };
