@@ -11,6 +11,7 @@ import {
   Tooltip,
 } from "chart.js";
 import styles from "./EvolutionChart.module.css";
+import { usePrivacy } from "../Privacy/PrivacyContext";
 
 ChartJS.register(
   CategoryScale,
@@ -54,6 +55,7 @@ function addMonths(date, amount) {
 }
 
 function EvolutionChart({ transactions }) {
+  const { isPrivate, privacyMask } = usePrivacy();
   const evolution = useMemo(() => {
     const validTransactions = transactions.filter((transaction) => (
       (transaction.type === "income" || transaction.type === "expense")
@@ -183,7 +185,7 @@ function EvolutionChart({ transactions }) {
         bodyColor: "#cbd5e1",
         displayColors: true,
         callbacks: {
-          label: (context) => `${context.dataset.label}: ${currencyFormatter.format(context.parsed.y || 0)}`,
+          label: (context) => `${context.dataset.label}: ${isPrivate ? privacyMask : currencyFormatter.format(context.parsed.y || 0)}`,
         },
       },
     },
@@ -193,7 +195,7 @@ function EvolutionChart({ transactions }) {
           color: "#94a3b8",
           padding: 10,
           maxTicksLimit: 6,
-          callback: (value) => compactCurrencyFormatter.format(value),
+          callback: (value) => (isPrivate ? privacyMask : compactCurrencyFormatter.format(value)),
         },
         grid: { color: "rgba(255, 255, 255, 0.1)", drawTicks: false },
         border: { display: false },
@@ -216,7 +218,7 @@ function EvolutionChart({ transactions }) {
         </div>
         <div className={styles.balanceHighlight}>
           <span>Saldo atual</span>
-          <strong className={currentBalance < 0 ? styles.negative : ""}>{currencyFormatter.format(currentBalance)}</strong>
+          <strong className={currentBalance < 0 ? styles.negative : ""}>{isPrivate ? privacyMask : currencyFormatter.format(currentBalance)}</strong>
         </div>
       </div>
 
@@ -225,16 +227,16 @@ function EvolutionChart({ transactions }) {
           <div className={styles.metrics} aria-label="Resumo da evolução financeira">
             <article className={styles.metricCard}>
               <span>Receitas no período</span>
-              <strong className={styles.income}>{currencyFormatter.format(evolution.totalIncome)}</strong>
+              <strong className={styles.income}>{isPrivate ? privacyMask : currencyFormatter.format(evolution.totalIncome)}</strong>
             </article>
             <article className={styles.metricCard}>
               <span>Despesas no período</span>
-              <strong className={styles.expense}>{currencyFormatter.format(evolution.totalExpense)}</strong>
+              <strong className={styles.expense}>{isPrivate ? privacyMask : currencyFormatter.format(evolution.totalExpense)}</strong>
             </article>
             <article className={styles.metricCard}>
               <span>Variação no último mês</span>
               <strong className={monthlyVariation < 0 ? styles.negative : styles.balance}>
-                {monthlyVariation > 0 ? "+" : ""}{currencyFormatter.format(monthlyVariation)}
+                {isPrivate ? privacyMask : `${monthlyVariation > 0 ? "+" : ""}${currencyFormatter.format(monthlyVariation)}`}
               </strong>
             </article>
           </div>

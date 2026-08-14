@@ -3,6 +3,7 @@ import Aura from "./pages/aura";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import { FeedbackProvider } from "./components/Feedback/FeedbackProvider";
+import { PrivacyProvider } from "./components/Privacy/PrivacyProvider";
 
 function RequireAuth({ children }) {
   const token = localStorage.getItem("authToken");
@@ -13,7 +14,8 @@ function App() {
   return (
     <BrowserRouter>
       <FeedbackProvider>
-        <Routes>
+        <PrivacyProvider>
+          <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route
@@ -25,7 +27,8 @@ function App() {
             }
           />
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+          </Routes>
+        </PrivacyProvider>
       </FeedbackProvider>
     </BrowserRouter>
   );

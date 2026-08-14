@@ -6,7 +6,10 @@ import {
   FaCalendarAlt,
   FaPiggyBank,
   FaFileAlt,
+  FaEye,
+  FaEyeSlash,
 } from "react-icons/fa";
+import { usePrivacy } from "../Privacy/PrivacyContext";
 import styles from "./Sidebar.module.css";
 const menuItems = [
   { id: "dashboard", label: "Resumo", icon: <FaHome /> },
@@ -17,6 +20,25 @@ const menuItems = [
   { id: "evolution", label: "Evolução", icon: <FaCalendarAlt /> },
   { id: "statement", label: "Extrato", icon: <FaFileAlt /> },
 ];
+function PrivacyToggle() {
+  const { isPrivate, togglePrivacy } = usePrivacy();
+  const label = isPrivate ? "Exibir valores" : "Ocultar valores";
+
+  return (
+    <button
+      type="button"
+      className={styles.privacyToggle}
+      onClick={togglePrivacy}
+      aria-pressed={isPrivate}
+      aria-label={label}
+      title={label}
+    >
+      <span className={styles.icon}>{isPrivate ? <FaEyeSlash /> : <FaEye />}</span>
+      <span>{label}</span>
+    </button>
+  );
+}
+
 function Sidebar({ activeTab, setActiveTab }) {
   return (
     <aside className={styles.sidebar}>
@@ -36,6 +58,7 @@ function Sidebar({ activeTab, setActiveTab }) {
           </li>
         ))}
       </ul>
+      <PrivacyToggle />
     </aside>
   );
 }

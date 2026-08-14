@@ -3,11 +3,13 @@ import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js";
 import { FaTrash } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
+import { usePrivacy } from "../Privacy/PrivacyContext";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
 function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTransactions = [], onDeleteTransaction }) {
   const { confirm, notify } = useFeedback();
+  const { isPrivate, privacyMask } = usePrivacy();
   const totalIncome = transactions
     .filter((transaction) => transaction.type === "income")
     .reduce((total, transaction) => total + transaction.amount, 0);
@@ -97,19 +99,19 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
       </div>
       <div className={styles.summaryCards}>
         <div className={`${styles.cardreceita} ${styles.income}`}>
-          <span>Receitas</span><strong>{currency.format(totalIncome)}</strong>
+          <span>Receitas</span><strong>{isPrivate ? privacyMask : currency.format(totalIncome)}</strong>
         </div>
         <div className={`${styles.cardinvestimento} ${styles.invest}`}>
-          <span>Investimentos</span><strong>{currency.format(totalInvested)}</strong>
+          <span>Investimentos</span><strong>{isPrivate ? privacyMask : currency.format(totalInvested)}</strong>
         </div>
         <div className={`${styles.carddespesa} ${styles.expense}`}>
-          <span>Despesas</span><strong>{currency.format(totalExpense)}</strong>
+          <span>Despesas</span><strong>{isPrivate ? privacyMask : currency.format(totalExpense)}</strong>
         </div>
         <div className={`${styles.cardagendados} ${styles.scheduled}`}>
           <span>Programados</span><strong>{totalScheduled}</strong>
         </div>
         <div className={`${styles.cardsaldo} ${styles.balance}`}>
-          <span>Saldo</span><strong>{currency.format(totalIncome - totalExpense - totalInvested)}</strong>
+          <span>Saldo</span><strong>{isPrivate ? privacyMask : currency.format(totalIncome - totalExpense - totalInvested)}</strong>
         </div>
       </div>
       <div className={styles.overview}>
@@ -153,7 +155,7 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
                         <td>{date.format(new Date(`${record.recordDate}T12:00:00`))}</td>
                         <td><span className={styles.status}>{details.status}</span></td>
                         <td className={`${styles.amount} ${styles[record.recordType]}`}>
-                          {record.amount ? `${details.amountPrefix}${currency.format(record.amount)}` : "—"}
+                          {isPrivate ? privacyMask : (record.amount ? `${details.amountPrefix}${currency.format(record.amount)}` : "—")}
                         </td>
                         <td>
                           {onDeleteTransaction && (record.recordType === "income" || record.recordType === "expense") && record.id ? (

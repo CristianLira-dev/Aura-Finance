@@ -3,6 +3,7 @@ import { FaPlus, FaPiggyBank } from "react-icons/fa";
 import styles from "./InvestmentBoxes.module.css";
 import CustomSelect from "../CustomSelect/CustomSelect";
 import CurrencyInput from "../CurrencyInput/CurrencyInput";
+import { usePrivacy } from "../Privacy/PrivacyContext";
 
 const currency = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -17,6 +18,7 @@ const cdiOptions = [
 ];
 
 function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
+  const { isPrivate, privacyMask } = usePrivacy();
   const [boxName, setBoxName] = useState("");
   const [cdiPercent, setCdiPercent] = useState(100);
   const [selectedBoxId, setSelectedBoxId] = useState("");
@@ -74,7 +76,7 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
       <div className={styles.topGrid}>
         <div className={styles.balanceCard}>
           <span>Saldo disponível para transferir</span>
-          <strong>{currency.format(availableBalance)}</strong>
+          <strong>{isPrivate ? privacyMask : currency.format(availableBalance)}</strong>
           <small>Valores em caixinhas não são despesas.</small>
         </div>
         <form className={styles.formCard} onSubmit={handleCreate}>
@@ -113,7 +115,7 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
                     <h3>{box.name}</h3>
                     <p>{box.cdiPercent}% do CDI</p>
                   </div>
-                  <strong>{currency.format(box.amount)}</strong>
+                  <strong>{isPrivate ? privacyMask : currency.format(box.amount)}</strong>
                 </article>
               ))}
             </div>

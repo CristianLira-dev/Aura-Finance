@@ -8,8 +8,15 @@ import {
   Tooltip,
 } from "chart.js";
 import styles from "./ExpensesChart.module.css";
+import { usePrivacy } from "../Privacy/PrivacyContext";
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
+
+const currencyFormatter = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+});
 function ExpensesChart({ transactions }) {
+  const { isPrivate, privacyMask } = usePrivacy();
   const expenses = transactions.filter((t) => t.type === "expense");
   const categories = [...new Set(expenses.map((t) => t.category))];
   const amounts = categories.map((cat) =>
@@ -31,11 +38,21 @@ function ExpensesChart({ transactions }) {
   };
   const options = {
     responsive: true,
-    plugins: { legend: { display: false } },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: (context) => `Valor: ${isPrivate ? privacyMask : currencyFormatter.format(context.parsed.y || 0)}`,
+        },
+      },
+    },
     scales: {
       y: {
         beginAtZero: true,
-        ticks: { color: "#94a3b8" },
+        ticks: {
+          color: "#94a3b8",
+          callback: (value) => (isPrivate ? privacyMask : currencyFormatter.format(value)),
+        },
         grid: { color: "rgba(255, 255, 255, 0.1)" },
       },
       x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
