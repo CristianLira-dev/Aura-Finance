@@ -357,12 +357,12 @@
   border-radius: 12px;
   background: var(--landing-dashboard-bg);
   box-shadow: var(--landing-dashboard-shadow);
-  transform: translateZ(0);
+  transform: perspective(1200px) rotateY(-4deg) rotateX(2deg);
   transition: transform 300ms ease;
 }
 
 .dashboardVisual:hover {
-  transform: translateY(-4px);
+  transform: perspective(1200px) rotateY(0) rotateX(0) translateY(-4px);
 }
 
 .visualTopbar {
@@ -2046,7 +2046,7 @@
   border-radius: 12px;
   background: var(--landing-surface);
   box-shadow: var(--landing-dashboard-shadow);
-  transform: translateZ(0);
+  transform: perspective(1200px) rotateY(-4deg) rotateX(2deg);
 }
 
 .visualTopbar {
