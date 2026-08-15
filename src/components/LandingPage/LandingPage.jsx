@@ -271,30 +271,6 @@ function DemoSpendingChart({ period }) {
   );
 }
 
-function DemoProjectionPanel({ projections, highlighted = false }) {
-  return (
-    <div className={`${styles.visualProjectionGrid} ${highlighted ? styles.tourTarget : ""}`}>
-      {projections.map((projection) => {
-        const min = Math.min(...projection.points);
-        const max = Math.max(...projection.points);
-        const span = max - min || 1;
-        const points = projection.points.map((value, index) => `${8 + index * 28},${40 - ((value - min) / span) * 28}`).join(" ");
-        const lastPoint = points.split(" ").at(-1).split(",");
-        return (
-          <div className={`${styles.projectionCard} ${styles[`projection${projection.tone[0].toUpperCase()}${projection.tone.slice(1)}`]}`} key={projection.label}>
-            <div className={styles.projectionCardHeader}><span>{projection.label}</span><em>{projection.delta}</em></div>
-            <strong>{projection.value}</strong>
-            <svg viewBox="0 0 92 48" preserveAspectRatio="none" aria-hidden="true">
-              <polyline points={points} />
-              <circle cx={lastPoint[0]} cy={lastPoint[1]} r="2.5" />
-            </svg>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 const dashboardTourSteps = [
   { key: "summary", title: "Resumo em um olhar", description: "Os cards mostram saldo, receitas, despesas e economia para você entender o momento financeiro rapidamente." },
   { key: "controls", title: "Filtros que acompanham seu ritmo", description: "Alterne o período e o tipo de movimentação para explorar uma leitura mais específica do dashboard." },
@@ -415,8 +391,7 @@ function DashboardVisual() {
               {activeRecords.map((record) => <div className={styles.activityRow} key={`${activeFilter}-${record.label}`}><i className={styles[record.tone]}>{record.icon}</i><span>{record.label}<small>{record.detail}</small></span><strong>{record.amount}</strong></div>)}
             </div>
           </div>
-          <DemoProjectionPanel projections={period.projection} highlighted={tourStep?.key === "projection"} />
-        </div>
+                 </div>
       </div>
       <div className={styles.floatCard}><span className={styles.floatIcon}><FaShieldAlt /></span><span><small>Privacidade ativa</small><strong>Seus dados sob controle</strong></span></div>
       {tourStep && <TourTooltip step={tourStep} currentIndex={tourStepIndex} onBack={previousTour} onNext={advanceTour} onClose={closeTour} />}
