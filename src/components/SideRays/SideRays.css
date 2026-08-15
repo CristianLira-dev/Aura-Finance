@@ -12,8 +12,8 @@
 
 .sideRaysContainer canvas {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 120%;
+  height: 120%;
 }
 
 .sideRaysContainer[data-webgl-fallback="true"] {
