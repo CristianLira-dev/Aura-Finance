@@ -5,7 +5,7 @@
 .heading p,
 .transferCard > p {
   margin: 0 0 8px;
-  color: var(--color-blue-soft);
+  color: var(--color-blue);
   font-family: var(--font-display);
   font-size: 0.75rem;
   font-weight: 600;
@@ -86,17 +86,29 @@
   gap: 8px;
 }
 
+.formCard input,
 .inlineForm input,
 .transferCard input {
   width: 100%;
+  min-height: 43px;
   padding: 11px 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   outline: 0;
   color: var(--color-text);
-  background: #0c1011;
+  background: var(--color-surface-raised);
+  font: inherit;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
+.formCard input:hover,
+.inlineForm input:hover,
+.transferCard input:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-hover);
+}
+
+.formCard input:focus,
 .inlineForm input:focus,
 .transferCard input:focus {
   border-color: var(--color-blue);
@@ -174,7 +186,7 @@
 }
 
 .box strong {
-  color: var(--color-blue-soft);
+  color: var(--color-blue);
 }
 
 .transferCard label:not(:first-of-type) {

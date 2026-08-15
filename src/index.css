@@ -8,6 +8,7 @@
   --color-surface: #111416;
   --color-surface-raised: #171b1d;
   --color-surface-hover: #1c2422;
+  --color-sidebar: #0a0e10;
   --color-blue: #3ecf8e;
   --color-blue-strong: #29b477;
   --color-blue-soft: #c5f5d9;
@@ -45,6 +46,7 @@
   --color-surface: #ffffff;
   --color-surface-raised: #eef4f1;
   --color-surface-hover: #e5eee9;
+  --color-sidebar: #ffffff;
   --color-blue: #16845a;
   --color-blue-strong: #0f6d49;
   --color-blue-soft: #d8f4e5;

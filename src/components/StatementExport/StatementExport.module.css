@@ -199,3 +199,7 @@
     grid-template-columns: 1fr;
   }
 }
+
+:global(html[data-theme="light"]) .dateGrid input {
+  color-scheme: light;
+}

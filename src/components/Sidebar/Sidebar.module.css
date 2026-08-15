@@ -8,7 +8,7 @@
   min-height: 100vh;
   padding: 28px 16px 24px;
   border-right: 1px solid var(--color-border);
-  background: #0a0e10;
+  background: var(--color-sidebar);
 }
 
 .logo {
@@ -77,7 +77,7 @@
 
 .menu .active {
   border-color: rgba(62, 207, 142, 0.36);
-  color: var(--color-blue-soft);
+  color: var(--color-blue);
   background: rgba(62, 207, 142, 0.11);
   box-shadow: inset 3px 0 0 var(--color-blue), var(--shadow-inset);
 }
@@ -120,7 +120,7 @@
 
 .privacyToggle[aria-pressed="true"] {
   border-color: rgba(62, 207, 142, 0.52);
-  color: var(--color-blue-soft);
+  color: var(--color-blue);
   background: rgba(62, 207, 142, 0.1);
 }
 

@@ -121,13 +121,13 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   color: var(--color-text);
-  background: #0c1011;
+  background: var(--color-surface-raised);
   transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
 .field input:hover {
   border-color: var(--color-border-strong);
-  background: #0f1414;
+  background: var(--color-surface-hover);
 }
 
 .field input:focus {
