@@ -33,7 +33,7 @@
 .navInner {
   display: flex;
   align-items: center;
-  width: min(100% - 64px, 1280px);
+  width: min(100% - 64px, 1340px);
   min-height: 76px;
   margin: 0 auto;
 }
@@ -175,7 +175,7 @@
   grid-template-columns: minmax(0, 0.82fr) minmax(500px, 1.18fr);
   gap: 40px;
   align-items: center;
-  width: min(100% - 64px, 1280px);
+  width: min(100% - 64px, 1340px);
   min-height: 690px;
   margin: 0 auto;
   padding: 84px 0 100px;
@@ -676,7 +676,7 @@
   display: flex;
   align-items: center;
   gap: 13px;
-  width: min(100% - 64px, 1280px);
+  width: min(100% - 64px, 1340px);
   margin: 0 auto;
   padding-bottom: 24px;
   color: var(--landing-subtle);
@@ -696,7 +696,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  width: min(100% - 64px, 1280px);
+  width: min(100% - 64px, 1340px);
   margin: 0 auto;
   padding: 25px 0;
   color: var(--landing-subtle);
@@ -711,7 +711,7 @@
 }
 
 .section {
-  width: min(100% - 64px, 1280px);
+  width: min(100% - 64px, 1340px);
   margin: 0 auto;
   padding: 132px 0;
 }
@@ -1545,7 +1545,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 30px;
-  width: min(100% - 64px, 1280px);
+  width: min(100% - 64px, 1340px);
   margin: 0 auto;
   padding: 76px 0 88px;
   border-top: 1px solid var(--landing-line);
@@ -1572,7 +1572,7 @@
 .footerTop,
 .footerBottom {
   display: flex;
-  width: min(100% - 64px, 1280px);
+  width: min(100% - 64px, 1340px);
   margin: 0 auto;
 }
 

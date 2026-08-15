@@ -572,7 +572,6 @@ function LandingPage() {
           />
           <div className={styles.heroInner}>
             <div className={`${styles.heroCopy} reveal`}>
-              <div className={styles.statusPill}><span className={styles.statusDot} /> Clareza financeira, todos os dias</div>
               <h1>Seu dinheiro merece <span>um lugar melhor.</span></h1>
               <p>O AuraFinance transforma movimentações em clareza para você organizar sua vida, acompanhar seus objetivos e decidir com mais confiança.</p>
               <div className={styles.heroActions}>
