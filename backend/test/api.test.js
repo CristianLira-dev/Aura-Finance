@@ -4,7 +4,6 @@ import app from "../server.js";
 import pool from "../conexao.js";
 
 let token;
-let userId;
 let createdTransactionId;
 let createdBoxId;
 
@@ -20,7 +19,6 @@ describe("API integration tests", () => {
     const reg = await request(app).post("/api/register").send(TEST_USER);
     expect([200,201]).toContain(reg.status);
     token = reg.body.token;
-    userId = reg.body?.userId || null;
   });
 
   afterAll(async () => {
@@ -29,7 +27,7 @@ describe("API integration tests", () => {
       if (createdTransactionId) await pool.query("DELETE FROM transactions WHERE id = ?", [createdTransactionId]);
       if (createdBoxId) await pool.query("DELETE FROM investment_boxes WHERE id = ?", [createdBoxId]);
       if (TEST_USER.email) await pool.query("DELETE FROM users WHERE email = ?", [TEST_USER.email]);
-    } catch (e) {
+    } catch {
       // ignore
     }
     await pool.end();
