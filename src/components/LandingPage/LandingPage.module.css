@@ -358,11 +358,11 @@
   background: var(--landing-dashboard-bg);
   box-shadow: var(--landing-dashboard-shadow);
   transform: perspective(1200px) rotateY(-4deg) rotateX(2deg);
-  transition: transform 300ms ease;
+  transition: transform 10s  linear, box-shadow 300ms linear, border-color 300ms linear;
 }
 
 .dashboardVisual:hover {
-  transform: perspective(1200px) rotateY(0) rotateX(0) translateY(-4px);
+  transform: perspective(1400px) rotateY(0) rotateX(0) translateY(-4px);
 }
 
 .visualTopbar {

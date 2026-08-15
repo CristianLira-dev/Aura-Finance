@@ -1,0 +1,13 @@
+import express from 'express';
+const app = express();
+console.log('express version', (await import('express/package.json')).version);
+console.log('app._router exists', !!app._router);
+console.log('app own keys', Object.getOwnPropertyNames(app));
+console.log('app prototype keys', Object.getOwnPropertyNames(Object.getPrototypeOf(app)));
+console.log('app.use type', typeof app.use);
+app.use((req,res,next)=>next());
+console.log('after use, app._router exists', !!app._router);
+console.log('router stack length', app._router?.stack?.length);
+app.get('/foo', (req,res)=>res.send('ok'));
+console.log('after get, router stack length', app._router?.stack?.length);
+app._router?.stack.forEach((layer,i)=>{ console.log(i, layer.name, layer.route && layer.route.path, layer.route && Object.keys(layer.route.methods)); });
