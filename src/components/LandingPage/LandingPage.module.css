@@ -11,6 +11,25 @@
   --landing-mint-soft: #c5f5d9;
   --landing-blue: #75aaf9;
   --landing-violet: #bda7ff;
+  --landing-nav-bg: rgba(11, 13, 15, 0.93);
+  --landing-nav-menu: #101416;
+  --landing-dashboard-bg: #0d1113;
+  --landing-dashboard-topbar: #151a1c;
+  --landing-dashboard-sidebar: #0a0e10;
+  --landing-panel-fill: rgba(255, 255, 255, 0.025);
+  --landing-panel-fill-soft: rgba(255, 255, 255, 0.02);
+  --landing-float-bg: #141a17;
+  --landing-carousel-bg: #0e1213;
+  --landing-plan-recommended-bg: #111a16;
+  --landing-footer-bg: #080a0b;
+  --landing-ink-on-mint: #06120b;
+  --landing-dashboard-shadow: 0 32px 80px rgba(0, 0, 0, 0.4), 0 0 0 8px rgba(255, 255, 255, 0.025);
+  --landing-grid-line: rgba(255, 255, 255, 0.08);
+  --landing-axis-line: rgba(255, 255, 255, 0.08);
+  --landing-donut-track: rgba(255, 255, 255, 0.07);
+  --landing-chart-area: rgba(62, 207, 142, 0.08);
+  --landing-control-fill: rgba(255, 255, 255, 0.025);
+  --landing-control-hover: rgba(255, 255, 255, 0.05);
   overflow: hidden;
   color: var(--landing-text);
   background: var(--landing-bg);
@@ -26,7 +45,7 @@
   z-index: 20;
   top: 0;
   border-bottom: 1px solid var(--landing-line);
-  background: rgba(11, 13, 15, 0.93);
+  background: var(--landing-nav-bg);
   backdrop-filter: blur(18px);
 }
 
@@ -118,7 +137,7 @@
 .navCta,
 .primaryButton {
   border: 1px solid var(--landing-mint);
-  color: #06120b;
+  color: var(--landing-ink-on-mint);
   background: var(--landing-mint);
 }
 
@@ -293,7 +312,7 @@
   margin-left: -6px;
   border: 2px solid var(--landing-bg);
   border-radius: 50%;
-  color: #06120b;
+  color: var(--landing-ink-on-mint);
   background: var(--landing-mint-soft);
   font-size: 0.52rem;
   font-weight: 800;
@@ -334,16 +353,16 @@
   position: relative;
   z-index: 1;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--landing-line-strong);
   border-radius: 12px;
-  background: #0d1113;
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.4), 0 0 0 8px rgba(255, 255, 255, 0.025);
-  transform: perspective(1200px) rotateY(-4deg) rotateX(2deg);
+  background: var(--landing-dashboard-bg);
+  box-shadow: var(--landing-dashboard-shadow);
+  transform: translateZ(0);
   transition: transform 300ms ease;
 }
 
 .dashboardVisual:hover {
-  transform: perspective(1200px) rotateY(0) rotateX(0) translateY(-4px);
+  transform: translateY(-4px);
 }
 
 .visualTopbar {
@@ -353,7 +372,7 @@
   height: 40px;
   padding: 0 14px;
   border-bottom: 1px solid var(--landing-line);
-  background: #151a1c;
+  background: var(--landing-dashboard-topbar);
 }
 
 .visualDots {
@@ -409,7 +428,7 @@
   gap: 21px;
   padding-top: 22px;
   border-right: 1px solid var(--landing-line);
-  background: #0a0e10;
+  background: var(--landing-dashboard-sidebar);
 }
 
 .visualLogo {
@@ -418,7 +437,7 @@
   height: 21px;
   place-items: center;
   border-radius: 5px;
-  color: #06120b;
+  color: var(--landing-ink-on-mint);
   background: var(--landing-mint);
   font: 800 0.68rem/1 var(--font-display);
 }
@@ -493,7 +512,7 @@
   padding: 12px 11px;
   border: 1px solid var(--landing-line);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--landing-control-fill);
 }
 
 .visualMetrics strong {
@@ -526,7 +545,7 @@
   padding: 14px;
   border: 1px solid var(--landing-line);
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--landing-panel-fill-soft);
 }
 
 .visualCardTitle {
@@ -542,7 +561,7 @@
   position: relative;
   height: 115px;
   margin-top: 11px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--landing-axis-line);
 }
 
 .chartBars {
@@ -639,7 +658,7 @@
   padding: 12px 14px;
   border: 1px solid rgba(62, 207, 142, 0.35);
   border-radius: 8px;
-  background: #141a17;
+  background: var(--landing-float-bg);
   box-shadow: 0 16px 35px rgba(0, 0, 0, 0.35);
 }
 
@@ -946,7 +965,7 @@
   margin-top: 65px;
   border: 1px solid var(--landing-line-strong);
   border-radius: 10px;
-  background: #0e1213;
+  background: var(--landing-carousel-bg);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
 }
 
@@ -1378,7 +1397,7 @@
 
 .planRecommended {
   border-color: rgba(62, 207, 142, 0.7);
-  background: #111a16;
+  background: var(--landing-plan-recommended-bg);
   box-shadow: 0 0 0 1px rgba(62, 207, 142, 0.12), 0 18px 50px rgba(0, 0, 0, 0.22);
 }
 
@@ -1388,7 +1407,7 @@
   right: 20px;
   padding: 5px 9px;
   border-radius: 4px;
-  color: #06120b;
+  color: var(--landing-ink-on-mint);
   background: var(--landing-mint);
   font: 700 0.58rem/1 var(--font-code);
   text-transform: uppercase;
@@ -1519,7 +1538,7 @@
   height: 30px;
   place-items: center;
   border-radius: 50%;
-  color: #06120b;
+  color: var(--landing-ink-on-mint);
   background: var(--landing-mint-soft);
   font: 800 0.58rem/1 var(--font-code);
 }
@@ -1566,7 +1585,7 @@
 
 .footer {
   border-top: 1px solid var(--landing-line);
-  background: #080a0b;
+  background: var(--landing-footer-bg);
 }
 
 .footerTop,
@@ -2026,14 +2045,14 @@
   border: 1px solid var(--landing-line-strong);
   border-radius: 12px;
   background: var(--landing-surface);
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.4), 0 0 0 8px rgba(255, 255, 255, 0.025);
-  transform: perspective(1200px) rotateY(-4deg) rotateX(2deg);
+  box-shadow: var(--landing-dashboard-shadow);
+  transform: translateZ(0);
 }
 
 .visualTopbar {
   height: 38px;
   padding: 0 13px;
-  background: #151a1c;
+  background: var(--landing-dashboard-topbar);
 }
 
 .visualUrl,
@@ -2059,7 +2078,7 @@
 .visualSidebar {
   gap: 13px;
   padding-top: 20px;
-  background: #0a0e10;
+  background: var(--landing-dashboard-sidebar);
 }
 
 .visualLogo {
@@ -2120,7 +2139,7 @@
   border: 1px solid var(--landing-line);
   border-top: 2px solid var(--landing-mint);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--landing-control-fill);
 }
 
 .demoMetric.demoIncome { border-top-color: var(--landing-blue); }
@@ -2176,7 +2195,7 @@
   padding: 12px;
   border: 1px solid var(--landing-line);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--landing-panel-fill-soft);
 }
 
 .visualCardTitle {
@@ -2231,12 +2250,12 @@
 }
 
 .demoEvolutionChart line {
-  stroke: rgba(255, 255, 255, 0.08);
+  stroke: var(--landing-grid-line);
   stroke-width: 0.7;
 }
 
 .demoChartArea {
-  fill: rgba(62, 207, 142, 0.08);
+  fill: var(--landing-chart-area);
 }
 
 .demoBalanceLine,
@@ -2250,7 +2269,7 @@
 .demoBalanceLine { stroke: var(--landing-mint); stroke-width: 2.3; }
 .demoIncomeLine { stroke: var(--landing-blue); stroke-width: 1.5; }
 .demoExpenseLine { stroke: #7b8781; stroke-width: 1.4; }
-.demoChartPoint { fill: var(--landing-mint); stroke: #0b0d0f; stroke-width: 1.5; }
+.demoChartPoint { fill: var(--landing-mint);   stroke: var(--landing-dashboard-bg); stroke-width: 1.5; }
 
 .demoChartLabels {
   display: flex;
@@ -2287,7 +2306,7 @@
   stroke-width: 10;
 }
 
-.donutTrack { stroke: rgba(255, 255, 255, 0.07); }
+.donutTrack {   stroke: var(--landing-donut-track); }
 .donutSegment { stroke-linecap: butt; }
 .donutMint { stroke: var(--landing-mint); }
 .donutBlue { stroke: var(--landing-blue); }
@@ -2394,7 +2413,7 @@
   gap: 2px;
   width: 100%;
   height: 59px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--landing-axis-line);
 }
 
 .demoBarColumns i {
@@ -2514,7 +2533,7 @@
   padding: 3px;
   border: 1px solid var(--landing-line);
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--landing-control-fill);
 }
 
 .demoPeriodTabs button,
@@ -2531,7 +2550,7 @@
 .demoPeriodTabs button:hover,
 .demoFilterTabs button:hover {
   color: var(--landing-text);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--landing-control-hover);
 }
 
 .demoPeriodTabs button:active,
@@ -2542,7 +2561,7 @@
 .demoPeriodTabs button.demoTabActive,
 .demoFilterTabs button.demoFilterActive {
   border-color: rgba(62, 207, 142, 0.34);
-  color: #06120b;
+  color: var(--landing-ink-on-mint);
   background: var(--landing-mint);
 }
 
@@ -2580,7 +2599,7 @@
   border: 1px solid var(--landing-line);
   border-top: 2px solid var(--landing-mint);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--landing-panel-fill-soft);
   transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
 }
 
@@ -2880,7 +2899,7 @@
 
 .tourTooltipFooter .tourNextButton {
   border-color: var(--landing-mint);
-  color: #06120b;
+  color: var(--landing-ink-on-mint);
   background: var(--landing-mint);
 }
 
@@ -2917,5 +2936,105 @@
   .tourTarget,
   .tourTooltip {
     animation: none;
+  }
+}
+
+/* Correções estruturais finais de tema, camadas e nitidez */
+.carouselFrame {
+  background: var(--landing-carousel-bg);
+}
+
+.dashboardVisual {
+  background: var(--landing-dashboard-bg);
+  backface-visibility: visible;
+  isolation: isolate;
+}
+
+.floatCard {
+  right: 14px;
+  bottom: 14px;
+  z-index: 4;
+  background: var(--landing-float-bg);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+
+.tourTooltip {
+  top: 48px;
+  right: 14px;
+  bottom: auto;
+  z-index: 12;
+}
+
+.planRecommended {
+  background: var(--landing-plan-recommended-bg);
+}
+
+.footer {
+  background: var(--landing-footer-bg);
+}
+
+@media (max-width: 860px) {
+  .navLinks {
+    background: var(--landing-nav-menu);
+  }
+}
+
+:global(html[data-theme="light"]) .page {
+  --landing-nav-bg: rgba(244, 248, 246, 0.94);
+  --landing-nav-menu: #ffffff;
+  --landing-dashboard-bg: #ffffff;
+  --landing-dashboard-topbar: #e8f0eb;
+  --landing-dashboard-sidebar: #edf4f0;
+  --landing-panel-fill: rgba(23, 36, 30, 0.035);
+  --landing-panel-fill-soft: rgba(23, 36, 30, 0.025);
+  --landing-float-bg: #ffffff;
+  --landing-carousel-bg: #ffffff;
+  --landing-plan-recommended-bg: #eef9f3;
+  --landing-footer-bg: #eaf2ed;
+  --landing-ink-on-mint: #062c1c;
+  --landing-dashboard-shadow: 0 26px 68px rgba(23, 36, 30, 0.16), 0 0 0 8px rgba(23, 36, 30, 0.035);
+  --landing-grid-line: rgba(23, 36, 30, 0.1);
+  --landing-axis-line: rgba(23, 36, 30, 0.12);
+  --landing-donut-track: rgba(23, 36, 30, 0.1);
+  --landing-chart-area: rgba(22, 132, 90, 0.1);
+  --landing-control-fill: rgba(23, 36, 30, 0.035);
+  --landing-control-hover: rgba(22, 132, 90, 0.08);
+}
+
+:global(html[data-theme="light"]) .dashboardVisual {
+  border-color: var(--landing-line-strong);
+}
+
+:global(html[data-theme="light"]) .floatCard {
+  border-color: rgba(22, 132, 90, 0.38);
+  color: var(--landing-text);
+  box-shadow: 0 14px 30px rgba(23, 36, 30, 0.16);
+}
+
+:global(html[data-theme="light"]) .tourTooltip {
+  border-color: rgba(22, 132, 90, 0.4);
+  box-shadow: 0 18px 45px rgba(23, 36, 30, 0.18);
+}
+
+:global(html[data-theme="light"]) .planRecommended {
+  border-color: rgba(22, 132, 90, 0.54);
+  box-shadow: 0 0 0 1px rgba(22, 132, 90, 0.1), 0 18px 50px rgba(23, 36, 30, 0.12);
+}
+
+:global(html[data-theme="light"]) .footer {
+  border-top-color: rgba(23, 36, 30, 0.16);
+}
+
+@media (max-width: 600px) {
+  .tourTooltip {
+    top: 44px;
+    right: 12px;
+    width: calc(100% - 24px);
+  }
+
+  .floatCard {
+    right: 10px;
+    bottom: 10px;
   }
 }

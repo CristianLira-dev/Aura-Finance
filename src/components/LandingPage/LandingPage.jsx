@@ -418,6 +418,7 @@ function DashboardVisual() {
           <DemoProjectionPanel projections={period.projection} highlighted={tourStep?.key === "projection"} />
         </div>
       </div>
+      <div className={styles.floatCard}><span className={styles.floatIcon}><FaShieldAlt /></span><span><small>Privacidade ativa</small><strong>Seus dados sob controle</strong></span></div>
       {tourStep && <TourTooltip step={tourStep} currentIndex={tourStepIndex} onBack={previousTour} onNext={advanceTour} onClose={closeTour} />}
     </div>
   );
@@ -581,7 +582,7 @@ function LandingPage() {
               </div>
               <div className={styles.heroProof}><div className={styles.avatarStack}><span>MA</span><span>RM</span><span>CR</span><b>+</b></div><span>Feito para decisões mais tranquilas.</span></div>
             </div>
-            <div className={`${styles.heroVisualWrap} reveal`}><div className={styles.heroOrb} /><DashboardVisual /><div className={styles.floatCard}><span className={styles.floatIcon}><FaShieldAlt /></span><span><small>Privacidade ativa</small><strong>Seus dados sob controle</strong></span></div></div>
+            <div className={`${styles.heroVisualWrap} reveal`}><div className={styles.heroOrb} /><DashboardVisual /></div>
           </div>
           <div className={styles.heroRail}><span>PLANEJE</span><i /><span>ACOMPANHE</span><i /><span>EVOLUA</span></div>
         </section>
