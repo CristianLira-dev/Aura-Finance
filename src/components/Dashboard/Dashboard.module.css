@@ -1,9 +1,43 @@
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .page {
   color: var(--color-text);
 }
 
 .heading {
   margin-bottom: 32px;
+  animation: fadeInUp 0.6s ease-out;
 }
 
 .heading p,
@@ -46,6 +80,24 @@
   border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: var(--shadow-inset);
+  animation: fadeInUp 0.7s ease-out forwards;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.cardreceita { animation-delay: 0.1s; }
+.cardinvestimento { animation-delay: 0.2s; }
+.cardagendados { animation-delay: 0.3s; }
+.carddespesa { animation-delay: 0.4s; }
+.cardsaldo { animation-delay: 0.5s; }
+
+.cardreceita:hover,
+.cardinvestimento:hover,
+.cardagendados:hover,
+.carddespesa:hover,
+.cardsaldo:hover {
+  border-color: var(--color-blue);
+  box-shadow: 0 8px 24px rgba(62, 207, 142, 0.15);
+  transform: translateY(-4px);
 }
 
 .cardreceita::before,
@@ -60,6 +112,15 @@
   height: 2px;
   background: var(--color-blue);
   content: "";
+  transition: height 0.3s ease-out;
+}
+
+.cardreceita:hover::before,
+.cardinvestimento:hover::before,
+.cardagendados:hover::before,
+.carddespesa:hover::before,
+.cardsaldo:hover::before {
+  height: 3px;
 }
 
 .cardinvestimento::before { background: var(--color-accent-blue); }
@@ -76,6 +137,15 @@
   color: var(--color-text-muted);
   font-size: 0.72rem;
   font-weight: 600;
+  transition: color 0.3s ease-out;
+}
+
+.cardreceita:hover span,
+.cardinvestimento:hover span,
+.cardagendados:hover span,
+.carddespesa:hover span,
+.cardsaldo:hover span {
+  color: var(--color-text);
 }
 
 .cardreceita strong,
@@ -90,12 +160,29 @@
   font-size: clamp(1.35rem, 2.4vw, 1.85rem);
   font-weight: 700;
   letter-spacing: -0.055em;
+  transition: color 0.3s ease-out;
 }
 
-.income strong { color: var(--color-success); }
-.expense strong { color: var(--color-danger); }
+.income strong { 
+  color: var(--color-success);
+  transition: color 0.3s ease-out;
+}
+
+.expense strong { 
+  color: var(--color-danger);
+  transition: color 0.3s ease-out;
+}
+
 .balance strong,
-.invest strong { color: var(--color-accent-blue); }
+.invest strong { 
+  color: var(--color-accent-blue);
+  transition: color 0.3s ease-out;
+}
+
+.cardreceita:hover .income strong { color: #7fffff; }
+.carddespesa:hover .expense strong { color: #ff9fb5; }
+.cardinvestimento:hover .invest strong,
+.cardsaldo:hover .balance strong { color: #5cf0b4; }
 
 .overview {
   display: grid;
@@ -103,6 +190,7 @@
   gap: 12px;
   margin-top: 32px;
   align-items: start;
+  animation: fadeInUp 0.8s ease-out 0.3s both;
 }
 
 .chartContainer,
@@ -112,6 +200,13 @@
   border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: var(--shadow-inset);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.chartContainer:hover,
+.tableCard:hover {
+  border-color: var(--color-blue);
+  box-shadow: 0 8px 24px rgba(92, 240, 180, 0.1);
 }
 
 .tableHeader {
@@ -120,6 +215,7 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
+  animation: fadeInUp 0.6s ease-out 0.35s both;
 }
 
 .tableHeader h2 {
@@ -129,6 +225,7 @@
   font-size: 1.08rem;
   font-weight: 700;
   letter-spacing: -0.04em;
+  transition: color 0.3s ease-out;
 }
 
 .tableHeader > span,
@@ -140,14 +237,26 @@
   background: var(--color-surface-raised);
   font: 500 0.6rem/1 var(--font-code);
   white-space: nowrap;
+  transition: all 0.3s ease-out;
+}
+
+.tableHeader > span:hover,
+.scheduledHeader span:hover {
+  border-color: var(--color-blue);
+  color: var(--color-text);
+  background: rgba(92, 240, 180, 0.05);
 }
 
 .tableScroll {
   overflow-x: auto;
+  animation: fadeInUp 0.6s ease-out 0.4s both;
 }
 
 table {
   width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.82rem;
   border-collapse: collapse;
   text-align: left;
   font-size: 0.82rem;
@@ -159,6 +268,13 @@ table {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
+  animation: fadeInUp 0.8s ease-out 0.4s both;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.scheduledPanel:hover {
+  border-color: var(--color-accent-violet);
+  box-shadow: 0 8px 24px rgba(176, 130, 255, 0.1);
 }
 
 .scheduledHeader {
@@ -175,6 +291,7 @@ table {
   font: 600 0.66rem/1 var(--font-code);
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  transition: color 0.3s ease-out;
 }
 
 .scheduledList {
@@ -193,16 +310,39 @@ table {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: fadeInUp 0.6s ease-out forwards;
+}
+
+.scheduledList li:nth-child(1) { animation-delay: 0.5s; }
+.scheduledList li:nth-child(2) { animation-delay: 0.55s; }
+.scheduledList li:nth-child(3) { animation-delay: 0.6s; }
+.scheduledList li:nth-child(4) { animation-delay: 0.65s; }
+
+.scheduledList li:hover {
+  border-color: var(--color-accent-violet);
+  background-color: rgba(176, 130, 255, 0.05);
+  transform: translateX(4px);
 }
 
 .scheduledList strong {
   color: var(--color-text);
   font-size: 0.88rem;
+  transition: color 0.3s ease-out;
 }
 
 .scheduledList small {
   color: var(--color-text-muted);
   font-size: 0.72rem;
+  transition: color 0.3s ease-out;
+}
+
+.scheduledList li:hover strong {
+  color: var(--color-accent-violet);
+}
+
+.scheduledList li:hover small {
+  color: var(--color-text);
 }
 
 th {
@@ -211,6 +351,7 @@ th {
   font: 600 0.62rem/1 var(--font-code);
   letter-spacing: 0.07em;
   text-transform: uppercase;
+  transition: color 0.3s ease-out;
 }
 
 td {
@@ -218,6 +359,12 @@ td {
   border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
   white-space: nowrap;
+  transition: all 0.2s ease-out;
+}
+
+tr:hover td {
+  color: var(--color-text);
+  background-color: rgba(92, 240, 180, 0.05);
 }
 
 td:first-child {
@@ -228,6 +375,7 @@ td strong {
   display: block;
   color: var(--color-text);
   font-weight: 600;
+  transition: color 0.3s ease-out;
 }
 
 td small {
@@ -235,6 +383,7 @@ td small {
   margin-top: 3px;
   color: var(--color-text-subtle);
   font-size: 0.69rem;
+  transition: color 0.3s ease-out;
 }
 
 .status {
@@ -245,11 +394,18 @@ td small {
   color: var(--color-success);
   background: rgba(62, 207, 142, 0.1);
   font: 600 0.63rem/1 var(--font-code);
+  transition: all 0.3s ease-out;
+}
+
+.status:hover {
+  border-color: rgba(62, 207, 142, 0.6);
+  background: rgba(62, 207, 142, 0.15);
 }
 
 .amount {
   color: var(--color-danger);
   font-weight: 700;
+  transition: color 0.3s ease-out;
 }
 
 .amount.income { color: var(--color-success); }
