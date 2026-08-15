@@ -10,6 +10,7 @@ import {
   FaEyeSlash,
 } from "react-icons/fa";
 import { usePrivacy } from "../Privacy/PrivacyContext";
+import ThemeToggle from "../Theme/ThemeToggle";
 import styles from "./Sidebar.module.css";
 const menuItems = [
   { id: "dashboard", label: "Resumo", icon: <FaHome /> },
@@ -58,7 +59,10 @@ function Sidebar({ activeTab, setActiveTab }) {
           </li>
         ))}
       </ul>
-      <PrivacyToggle />
+      <div className={styles.sidebarControls}>
+        <PrivacyToggle />
+        <ThemeToggle />
+      </div>
     </aside>
   );
 }

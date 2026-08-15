@@ -89,12 +89,18 @@
   font-size: 0.94rem;
 }
 
+.sidebarControls {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+
 .privacyToggle {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  margin-top: auto;
+  margin-top: 0;
   padding: 11px 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -148,10 +154,17 @@
     display: none;
   }
 
+  .sidebarControls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 13px;
+  }
+
   .privacyToggle {
     justify-content: center;
     width: 42px;
-    margin: 13px auto 0;
   }
 }
 

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   FaArrowRight,
   FaBullseye,
+  FaChartPie,
   FaChartLine,
   FaCheck,
   FaChevronLeft,
@@ -10,14 +11,18 @@ import {
   FaExchangeAlt,
   FaFileAlt,
   FaHistory,
+  FaHome,
   FaLayerGroup,
   FaLock,
+  FaMoneyBillWave,
+  FaQuestionCircle,
   FaQuoteLeft,
   FaShieldAlt,
   FaWallet,
 } from "react-icons/fa";
 import styles from "./LandingPage.module.css";
 import SideRays from "../SideRays/SideRays";
+import ThemeToggle from "../Theme/ThemeToggle";
 
 const features = [
   { icon: FaWallet, eyebrow: "01", title: "Controle financeiro", description: "Tenha uma visão clara do que entra, do que sai e do que merece sua atenção.", accent: "mint" },
@@ -102,48 +107,319 @@ function SectionHeader({ eyebrow, title, description, align = "left" }) {
   );
 }
 
-function DashboardVisual() {
+const dashboardDemoPeriods = {
+  month: {
+    label: "Ago 2026",
+    range: "Últimos 6 meses",
+    metrics: { balance: "R$ 7.842,90", income: "R$ 4.280,00", expense: "R$ 2.996,40", savings: "R$ 1.283,60" },
+    deltas: { balance: "+12,8% no mês", income: "+8,4% vs. Jul", expense: "-4,6% vs. Jul", savings: "+15,2% no mês" },
+    chartLabels: ["Mar", "Abr", "Mai", "Jun", "Jul", "Ago"],
+    balance: [6400, 6700, 7050, 7420, 7360, 7842.9],
+    income: [3230, 3460, 3680, 3890, 3948, 4280],
+    expense: [3120, 3010, 2940, 3160, 3139, 2996],
+    categories: [
+      { label: "Moradia", percent: 39, amount: "R$ 1.168", color: "mint" },
+      { label: "Alimentação", percent: 25, amount: "R$ 749", color: "blue" },
+      { label: "Transporte", percent: 15, amount: "R$ 449", color: "violet" },
+      { label: "Outros", percent: 21, amount: "R$ 630", color: "gray" },
+    ],
+    projection: [
+      { label: "Saldo projetado", value: "R$ 8.720", delta: "+11,2%", tone: "mint", points: [7842, 8070, 8360, 8720] },
+      { label: "Economia mensal", value: "R$ 1.612", delta: "+25,6%", tone: "violet", points: [1283, 1402, 1496, 1612] },
+      { label: "Receitas previstas", value: "R$ 4.630", delta: "+8,2%", tone: "blue", points: [4280, 4380, 4520, 4630] },
+    ],
+  },
+  quarter: {
+    label: "Jun – Ago 2026",
+    range: "Últimos 3 meses",
+    metrics: { balance: "R$ 7.842,90", income: "R$ 11.980,00", expense: "R$ 8.724,60", savings: "R$ 3.255,40" },
+    deltas: { balance: "+18,6% no período", income: "+10,1% vs. anterior", expense: "-2,8% vs. anterior", savings: "+24,2% no período" },
+    chartLabels: ["Jun", "Jul", "Ago"],
+    balance: [7420, 7360, 7842.9],
+    income: [3890, 3948, 4280],
+    expense: [3160, 3139, 2996],
+    categories: [
+      { label: "Moradia", percent: 37, amount: "R$ 3.228", color: "mint" },
+      { label: "Alimentação", percent: 26, amount: "R$ 2.268", color: "blue" },
+      { label: "Transporte", percent: 16, amount: "R$ 1.396", color: "violet" },
+      { label: "Outros", percent: 21, amount: "R$ 1.832", color: "gray" },
+    ],
+    projection: [
+      { label: "Saldo projetado", value: "R$ 8.720", delta: "+11,2%", tone: "mint", points: [7842, 8070, 8360, 8720] },
+      { label: "Economia mensal", value: "R$ 1.612", delta: "+25,6%", tone: "violet", points: [1283, 1402, 1496, 1612] },
+      { label: "Receitas previstas", value: "R$ 4.630", delta: "+8,2%", tone: "blue", points: [4280, 4380, 4520, 4630] },
+    ],
+  },
+  semester: {
+    label: "Mar – Ago 2026",
+    range: "Últimos 6 meses",
+    metrics: { balance: "R$ 7.842,90", income: "R$ 22.488,00", expense: "R$ 17.365,40", savings: "R$ 5.122,60" },
+    deltas: { balance: "+31,4% no período", income: "+14,7% vs. anterior", expense: "-1,9% vs. anterior", savings: "+39,8% no período" },
+    chartLabels: ["Mar", "Abr", "Mai", "Jun", "Jul", "Ago"],
+    balance: [5960, 6210, 6640, 7420, 7360, 7842.9],
+    income: [3180, 3360, 3650, 3890, 3948, 4280],
+    expense: [3210, 3050, 2975, 3160, 3139, 2996],
+    categories: [
+      { label: "Moradia", percent: 38, amount: "R$ 6.599", color: "mint" },
+      { label: "Alimentação", percent: 24, amount: "R$ 4.168", color: "blue" },
+      { label: "Transporte", percent: 17, amount: "R$ 2.952", color: "violet" },
+      { label: "Outros", percent: 21, amount: "R$ 3.646", color: "gray" },
+    ],
+    projection: [
+      { label: "Saldo projetado", value: "R$ 8.720", delta: "+11,2%", tone: "mint", points: [7842, 8070, 8360, 8720] },
+      { label: "Economia mensal", value: "R$ 1.612", delta: "+25,6%", tone: "violet", points: [1283, 1402, 1496, 1612] },
+      { label: "Receitas previstas", value: "R$ 4.630", delta: "+8,2%", tone: "blue", points: [4280, 4380, 4520, 4630] },
+    ],
+  },
+};
+
+function DemoMetric({ label, value, delta, tone }) {
   return (
-    <div className={styles.dashboardVisual} aria-label="Prévia visual do dashboard AuraFinance">
+    <div className={`${styles.demoMetric} ${styles[tone] || ""}`}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <em>{delta}</em>
+    </div>
+  );
+}
+
+function DemoEvolutionChart({ period }) {
+  const toPoints = (values) => {
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const span = max - min || 1;
+    return values.map((value, index) => {
+      const x = values.length === 1 ? 180 : 10 + (index * 340) / (values.length - 1);
+      const y = 118 - ((value - min) / span) * 86;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+  };
+
+  const balancePoints = toPoints(period.balance);
+  const incomePoints = toPoints(period.income);
+  const expensePoints = toPoints(period.expense);
+  const lastBalancePoint = balancePoints.at(-1).split(",");
+
+  return (
+    <div className={styles.demoEvolutionChart} role="img" aria-label={`Evolução positiva do saldo acumulado em ${period.range}`}>
+      <svg viewBox="0 0 360 150" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="10" y1="30" x2="350" y2="30" />
+        <line x1="10" y1="67" x2="350" y2="67" />
+        <line x1="10" y1="104" x2="350" y2="104" />
+        <polygon points={`${balancePoints.join(" ")} 350,128 10,128`} className={styles.demoChartArea} />
+        <polyline points={balancePoints.join(" ")} className={styles.demoBalanceLine} />
+        <polyline points={incomePoints.join(" ")} className={styles.demoIncomeLine} />
+        <polyline points={expensePoints.join(" ")} className={styles.demoExpenseLine} />
+        <circle cx={lastBalancePoint[0]} cy={lastBalancePoint[1]} r="4" className={styles.demoChartPoint} />
+      </svg>
+      <div className={styles.demoChartLabels}>{period.chartLabels.map((label) => <span key={label}>{label}</span>)}</div>
+    </div>
+  );
+}
+
+function DemoBarChart({ period }) {
+  const max = Math.max(...period.income, ...period.expense);
+  const bars = period.chartLabels.map((month, index) => ({
+    month,
+    income: `${Math.max(22, (period.income[index] / max) * 92)}%`,
+    expense: `${Math.max(18, (period.expense[index] / max) * 78)}%`,
+  }));
+
+  return (
+    <div className={styles.demoBarChart} role="img" aria-label={`Comparativo de receitas e despesas em ${period.range}`}>
+      <div className={styles.demoBarLegend}><span><i className={styles.legendMint} />Receitas</span><span><i className={styles.legendBlue} />Despesas</span></div>
+      <div className={styles.demoBars}>
+        {bars.map((bar) => (
+          <div className={styles.demoBarGroup} key={bar.month}>
+            <div className={styles.demoBarColumns}><i className={styles.demoIncomeBar} style={{ height: bar.income }} /><i className={styles.demoExpenseBar} style={{ height: bar.expense }} /></div>
+            <span>{bar.month}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DemoSpendingChart({ period }) {
+  const circumference = 219.9;
+  let offset = 0;
+  const segments = period.categories.map((category) => {
+    const length = (category.percent / 100) * circumference;
+    const segment = { ...category, length, offset };
+    offset += length;
+    return segment;
+  });
+  const total = period.metrics.expense.replace(/,\d{2}$/, "");
+
+  return (
+    <div className={styles.demoSpendingChart} role="img" aria-label={`Distribuição demonstrativa das despesas em ${period.label}`}>
+      <svg viewBox="0 0 100 100" className={styles.demoDonut} aria-hidden="true">
+        <circle cx="50" cy="50" r="35" className={styles.donutTrack} />
+        {segments.map((segment) => (
+          <circle
+            key={segment.label}
+            cx="50"
+            cy="50"
+            r="35"
+            className={`${styles.donutSegment} ${styles[`donut${segment.color[0].toUpperCase()}${segment.color.slice(1)}`]}`}
+            strokeDasharray={`${segment.length} ${circumference - segment.length}`}
+            strokeDashoffset={-segment.offset}
+          />
+        ))}
+      </svg>
+      <div className={styles.demoDonutLabel}><strong>{total}</strong><span>despesas</span></div>
+    </div>
+  );
+}
+
+function DemoProjectionPanel({ projections, highlighted = false }) {
+  return (
+    <div className={`${styles.visualProjectionGrid} ${highlighted ? styles.tourTarget : ""}`}>
+      {projections.map((projection) => {
+        const min = Math.min(...projection.points);
+        const max = Math.max(...projection.points);
+        const span = max - min || 1;
+        const points = projection.points.map((value, index) => `${8 + index * 28},${40 - ((value - min) / span) * 28}`).join(" ");
+        const lastPoint = points.split(" ").at(-1).split(",");
+        return (
+          <div className={`${styles.projectionCard} ${styles[`projection${projection.tone[0].toUpperCase()}${projection.tone.slice(1)}`]}`} key={projection.label}>
+            <div className={styles.projectionCardHeader}><span>{projection.label}</span><em>{projection.delta}</em></div>
+            <strong>{projection.value}</strong>
+            <svg viewBox="0 0 92 48" preserveAspectRatio="none" aria-hidden="true">
+              <polyline points={points} />
+              <circle cx={lastPoint[0]} cy={lastPoint[1]} r="2.5" />
+            </svg>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const dashboardTourSteps = [
+  { key: "summary", title: "Resumo em um olhar", description: "Os cards mostram saldo, receitas, despesas e economia para você entender o momento financeiro rapidamente." },
+  { key: "controls", title: "Filtros que acompanham seu ritmo", description: "Alterne o período e o tipo de movimentação para explorar uma leitura mais específica do dashboard." },
+  { key: "projection", title: "Próximos passos visíveis", description: "As projeções indicam como saldo, economia e receitas podem evoluir mantendo o ritmo atual." },
+];
+
+function TourTooltip({ step, currentIndex, onBack, onNext, onClose }) {
+  const isLastStep = currentIndex === dashboardTourSteps.length - 1;
+  return (
+    <div className={styles.tourTooltip} role="dialog" aria-label={`Tour do dashboard: ${step.title}`}>
+      <div className={styles.tourTooltipHeader}><span>Tour AuraFinance</span><button type="button" onClick={onClose} aria-label="Fechar tour">×</button></div>
+      <strong>{step.title}</strong>
+      <p>{step.description}</p>
+      <div className={styles.tourTooltipFooter}>
+        <span>{currentIndex + 1} / {dashboardTourSteps.length}</span>
+        <div><button type="button" onClick={onBack} disabled={currentIndex === 0}>Voltar</button><button type="button" className={styles.tourNextButton} onClick={onNext}>{isLastStep ? "Concluir" : "Próximo"}</button></div>
+      </div>
+    </div>
+  );
+}
+
+function DashboardVisual() {
+  const [activePeriod, setActivePeriod] = useState("month");
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [tourStepIndex, setTourStepIndex] = useState(-1);
+  const period = dashboardDemoPeriods[activePeriod];
+  const tourStep = tourStepIndex >= 0 ? dashboardTourSteps[tourStepIndex] : null;
+  const startTour = () => setTourStepIndex(0);
+  const closeTour = () => setTourStepIndex(-1);
+  const advanceTour = () => setTourStepIndex((current) => current >= dashboardTourSteps.length - 1 ? -1 : current + 1);
+  const previousTour = () => setTourStepIndex((current) => Math.max(0, current - 1));
+  const periodOptions = [
+    { id: "month", label: "Mês" },
+    { id: "quarter", label: "3 meses" },
+    { id: "semester", label: "6 meses" },
+  ];
+  const filterOptions = [
+    { id: "all", label: "Tudo" },
+    { id: "income", label: "Receitas" },
+    { id: "expense", label: "Despesas" },
+  ];
+  const filterLabels = { all: "Todos", income: "Receitas", expense: "Despesas" };
+  const recordsByFilter = {
+    all: [
+      { icon: "↗", tone: "activityMint", label: "Salário recebido", detail: "Hoje, 09:42 · Receita", amount: "+ R$ 4.280" },
+      { icon: "↗", tone: "activityBlue", label: "Reserva mensal", detail: "Ontem, 18:20 · Caixinha", amount: "R$ 1.283" },
+      { icon: "↘", tone: "activityViolet", label: "Mercado", detail: "12 Ago, 10:15 · Alimentação", amount: "- R$ 184" },
+    ],
+    income: [
+      { icon: "↗", tone: "activityMint", label: "Salário recebido", detail: "Hoje, 09:42 · Receita", amount: "+ R$ 4.280" },
+      { icon: "↗", tone: "activityMint", label: "Freelance", detail: "08 Ago, 16:20 · Receita", amount: "+ R$ 620" },
+      { icon: "↗", tone: "activityBlue", label: "Cashback", detail: "03 Ago, 08:15 · Receita", amount: "+ R$ 84" },
+    ],
+    expense: [
+      { icon: "↘", tone: "activityViolet", label: "Mercado", detail: "12 Ago, 10:15 · Alimentação", amount: "- R$ 184" },
+      { icon: "↘", tone: "activityBlue", label: "Transporte", detail: "10 Ago, 07:40 · Mobilidade", amount: "- R$ 96" },
+      { icon: "↘", tone: "activityViolet", label: "Assinaturas", detail: "05 Ago, 12:05 · Serviços", amount: "- R$ 49" },
+    ],
+  };
+  const activeRecords = recordsByFilter[activeFilter];
+
+  return (
+    <div className={styles.dashboardVisual} data-period={activePeriod} aria-label="Prévia demonstrativa do dashboard interno AuraFinance">
       <div className={styles.visualTopbar}>
         <div className={styles.visualDots}><span /><span /><span /></div>
         <span className={styles.visualUrl}>app / overview</span>
-        <span className={styles.liveBadge}><i /> Live</span>
-      </div>
-      <div className={styles.visualBody}>
-        <aside className={styles.visualSidebar}>
-          <div className={styles.visualLogo}>A</div>
-          <span className={styles.visualNavActive} />
-          <span /><span /><span /><span />
-        </aside>
-        <div className={styles.visualContent}>
-          <div className={styles.visualHeading}>
-            <div><small>Visão financeira</small><strong>Resumo geral</strong></div>
-            <span className={styles.visualDate}>Ago 2026</span>
-          </div>
-          <div className={styles.visualMetrics}>
-            <div><small>Saldo</small><strong>R$ 6.784</strong><em>+12,8%</em></div>
-            <div><small>Receitas</small><strong>R$ 3.322</strong><em>+8,2%</em></div>
-            <div><small>Despesas</small><strong>R$ 2.819</strong><em className={styles.metricDown}>-4,1%</em></div>
-          </div>
-          <div className={styles.visualLowerGrid}>
-            <div className={styles.visualChart}>
-              <div className={styles.visualCardTitle}><span>Evolução</span><small>Últimos 6 meses</small></div>
-              <div className={styles.chartArea}>
-                <span className={styles.chartLine} />
-                <div className={styles.chartBars}><i style={{ height: "32%" }} /><i style={{ height: "48%" }} /><i style={{ height: "42%" }} /><i style={{ height: "70%" }} /><i style={{ height: "58%" }} /><i style={{ height: "88%" }} /></div>
-              </div>
-              <div className={styles.chartLabels}><span>Mar</span><span>Abr</span><span>Mai</span><span>Jun</span><span>Jul</span><span>Ago</span></div>
-            </div>
-            <div className={styles.visualActivity}>
-              <div className={styles.visualCardTitle}><span>Atividade</span><small>Ver tudo</small></div>
-              <div className={styles.activityRow}><i className={styles.activityMint}>↗</i><span>Receita recebida<small>Hoje, 09:42</small></span><strong>+ R$ 850</strong></div>
-              <div className={styles.activityRow}><i className={styles.activityBlue}>↗</i><span>Mercado<small>Ontem, 18:20</small></span><strong>- R$ 124</strong></div>
-              <div className={styles.activityRow}><i className={styles.activityViolet}>↗</i><span>Caixinha<small>12 Ago, 10:15</small></span><strong>R$ 300</strong></div>
-            </div>
-          </div>
+        <div className={styles.visualTopbarActions}>
+          <span className={styles.liveBadge}><i /> Dados demonstrativos</span>
+          <button type="button" className={styles.tourTrigger} onClick={startTour} aria-label="Abrir tour guiado do dashboard"><FaQuestionCircle /> Tour guiado</button>
         </div>
       </div>
+      <div className={styles.visualBody}>
+        <aside className={styles.visualSidebar} aria-label="Navegação demonstrativa">
+          <div className={styles.visualLogo}>A</div>
+          <span className={`${styles.visualNavIcon} ${styles.visualNavActive}`} aria-label="Resumo"><FaHome /></span>
+          <span className={styles.visualNavIcon} aria-label="Despesas"><FaMoneyBillWave /></span>
+          <span className={styles.visualNavIcon} aria-label="Categorias"><FaChartPie /></span>
+          <span className={styles.visualNavIcon} aria-label="Evolução"><FaChartLine /></span>
+          <span className={styles.visualNavIcon} aria-label="Extrato"><FaFileAlt /></span>
+        </aside>
+        <div className={`${styles.visualContent} ${styles.demoContentAnimated}`} key={`${activePeriod}-${activeFilter}`}>
+          <div className={styles.visualHeading}>
+            <div><small>Visão financeira</small><strong>Resumo geral</strong></div>
+            <span className={styles.visualDate}>{period.label}</span>
+          </div>
+          <div className={`${styles.demoControlBar} ${tourStep?.key === "controls" ? styles.tourTarget : ""}`}>
+            <div className={styles.demoPeriodTabs} role="group" aria-label="Selecionar período demonstrativo">
+              {periodOptions.map((option) => <button type="button" key={option.id} className={activePeriod === option.id ? styles.demoTabActive : ""} onClick={() => setActivePeriod(option.id)} aria-pressed={activePeriod === option.id}>{option.label}</button>)}
+            </div>
+            <div className={styles.demoFilterTabs} role="group" aria-label="Filtrar movimentações demonstrativas">
+              {filterOptions.map((option) => <button type="button" key={option.id} className={activeFilter === option.id ? styles.demoFilterActive : ""} onClick={() => setActiveFilter(option.id)} aria-pressed={activeFilter === option.id}>{option.label}</button>)}
+            </div>
+          </div>
+          <div className={`${styles.visualMetrics} ${tourStep?.key === "summary" ? styles.tourTarget : ""}`}>
+            <DemoMetric label="Saldo disponível" value={period.metrics.balance} delta={period.deltas.balance} tone="demoBalance" />
+            <DemoMetric label="Receitas" value={period.metrics.income} delta={period.deltas.income} tone="demoIncome" />
+            <DemoMetric label="Despesas" value={period.metrics.expense} delta={period.deltas.expense} tone="demoExpense" />
+            <DemoMetric label="Economia" value={period.metrics.savings} delta={period.deltas.savings} tone="demoSavings" />
+          </div>
+          <div className={styles.visualMainGrid}>
+            <div className={`${styles.visualPanel} ${styles.visualEvolutionPanel}`}>
+              <div className={styles.visualCardTitle}><span>Evolução financeira</span><small>{period.range}</small></div>
+              <div className={styles.demoChartLegend}><span><i className={styles.legendMint} />Saldo acumulado</span><span><i className={styles.legendBlue} />Receitas</span><span><i className={styles.legendGray} />Despesas</span></div>
+              <DemoEvolutionChart period={period} />
+            </div>
+            <div className={`${styles.visualPanel} ${styles.visualSpendingPanel}`}>
+              <div className={styles.visualCardTitle}><span>Despesas por categoria</span><small>{period.label}</small></div>
+              <div className={styles.spendingLayout}><DemoSpendingChart period={period} /><div className={styles.spendingList}>{period.categories.map((category) => <div key={category.label}><i className={styles[`dot${category.color[0].toUpperCase()}${category.color.slice(1)}`]} /><span>{category.label}<small>{category.percent}%</small></span><strong>{category.amount}</strong></div>)}</div></div>
+            </div>
+          </div>
+          <div className={styles.visualBottomGrid}>
+            <div className={`${styles.visualPanel} ${styles.visualActivity}`}>
+              <div className={styles.visualCardTitle}><span>Receitas x despesas</span><small>{period.range}</small></div>
+              <DemoBarChart period={period} />
+            </div>
+            <div className={`${styles.visualPanel} ${styles.visualRecent}`}>
+              <div className={styles.visualCardTitle}><span>Movimentações recentes</span><small>Exibindo {filterLabels[activeFilter]}</small></div>
+              {activeRecords.map((record) => <div className={styles.activityRow} key={`${activeFilter}-${record.label}`}><i className={styles[record.tone]}>{record.icon}</i><span>{record.label}<small>{record.detail}</small></span><strong>{record.amount}</strong></div>)}
+            </div>
+          </div>
+          <DemoProjectionPanel projections={period.projection} highlighted={tourStep?.key === "projection"} />
+        </div>
+      </div>
+      {tourStep && <TourTooltip step={tourStep} currentIndex={tourStepIndex} onBack={previousTour} onNext={advanceTour} onClose={closeTour} />}
     </div>
   );
 }
@@ -248,6 +524,7 @@ function LandingPage() {
             <a href="#depoimentos" onClick={() => setMenuOpen(false)}>Histórias</a>
           </nav>
           <div className={styles.navActions}>
+            <ThemeToggle compact />
             <Link to="/login" className={styles.loginLink}>Entrar</Link>
             <Link to="/registrar" className={styles.navCta}>Começar agora <FaArrowRight /></Link>
           </div>

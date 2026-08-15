@@ -27,6 +27,7 @@
   --radius-xl: 16px;
   --shadow-inset: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   --shadow-panel: 0 22px 55px rgba(0, 0, 0, 0.2);
+  --theme-transition: background-color 260ms ease, color 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
   font-family: var(--font-body);
   color: var(--color-text);
   background: var(--color-page);
@@ -37,6 +38,36 @@
 
 * {
   box-sizing: border-box;
+}
+
+:root[data-theme="light"] {
+  --color-page: #f4f8f6;
+  --color-surface: #ffffff;
+  --color-surface-raised: #eef4f1;
+  --color-surface-hover: #e5eee9;
+  --color-blue: #16845a;
+  --color-blue-strong: #0f6d49;
+  --color-blue-soft: #d8f4e5;
+  --color-accent-blue: #3b6fb6;
+  --color-accent-violet: #7655b9;
+  --color-white: #10201a;
+  --color-text: #17241e;
+  --color-text-muted: #56645c;
+  --color-text-subtle: #7b8880;
+  --color-border: rgba(23, 36, 30, 0.13);
+  --color-border-strong: rgba(23, 36, 30, 0.24);
+  --color-success: #16845a;
+  --color-danger: #bb514b;
+  --shadow-inset: inset 0 0 0 1px rgba(23, 36, 30, 0.04);
+  --shadow-panel: 0 22px 55px rgba(23, 36, 30, 0.12);
+}
+
+html,
+body,
+button,
+input,
+textarea {
+  transition: var(--theme-transition);
 }
 
 ::selection {
