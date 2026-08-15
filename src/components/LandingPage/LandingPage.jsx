@@ -86,15 +86,14 @@ const testimonials = [
 function Brand({ compact = false }) {
   return (
     <Link to="/" className={`${styles.brand} ${compact ? styles.brandCompact : ""}`} aria-label="AuraFinance início">
-      <span className={styles.brandMark}>A</span>
-      <span>Aura<span className={styles.brandAccent}>Finance</span></span>
+      <span className={styles.brandText}>Aura<span className={styles.brandAccent}>Finance</span></span>
     </Link>
   );
 }
 
-function SectionHeader({ eyebrow, title, description, align = "left" }) {
+function SectionHeader({ eyebrow, title, description, align = "left", className = "" }) {
   return (
-    <div className={`${styles.sectionHeader} ${align === "center" ? styles.centered : ""}`}>
+    <div className={`${styles.sectionHeader} ${align === "center" ? styles.centered : ""} ${className}`.trim()}>
       <span className={styles.eyebrow}>{eyebrow}</span>
       <h2>{title}</h2>
       {description && <p>{description}</p>}
@@ -189,10 +188,10 @@ function CarouselVisual({ type }) {
   );
 }
 
-function FeatureCard({ feature }) {
+function FeatureCard({ feature, className = "" }) {
   const Icon = feature.icon;
   return (
-    <article className={styles.featureCard}>
+    <article className={`${styles.featureCard} ${className}`.trim()}>
       <div className={`${styles.featureIcon} ${styles[feature.accent]}`}><Icon /></div>
       <span className={styles.featureNumber}>{feature.eyebrow}</span>
       <h3>{feature.title}</h3>
@@ -202,9 +201,9 @@ function FeatureCard({ feature }) {
   );
 }
 
-function PlanCard({ plan }) {
+function PlanCard({ plan, className = "" }) {
   return (
-    <article className={`${styles.planCard} ${plan.recommended ? styles.planRecommended : ""}`}>
+    <article className={`${styles.planCard} ${plan.recommended ? styles.planRecommended : ""} ${className}`.trim()}>
       {plan.recommended && <span className={styles.recommendedBadge}>Mais escolhido</span>}
       <span className={styles.planName}>{plan.name}</span>
       <p>{plan.description}</p>
@@ -227,6 +226,30 @@ function LandingPage() {
       setActiveSlide((current) => (current + 1) % slides.length);
     }, 6500);
     return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (!window.ScrollReveal) return undefined;
+
+    const sr = window.ScrollReveal();
+    sr.reveal(".reveal", {
+      origin: "bottom",
+      distance: "32px",
+      duration: 850,
+      delay: 120,
+      interval: 80,
+      easing: "cubic-bezier(0.25, 0.1, 0.25, 1)",
+      scale: 1,
+      mobile: true,
+      reset: false,
+      cleanup: true,
+    });
+
+    return () => {
+      if (typeof sr.destroy === "function") {
+        sr.destroy();
+      }
+    };
   }, []);
 
   const changeSlide = (direction) => {
@@ -271,7 +294,7 @@ function LandingPage() {
             opacity={0.52}
           />
           <div className={styles.heroInner}>
-            <div className={styles.heroCopy}>
+            <div className={`${styles.heroCopy} reveal`}>
               <div className={styles.statusPill}><span className={styles.statusDot} /> Clareza financeira, todos os dias</div>
               <h1>Seu dinheiro merece <span>um lugar melhor.</span></h1>
               <p>O AuraFinance transforma movimentações em clareza para você organizar sua vida, acompanhar seus objetivos e decidir com mais confiança.</p>
@@ -281,7 +304,7 @@ function LandingPage() {
               </div>
               <div className={styles.heroProof}><div className={styles.avatarStack}><span>MA</span><span>RM</span><span>CR</span><b>+</b></div><span>Feito para decisões mais tranquilas.</span></div>
             </div>
-            <div className={styles.heroVisualWrap}><div className={styles.heroOrb} /><DashboardVisual /><div className={styles.floatCard}><span className={styles.floatIcon}><FaShieldAlt /></span><span><small>Privacidade ativa</small><strong>Seus dados sob controle</strong></span></div></div>
+            <div className={`${styles.heroVisualWrap} reveal`}><div className={styles.heroOrb} /><DashboardVisual /><div className={styles.floatCard}><span className={styles.floatIcon}><FaShieldAlt /></span><span><small>Privacidade ativa</small><strong>Seus dados sob controle</strong></span></div></div>
           </div>
           <div className={styles.heroRail}><span>PLANEJE</span><i /><span>ACOMPANHE</span><i /><span>EVOLUA</span></div>
         </section>
@@ -292,40 +315,44 @@ function LandingPage() {
 
         <section className={`${styles.section} ${styles.introSection}`} id="produto">
           <div className={styles.sectionGrid}>
-            <SectionHeader eyebrow="O produto" title="Menos ansiedade. Mais contexto." description="O AuraFinance nasceu para tirar o peso de controlar o dinheiro e devolver a sensação de direção. Uma experiência simples para enxergar o presente e construir o próximo passo." />
-            <div className={styles.introStatement}><span>01 —</span><p>Organização não precisa ser complicada. Precisa ser constante.</p><Link to="/registrar" className={styles.inlineLink}>Comece em poucos minutos <FaArrowRight /></Link></div>
+            <SectionHeader className="reveal" eyebrow="O produto" title="Menos ansiedade. Mais contexto." description="O AuraFinance nasceu para tirar o peso de controlar o dinheiro e devolver a sensação de direção. Uma experiência simples para enxergar o presente e construir o próximo passo." />
+            <div className={`${styles.introStatement} reveal`}><span>01 —</span><p>Organização não precisa ser complicada. Precisa ser constante.</p><Link to="/registrar" className={styles.inlineLink}>Comece em poucos minutos <FaArrowRight /></Link></div>
           </div>
-          <div className={styles.principleGrid}><div className={styles.principleCard}><span>01</span><strong>Veja o todo</strong><p>Um painel que transforma números dispersos em uma narrativa financeira fácil de entender.</p></div><div className={styles.principleCard}><span>02</span><strong>Escolha melhor</strong><p>Dados bem organizados criam espaço para decisões mais conscientes e menos impulsivas.</p></div><div className={styles.principleCard}><span>03</span><strong>Avance sempre</strong><p>Metas, caixinhas e histórico tornam cada pequena evolução visível ao longo do tempo.</p></div></div>
+          <div className={styles.principleGrid}><div className={`${styles.principleCard} reveal`}><span>01</span><strong>Veja o todo</strong><p>Um painel que transforma números dispersos em uma narrativa financeira fácil de entender.</p></div><div className={`${styles.principleCard} reveal`}><span>02</span><strong>Escolha melhor</strong><p>Dados bem organizados criam espaço para decisões mais conscientes e menos impulsivas.</p></div><div className={`${styles.principleCard} reveal`}><span>03</span><strong>Avance sempre</strong><p>Metas, caixinhas e histórico tornam cada pequena evolução visível ao longo do tempo.</p></div></div>
         </section>
 
         <section className={`${styles.section} ${styles.featuresSection}`} id="funcionalidades">
-          <SectionHeader eyebrow="Tudo conectado" title="Uma base sólida para a sua vida financeira." description="Tudo que você precisa para sair do improviso e criar uma rotina financeira que acompanha o seu ritmo." />
-          <div className={styles.featureGrid}>{features.map((feature) => <FeatureCard key={feature.title} feature={feature} />)}</div>
+          <SectionHeader className="reveal" eyebrow="Tudo conectado" title="Uma base sólida para a sua vida financeira." description="Tudo que você precisa para sair do improviso e criar uma rotina financeira que acompanha o seu ritmo." />
+          <div className={styles.featureGrid}>{features.map((feature) => <FeatureCard key={feature.title} feature={feature} className="reveal" />)}</div>
         </section>
 
         <section className={`${styles.section} ${styles.carouselSection}`}>
-          <div className={styles.carouselIntro}><SectionHeader eyebrow={activeCarouselSlide.eyebrow} title={activeCarouselSlide.title} description={activeCarouselSlide.description} /><div className={styles.carouselControls}><button type="button" onClick={() => changeSlide(-1)} aria-label="Destaque anterior"><FaChevronLeft /></button><button type="button" onClick={() => changeSlide(1)} aria-label="Próximo destaque"><FaChevronRight /></button></div></div>
-          <div className={styles.carouselFrame}><CarouselVisual type={activeCarouselSlide.type} /></div>
-          <div className={styles.carouselFooter}><span>{String(activeSlide + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span><div className={styles.carouselIndicators}>{slides.map((slide, index) => <button type="button" key={slide.type} className={index === activeSlide ? styles.indicatorActive : ""} onClick={() => setActiveSlide(index)} aria-label={`Ir para destaque ${index + 1}`} aria-current={index === activeSlide ? "true" : undefined} />)}</div><span>Explore o seu ritmo <FaArrowRight /></span></div>
+          <div className={styles.carouselIntro}><SectionHeader className="reveal" eyebrow={activeCarouselSlide.eyebrow} title={activeCarouselSlide.title} description={activeCarouselSlide.description} /><div className={`${styles.carouselControls} reveal`}><button type="button" onClick={() => changeSlide(-1)} aria-label="Destaque anterior"><FaChevronLeft /></button><button type="button" onClick={() => changeSlide(1)} aria-label="Próximo destaque"><FaChevronRight /></button></div></div>
+          <div className={`${styles.carouselFrame} reveal`}>
+            <div key={activeCarouselSlide.type} className={styles.carouselStage}>
+              <CarouselVisual type={activeCarouselSlide.type} />
+            </div>
+          </div>
+          <div className={`${styles.carouselFooter} reveal`}><span>{String(activeSlide + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span><div className={styles.carouselIndicators}>{slides.map((slide, index) => <button type="button" key={slide.type} className={index === activeSlide ? styles.indicatorActive : ""} onClick={() => setActiveSlide(index)} aria-label={`Ir para destaque ${index + 1}`} aria-current={index === activeSlide ? "true" : undefined} />)}</div><span>Explore o seu ritmo <FaArrowRight /></span></div>
         </section>
 
         <section className={`${styles.section} ${styles.benefitSection}`}>
-          <div className={styles.benefitVisual}><div className={styles.benefitRing}><span>+</span><strong>12,8%</strong><small>evolução no mês</small></div><div className={`${styles.benefitTag} ${styles.benefitTagOne}`}><FaChartLine /> Visão em tempo real</div><div className={`${styles.benefitTag} ${styles.benefitTagTwo}`}><FaLock /> Privacidade por padrão</div></div>
-          <div className={styles.benefitCopy}><SectionHeader eyebrow="Por que AuraFinance" title="A tecnologia trabalha para deixar tudo mais humano." description="Você não precisa gostar de planilhas para cuidar bem do seu dinheiro. Precisa de uma ferramenta que respeite seu tempo e ajude a revelar o que realmente importa." /><div className={styles.benefitList}><div><i><FaHistory /></i><span><strong>Histórico sem ruído</strong><small>Registre, encontre e compreenda cada movimentação.</small></span></div><div><i><FaBullseye /></i><span><strong>Objetivos visíveis</strong><small>Transforme planos abstratos em passos acompanháveis.</small></span></div><div><i><FaShieldAlt /></i><span><strong>Controle de verdade</strong><small>Privacidade, contexto e autonomia na mesma experiência.</small></span></div></div></div>
+          <div className={`${styles.benefitVisual} reveal`}><div className={styles.benefitRing}><span>+</span><strong>12,8%</strong><small>evolução no mês</small></div><div className={`${styles.benefitTag} ${styles.benefitTagOne}`}><FaChartLine /> Visão em tempo real</div><div className={`${styles.benefitTag} ${styles.benefitTagTwo}`}><FaLock /> Privacidade por padrão</div></div>
+          <div className={`${styles.benefitCopy} reveal`}><SectionHeader eyebrow="Por que AuraFinance" title="A tecnologia trabalha para deixar tudo mais humano." description="Você não precisa gostar de planilhas para cuidar bem do seu dinheiro. Precisa de uma ferramenta que respeite seu tempo e ajude a revelar o que realmente importa." /><div className={styles.benefitList}><div><i><FaHistory /></i><span><strong>Histórico sem ruído</strong><small>Registre, encontre e compreenda cada movimentação.</small></span></div><div><i><FaBullseye /></i><span><strong>Objetivos visíveis</strong><small>Transforme planos abstratos em passos acompanháveis.</small></span></div><div><i><FaShieldAlt /></i><span><strong>Controle de verdade</strong><small>Privacidade, contexto e autonomia na mesma experiência.</small></span></div></div></div>
         </section>
 
         <section className={`${styles.section} ${styles.pricingSection}`} id="planos">
-          <SectionHeader eyebrow="Planos demonstrativos" title="Comece simples. Cresça quando fizer sentido." description="Uma estrutura clara para cada momento da sua jornada — sem letras pequenas, sem complicação." align="center" />
-          <div className={styles.planGrid}>{plans.map((plan) => <PlanCard key={plan.name} plan={plan} />)}</div>
-          <p className={styles.demoNote}>Valores meramente demonstrativos para a apresentação do produto.</p>
+          <SectionHeader className="reveal" eyebrow="Planos demonstrativos" title="Comece simples. Cresça quando fizer sentido." description="Uma estrutura clara para cada momento da sua jornada — sem letras pequenas, sem complicação." align="center" />
+          <div className={styles.planGrid}>{plans.map((plan) => <PlanCard key={plan.name} plan={plan} className="reveal" />)}</div>
+          <p className={`${styles.demoNote} reveal`}>Valores meramente demonstrativos para a apresentação do produto.</p>
         </section>
 
         <section className={`${styles.section} ${styles.testimonialsSection}`} id="depoimentos">
-          <SectionHeader eyebrow="Histórias reais, por enquanto fictícias" title="A clareza muda a conversa." description="Depoimentos demonstrativos que representam o tipo de experiência que o AuraFinance quer construir." />
-          <div className={styles.testimonialGrid}>{testimonials.map((testimonial) => <article className={styles.testimonialCard} key={testimonial.name}><FaQuoteLeft className={styles.quoteIcon} /><p>“{testimonial.quote}”</p><div><span className={styles.testimonialAvatar}>{testimonial.name.split(" ").map((part) => part[0]).join("")}</span><span><strong>{testimonial.name}</strong><small>{testimonial.role}</small></span></div></article>)}</div>
+          <SectionHeader className="reveal" eyebrow="Histórias reais, por enquanto fictícias" title="A clareza muda a conversa." description="Depoimentos demonstrativos que representam o tipo de experiência que o AuraFinance quer construir." />
+          <div className={styles.testimonialGrid}>{testimonials.map((testimonial) => <article className={`${styles.testimonialCard} reveal`} key={testimonial.name}><FaQuoteLeft className={styles.quoteIcon} /><p>“{testimonial.quote}”</p><div><span className={styles.testimonialAvatar}>{testimonial.name.split(" ").map((part) => part[0]).join("")}</span><span><strong>{testimonial.name}</strong><small>{testimonial.role}</small></span></div></article>)}</div>
         </section>
 
-        <section className={styles.finalCta}><div><span className={styles.eyebrow}>Seu próximo passo começa aqui</span><h2>Organize o presente.<br /><span>Construa o próximo.</span></h2></div><Link to="/registrar" className={styles.primaryButton}>Começar agora <FaArrowRight /></Link></section>
+        <section className={`${styles.finalCta} reveal`}><div><span className={styles.eyebrow}>Seu próximo passo começa aqui</span><h2>Organize o presente.<br /><span>Construa o próximo.</span></h2></div><Link to="/registrar" className={styles.primaryButton}>Começar agora <FaArrowRight /></Link></section>
       </main>
 
       <footer className={styles.footer}><div className={styles.footerTop}><Brand compact /><p>Uma forma mais clara de cuidar do seu dinheiro.</p><div className={styles.footerLinks}><div><strong>Produto</strong><a href="#funcionalidades">Funcionalidades</a><a href="#planos">Planos</a><a href="#depoimentos">Histórias</a></div><div><strong>Conta</strong><Link to="/login">Entrar</Link><Link to="/registrar">Criar conta</Link><Link to="/aura">Abrir painel</Link></div><div><strong>Institucional</strong><a href="#produto">Sobre o AuraFinance</a><a href="#produto">Privacidade</a><a href="#produto">Contato</a></div></div></div><div className={styles.footerBottom}><span>© 2026 AuraFinance. Projeto demonstrativo.</span><span>Feito para decisões mais tranquilas. <span className={styles.footerDot}>●</span></span></div></footer>

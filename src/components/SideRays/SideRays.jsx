@@ -26,14 +26,14 @@ function SideRays({
   speed = 2.5,
   rayColor1 = "#3ecf8e",
   rayColor2 = "#75aaf9",
-  intensity = 1.45,
+  intensity = 0.3,
   spread = 2,
   origin = "top-right",
   tilt = 0,
   saturation = 1.25,
   blend = 0.72,
   falloff = 1.6,
-  opacity = 0.58,
+  opacity = 0.7,
   className = "",
 }) {
   const containerRef = useRef(null);
