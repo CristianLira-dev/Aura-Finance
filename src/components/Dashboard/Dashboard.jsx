@@ -1,13 +1,22 @@
 import { Pie } from "react-chartjs-2";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js";
-import { FaTrash } from "react-icons/fa";
+import { FaEdit, FaTrash, FaEye, FaEyeSlash } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
 import { usePrivacy } from "../Privacy/PrivacyContext";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
-function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTransactions = [], onDeleteTransaction }) {
+function Dashboard({
+  transactions,
+  activityLog,
+  totalInvested = 0,
+  scheduledTransactions = [],
+  onDeleteTransaction,
+  onUpdateTransaction,
+  onUpdateScheduledTransaction,
+  onEditTransaction,
+}) {
   const { confirm, notify } = useFeedback();
   const { isPrivate, privacyMask } = usePrivacy();
   const totalIncome = transactions
@@ -19,12 +28,14 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
   const recentRecords = [
     ...transactions.map((transaction) => ({
       ...transaction,
+      source: "transaction",
       recordType: transaction.type,
       recordDate: transaction.date,
       sortDate: transaction.createdAt || `${transaction.date}T12:00:00`,
     })),
     ...activityLog.map((event) => ({
       ...event,
+      source: "activity-log",
       recordType: event.type,
       recordDate: event.createdAt.slice(0, 10),
       sortDate: event.createdAt,
@@ -68,6 +79,10 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
     }
   };
 
+  const handleEdit = (record, recordType) => {
+    if (record?.id) onEditTransaction?.(record, recordType);
+  };
+
   const data = {
     labels: ["Receitas", "Despesas"],
     datasets: [{
@@ -91,27 +106,64 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
     "box-created": { label: "Caixinha", status: "Criada", amountPrefix: "" },
   };
 
+  function PrivacyToggle() {
+    const { isPrivate, togglePrivacy } = usePrivacy();
+    const label = isPrivate ? "Exibir valores" : "Ocultar valores";
+
+    return (
+      <button
+        type="button"
+        className={styles.privacyToggle}
+        onClick={togglePrivacy}
+        aria-pressed={isPrivate}
+        aria-label={label}
+        title={label}
+      >
+        <span className={styles.icon}>{isPrivate ? <FaEyeSlash /> : <FaEye />}</span>
+        <span>{label}</span>
+      </button>
+    );
+  }
+
   return (
     <section className={styles.content}>
       <div className={styles.heading}>
         <p>Visão financeira</p>
-        <h1>Resumo geral</h1>
+        <div className={styles.headingActions}>
+          <h1>Resumo geral</h1>
+          <PrivacyToggle />
+        </div>
       </div>
       <div className={styles.summaryCards}>
         <div className={`${styles.cardreceita} ${styles.income}`}>
-          <span>Receitas</span><strong>{isPrivate ? privacyMask : currency.format(totalIncome)}</strong>
+          <span>Receitas</span>
+          <strong>
+            {isPrivate ? privacyMask : currency.format(totalIncome)}
+          </strong>
         </div>
         <div className={`${styles.cardinvestimento} ${styles.invest}`}>
-          <span>Investimentos</span><strong>{isPrivate ? privacyMask : currency.format(totalInvested)}</strong>
+          <span>Investimentos</span>
+          <strong>
+            {isPrivate ? privacyMask : currency.format(totalInvested)}
+          </strong>
         </div>
         <div className={`${styles.carddespesa} ${styles.expense}`}>
-          <span>Despesas</span><strong>{isPrivate ? privacyMask : currency.format(totalExpense)}</strong>
+          <span>Despesas</span>
+          <strong>
+            {isPrivate ? privacyMask : currency.format(totalExpense)}
+          </strong>
         </div>
         <div className={`${styles.cardagendados} ${styles.scheduled}`}>
-          <span>Programados</span><strong>{totalScheduled}</strong>
+          <span>Programados</span>
+          <strong>{totalScheduled}</strong>
         </div>
         <div className={`${styles.cardsaldo} ${styles.balance}`}>
-          <span>Saldo</span><strong>{isPrivate ? privacyMask : currency.format(totalIncome - totalExpense - totalInvested)}</strong>
+          <span>Saldo</span>
+          <strong>
+            {isPrivate
+              ? privacyMask
+              : currency.format(totalIncome - totalExpense - totalInvested)}
+          </strong>
         </div>
       </div>
       <div className={styles.overview}>
@@ -126,8 +178,26 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
               <ul className={styles.scheduledList}>
                 {upcomingScheduled.map((item) => (
                   <li key={item.id}>
-                    <strong>{item.description}</strong>
-                    <small>{item.category} • {date.format(new Date(`${item.nextDate}T00:00:00`))}</small>
+                    <div className={styles.scheduledMeta}>
+                      <div>
+                        <strong>{item.description}</strong>
+                        <small>
+                          {item.category} •{" "}
+                          {date.format(new Date(`${item.nextDate}T00:00:00`))}
+                        </small>
+                      </div>
+                      {onUpdateScheduledTransaction ? (
+                        <button
+                          type="button"
+                          className={styles.actionButton}
+                          onClick={() => handleEdit(item, "agendamento")}
+                          aria-label={`Editar agendamento ${item.description}`}
+                          title="Editar agendamento"
+                        >
+                          <FaEdit />
+                        </button>
+                      ) : null}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -138,34 +208,82 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
         </div>
         <div className={styles.tableCard}>
           <div className={styles.tableHeader}>
-            <div><p>Registros recentes</p><h2>Todos os lançamentos</h2></div>
+            <div>
+              <p>Registros recentes</p>
+              <h2>Todos os lançamentos</h2>
+            </div>
             <span>{recentRecords.length} lançamentos</span>
           </div>
           {recentRecords.length ? (
             <div className={styles.tableScroll}>
               <table>
-                <thead><tr><th>Detalhe</th><th>Categoria</th><th>Data</th><th>Status</th><th>Valor</th><th>Ações</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Detalhe</th>
+                    <th>Categoria</th>
+                    <th>Data</th>
+                    <th>Status</th>
+                    <th>Valor</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {recentRecords.map((record) => {
                     const details = recordDetails[record.recordType];
                     return (
                       <tr key={record.id}>
-                        <td><strong>{record.description}</strong><small>{details.label}</small></td>
+                        <td>
+                          <strong>{record.description}</strong>
+                          <small>{details.label}</small>
+                        </td>
                         <td>{record.category}</td>
-                        <td>{date.format(new Date(`${record.recordDate}T12:00:00`))}</td>
-                        <td><span className={styles.status}>{details.status}</span></td>
-                        <td className={`${styles.amount} ${styles[record.recordType]}`}>
-                          {isPrivate ? privacyMask : (record.amount ? `${details.amountPrefix}${currency.format(record.amount)}` : "—")}
+                        <td>
+                          {date.format(
+                            new Date(`${record.recordDate}T12:00:00`),
+                          )}
                         </td>
                         <td>
-                          {onDeleteTransaction && (record.recordType === "income" || record.recordType === "expense") && record.id ? (
-                            <button
-                              className={styles.deleteBtn}
-                              onClick={() => void handleDelete(record.id)}
-                              aria-label="Excluir lançamento"
-                            >
-                              <FaTrash />
-                            </button>
+                          <span className={styles.status}>
+                            {details.status}
+                          </span>
+                        </td>
+                        <td
+                          className={`${styles.amount} ${styles[record.recordType]}`}
+                        >
+                          {isPrivate
+                            ? privacyMask
+                            : record.amount
+                              ? `${details.amountPrefix}${currency.format(record.amount)}`
+                              : "—"}
+                        </td>
+                        <td>
+                          {(record.source === "transaction") &&
+                            (record.recordType === "income" || record.recordType === "expense") &&
+                            record.id ? (
+                            <div className={styles.actionGroup}>
+                              {onUpdateTransaction ? (
+                                <button
+                                  type="button"
+                                  className={styles.actionButton}
+                                  onClick={() => handleEdit(record, "transacao")}
+                                  aria-label={`Editar lançamento ${record.description}`}
+                                  title="Editar lançamento"
+                                >
+                                  <FaEdit />
+                                </button>
+                              ) : null}
+                              {onDeleteTransaction ? (
+                                <button
+                                  type="button"
+                                  className={`${styles.actionButton} ${styles.deleteButton}`}
+                                  onClick={() => void handleDelete(record.id)}
+                                  aria-label={`Excluir lançamento ${record.description}`}
+                                  title="Excluir lançamento"
+                                >
+                                  <FaTrash />
+                                </button>
+                              ) : null}
+                            </div>
                           ) : null}
                         </td>
                       </tr>
@@ -174,7 +292,9 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
                 </tbody>
               </table>
             </div>
-          ) : <p className={styles.empty}>Nenhum lançamento registrado ainda.</p>}
+          ) : (
+            <p className={styles.empty}>Nenhum lançamento registrado ainda.</p>
+          )}
         </div>
       </div>
     </section>

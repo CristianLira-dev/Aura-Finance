@@ -149,17 +149,17 @@
     padding: 9px 4px;
   }
 
-  .menu li > span:last-child,
-  .privacyToggle > span:last-child {
-    display: none;
-  }
-
+  
   .sidebarControls {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     margin-top: 13px;
+  }
+  .menu li > span:last-child,
+  .privacyToggle > span:last-child {
+    display: none;
   }
 
   .privacyToggle {

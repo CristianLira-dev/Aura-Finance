@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Aura from "./pages/aura";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -9,7 +9,8 @@ import { ThemeProvider } from "./components/Theme/ThemeProvider";
 
 function RequireAuth({ children }) {
   const token = localStorage.getItem("authToken");
-  return token ? children : <Navigate to="/login" replace />;
+  const location = useLocation();
+  return token ? children : <Navigate to="/login" replace state={{ from: location }} />;
 }
 
 function App() {
@@ -24,7 +25,7 @@ function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/registrar" element={<Register />} />
             <Route
-              path="/aurafinance"
+              path="/aura"
               element={
                 <RequireAuth>
                   <Aura />
@@ -32,7 +33,7 @@ function App() {
               }
             />
             <Route
-              path="/aura"
+              path="/aura/editar/:recordType/:id"
               element={
                 <RequireAuth>
                   <Aura />

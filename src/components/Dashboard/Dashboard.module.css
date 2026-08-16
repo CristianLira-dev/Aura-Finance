@@ -252,6 +252,43 @@
   animation: fadeInUp 0.6s ease-out 0.4s both;
 }
 
+.headingActions{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.privacyToggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 150px;
+  margin-top: 0;
+  padding: 15px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: left;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.privacyToggle:hover {
+  border-color: rgba(62, 207, 142, 0.45);
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.privacyToggle[aria-pressed="true"] {
+  border-color: rgba(62, 207, 142, 0.52);
+  color: var(--color-blue);
+  background: rgba(62, 207, 142, 0.1);
+}
+
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -312,6 +349,20 @@ table {
   background: var(--color-surface-raised);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   animation: fadeInUp 0.6s ease-out forwards;
+}
+
+.scheduledMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scheduledMeta > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .scheduledList li:nth-child(1) { animation-delay: 0.5s; }
@@ -402,6 +453,55 @@ td small {
   background: rgba(62, 207, 142, 0.15);
 }
 
+.actionGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+  transition: all 0.18s ease;
+}
+
+.actionButton:hover {
+  border-color: var(--color-blue);
+  color: var(--color-text);
+  background: rgba(62, 207, 142, 0.08);
+  box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.12);
+}
+
+.actionButton:focus-visible {
+  outline: 0;
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.12);
+}
+
+.actionButton:active {
+  transform: translateY(1px);
+}
+
+.deleteButton:hover {
+  border-color: rgba(230, 120, 114, 0.75);
+  color: var(--color-danger);
+  background: rgba(230, 120, 114, 0.08);
+  box-shadow: 0 0 0 3px rgba(230, 120, 114, 0.12);
+}
+
+.deleteButton:focus-visible {
+  border-color: rgba(230, 120, 114, 0.75);
+  box-shadow: 0 0 0 3px rgba(230, 120, 114, 0.12);
+}
+
 .amount {
   color: var(--color-danger);
   font-weight: 700;
@@ -437,6 +537,18 @@ td small {
   .tableCard,
   .chartContainer {
     padding: 18px;
+  }
+}
+
+@media (max-width: 760px) {
+    .menu li > span:last-child,
+  .privacyToggle > span:last-child {
+    display: none;
+  }
+
+  .privacyToggle {
+    justify-content: center;
+    width: 42px;
   }
 }
 
