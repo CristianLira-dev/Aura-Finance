@@ -122,7 +122,7 @@
 
 .sidebarControls {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   align-items: stretch;
   min-width: 0;
 }
@@ -133,24 +133,31 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 43px;
   margin-top: 0;
-  padding: 10px 12px;
-  border: 1px solid transparent;
+  padding: 11px 12px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   background: transparent;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-align: left;
   transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 
+.logoutButton {
+  border-color: rgba(230, 120, 114, 0.25);
+}
+
 .logoutButton:hover {
-  border-color: transparent;
-  color: var(--color-text);
-  background: var(--color-surface-hover);
-  transform: translateX(2px);
+  border-color: rgba(230, 120, 114, 0.52);
+  color: var(--color-danger);
+  background: rgba(230, 120, 114, 0.08);
+}
+
+.logoutButton > svg {
+  flex: 0 0 17px;
+  font-size: 0.94rem;
 }
 
 .logoutButton:active,
