@@ -476,7 +476,7 @@ app.use((error, req, res, next) => {
 
 export { app };
 
-if (process.env.NODE_ENV !== "test") {
+if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
   app.listen(port, () => {
     console.log(`API Aura Finance disponível na porta ${port}.`);
   });

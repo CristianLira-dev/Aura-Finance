@@ -32,7 +32,9 @@ function Aura() {
   };
 
   const getAuthToken = () => localStorage.getItem("authToken");
-  const API_BASE = import.meta.env.VITE_API_URL || "";
+  const API_BASE = (import.meta.env.VITE_API_URL || "")
+    .replace(/\/+$/, "")
+    .replace(/\/api$/, "");
 
   const authFetch = async (path, options = {}) => {
     const token = getAuthToken();

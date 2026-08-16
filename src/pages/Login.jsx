@@ -14,7 +14,9 @@ function Login() {
     setError("");
 
     try {
-      const API_BASE = import.meta.env.VITE_API_URL || "";
+      const API_BASE = (import.meta.env.VITE_API_URL || "")
+        .replace(/\/+$/, "")
+        .replace(/\/api$/, "");
       const response = await fetch(API_BASE + "/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
