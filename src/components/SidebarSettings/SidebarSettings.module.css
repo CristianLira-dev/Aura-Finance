@@ -296,6 +296,41 @@
 .profileEditor small { display: block; margin-top: 7px; }
 .hint { margin: 0; }
 
+.avatarSource {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+}
+
+.avatarError {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.removeAvatarButton {
+  justify-self: start;
+  padding: 7px 9px;
+  border: 1px solid rgba(230, 120, 114, 0.35);
+  border-radius: var(--radius-sm);
+  color: var(--color-danger);
+  background: transparent;
+  font-size: 0.68rem;
+  font-weight: 700;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.removeAvatarButton:hover {
+  border-color: rgba(230, 120, 114, 0.7);
+  background: rgba(230, 120, 114, 0.08);
+}
+
+.removeAvatarButton:active { transform: scale(0.97); }
+
 .settingRow {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;

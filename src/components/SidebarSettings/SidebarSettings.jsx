@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FaCheck, FaCog, FaPalette, FaTimes, FaUniversalAccess, FaUserCircle } from "react-icons/fa";
 import { usePreferences } from "../Preferences/PreferencesContext";
+import { isValidAvatarFile, normalizeAvatarUrl } from "./avatar";
 import styles from "./SidebarSettings.module.css";
 
 const MOVEMENT_OPTIONS = [
@@ -65,6 +66,8 @@ export function ProfileSummary({ profile, collapsed, onOpenSettings }) {
 
 export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfile }) {
   const [draftProfile, setDraftProfile] = useState(profile || getInitialProfile);
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [avatarError, setAvatarError] = useState("");
   const fileInputRef = useRef(null);
   const closeButtonRef = useRef(null);
   const {
@@ -81,7 +84,11 @@ export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfil
   } = usePreferences();
 
   useEffect(() => {
-    if (isOpen) setDraftProfile(profile || getInitialProfile());
+    if (!isOpen) return;
+    const nextProfile = profile || getInitialProfile();
+    setDraftProfile(nextProfile);
+    setAvatarUrl(nextProfile.avatar?.startsWith("data:") ? "" : nextProfile.avatar || "");
+    setAvatarError("");
   }, [isOpen, profile]);
 
   useEffect(() => {
@@ -102,19 +109,48 @@ export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfil
 
   const handleAvatarChange = (event) => {
     const selectedFile = event.target.files?.[0];
-    if (!selectedFile || !selectedFile.type.startsWith("image/")) return;
-    if (selectedFile.size > 1024 * 1024) return;
+    if (!selectedFile) return;
+    if (!isValidAvatarFile(selectedFile)) {
+      setAvatarError("Escolha PNG, JPG ou WebP com até 1 MB.");
+      event.target.value = "";
+      return;
+    }
+    setAvatarError("");
+    setAvatarUrl("");
     const reader = new FileReader();
     reader.onload = () => updateDraft("avatar", String(reader.result || ""));
+    reader.onerror = () => setAvatarError("Não foi possível ler a imagem selecionada.");
     reader.readAsDataURL(selectedFile);
+  };
+
+  const handleAvatarUrlBlur = () => {
+    const normalizedUrl = normalizeAvatarUrl(avatarUrl);
+    if (avatarUrl.trim() && !normalizedUrl) {
+      setAvatarError("Informe uma URL de imagem iniciada por http:// ou https://.");
+      return;
+    }
+    setAvatarError("");
+    updateDraft("avatar", normalizedUrl);
+  };
+
+  const handleRemoveAvatar = () => {
+    setAvatarUrl("");
+    setAvatarError("");
+    updateDraft("avatar", "");
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleProfileSubmit = (event) => {
     event.preventDefault();
+    const normalizedUrl = normalizeAvatarUrl(avatarUrl);
+    if (avatarUrl.trim() && !normalizedUrl) {
+      setAvatarError("Informe uma URL de imagem válida antes de salvar.");
+      return;
+    }
     const nextProfile = {
       name: draftProfile.name.trim() || DEFAULT_PROFILE.name,
       email: draftProfile.email.trim() || DEFAULT_PROFILE.email,
-      avatar: draftProfile.avatar || "",
+      avatar: draftProfile.avatar?.startsWith("data:") ? draftProfile.avatar : normalizedUrl,
     };
     onSaveProfile(nextProfile);
   };
@@ -163,6 +199,31 @@ export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfil
                   />
                   <small>PNG, JPG ou WebP de até 1 MB.</small>
                 </div>
+              </div>
+              <div className={styles.avatarSource}>
+                <label className={styles.field}>
+                  URL da foto de perfil
+                  <input
+                    type="url"
+                    value={avatarUrl}
+                    placeholder="https://exemplo.com/avatar.jpg"
+                    maxLength={2048}
+                    onChange={(event) => {
+                      setAvatarUrl(event.target.value);
+                      if (avatarError) setAvatarError("");
+                    }}
+                    onBlur={handleAvatarUrlBlur}
+                    aria-describedby={avatarError ? "avatar-error" : "avatar-help"}
+                    aria-invalid={Boolean(avatarError)}
+                  />
+                </label>
+                <p id="avatar-help" className={styles.hint}>Use uma URL pública de imagem ou selecione um arquivo no seu dispositivo.</p>
+                {avatarError ? <p id="avatar-error" className={styles.avatarError} role="alert">{avatarError}</p> : null}
+                {draftProfile.avatar ? (
+                  <button type="button" className={styles.removeAvatarButton} onClick={handleRemoveAvatar}>
+                    Remover foto atual
+                  </button>
+                ) : null}
               </div>
               <label className={styles.field}>
                 Nome exibido
