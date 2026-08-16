@@ -5,7 +5,8 @@ import {
   FaChartPie,
   FaCalendarAlt,
   FaPiggyBank,
-  FaFileAlt
+  FaFileAlt,
+  FaCloudUploadAlt,
 } from "react-icons/fa";
 import ThemeToggle from "../Theme/ThemeToggle";
 import styles from "./Sidebar.module.css";
@@ -17,6 +18,7 @@ const menuItems = [
   { id: "categories", label: "Categorias", icon: <FaChartPie /> },
   { id: "evolution", label: "Evolução", icon: <FaCalendarAlt /> },
   { id: "statement", label: "Extrato", icon: <FaFileAlt /> },
+  { id: "import-statement", label: "Importar", icon: <FaCloudUploadAlt /> },
 ];
 
 function Sidebar({ activeTab, setActiveTab }) {

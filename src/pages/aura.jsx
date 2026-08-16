@@ -9,6 +9,7 @@ import IncomeChart from "../components/IncomeChart/IncomeChart";
 import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
 import InvestmentBoxes from "../components/InvestmentBoxes/InvestmentBoxes";
 import StatementExport from "../components/StatementExport/StatementExport";
+import StatementImport from "../components/StatementImport/StatementImport";
 import styles from "./aura.module.css";
 import { getApiBase } from "../lib/apiBase";
 
@@ -162,6 +163,26 @@ function Aura() {
     }
   };
 
+  const handleImportPreview = async ({ content, format }) => {
+    const response = await authFetch("/api/statement/import/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content, format }),
+    });
+    return readJsonOrError(response, "Não foi possível analisar o extrato.");
+  };
+
+  const handleImportConfirm = async ({ transactions: importedTransactions }) => {
+    const response = await authFetch("/api/statement/import/confirm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transactions: importedTransactions }),
+    });
+    const result = await readJsonOrError(response, "Não foi possível importar o extrato.");
+    await Promise.all([fetchTransactions(), fetchActivityLog()]);
+    return result;
+  };
+
   const handleExportStatement = async ({ format, from, to }) => {
     const response = await authFetch(`/api/statement/export/${format}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
     if (!response.ok) {
@@ -237,6 +258,8 @@ function Aura() {
         return <EvolutionChart transactions={transactions} />;
       case "statement":
         return <StatementExport onExport={handleExportStatement} />;
+      case "import-statement":
+        return <StatementImport onPreview={handleImportPreview} onConfirm={handleImportConfirm} />;
       default:
         return (
           <Dashboard
