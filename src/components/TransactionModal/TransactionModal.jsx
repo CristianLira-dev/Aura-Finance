@@ -4,6 +4,8 @@ import styles from "./TransactionModal.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
 import CustomSelect from "../CustomSelect/CustomSelect";
 import CurrencyInput from "../CurrencyInput/CurrencyInput";
+import CategoryCombobox from "../CategoryCombobox/CategoryCombobox";
+import { getApiBase } from "../../lib/apiBase";
 
 const getToday = () => new Date().toISOString().split("T")[0];
 
@@ -96,7 +98,7 @@ function TransactionModal({
     setAiError("");
 
     try {
-      const API_BASE = import.meta.env.VITE_API_URL || "";
+      const API_BASE = getApiBase();
       const token = localStorage.getItem("authToken");
       const response = await fetch(API_BASE + "/api/transactions/parse", {
         method: "POST",
@@ -318,13 +320,13 @@ function TransactionModal({
               />
             </div>
             <div className={styles.formGroup}>
-              <label htmlFor="transaction-category">Categoria</label>
-              <input
+              <label id="transaction-category-label" htmlFor="transaction-category">Categoria</label>
+              <CategoryCombobox
                 id="transaction-category"
-                type="text"
+                ariaLabelledBy="transaction-category-label"
+                type={type}
                 value={category}
-                onChange={(event) => setCategory(event.target.value)}
-                placeholder="Ex.: Moradia"
+                onChange={setCategory}
               />
             </div>
             {!isEditing && (
