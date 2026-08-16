@@ -279,6 +279,27 @@ app.post("/api/transactions", authenticate, asyncRoute(async (req, res) => {
   res.status(201).json(serializeTransaction(data));
 }));
 
+app.patch("/api/transactions/:id", authenticate, asyncRoute(async (req, res) => {
+  const validationError = validateTransactionInput(req.body);
+  if (validationError) return res.status(400).json({ error: validationError });
+  const { type, amount, description, category, date } = req.body;
+  const { data, error } = await getSupabaseAdmin()
+    .from("transactions")
+    .update({
+      type,
+      amount: Number(amount),
+      description: String(description).trim(),
+      category: String(category).trim(),
+      transaction_date: date,
+    })
+    .eq("id", req.params.id)
+    .eq("user_id", req.user.id)
+    .select()
+    .maybeSingle();
+  if (error) throw databaseError(error);
+  if (!data) return res.status(404).json({ error: "Transação não encontrada." });
+  res.json(serializeTransaction(data));
+}));
 app.delete("/api/transactions/:id", authenticate, asyncRoute(async (req, res) => {
   const { data, error } = await getSupabaseAdmin()
     .from("transactions")

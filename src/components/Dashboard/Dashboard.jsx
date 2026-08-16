@@ -1,13 +1,20 @@
 import { Pie } from "react-chartjs-2";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js";
-import { FaTrash } from "react-icons/fa";
+import { FaEdit, FaTrash } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
 import { usePrivacy } from "../Privacy/PrivacyContext";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
-function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTransactions = [], onDeleteTransaction }) {
+function Dashboard({
+  transactions,
+  activityLog,
+  totalInvested = 0,
+  scheduledTransactions = [],
+  onEditTransaction,
+  onDeleteTransaction,
+}) {
   const { confirm, notify } = useFeedback();
   const { isPrivate, privacyMask } = usePrivacy();
   const totalIncome = transactions
@@ -158,14 +165,31 @@ function Dashboard({ transactions, activityLog, totalInvested = 0, scheduledTran
                           {isPrivate ? privacyMask : (record.amount ? `${details.amountPrefix}${currency.format(record.amount)}` : "—")}
                         </td>
                         <td>
-                          {onDeleteTransaction && (record.recordType === "income" || record.recordType === "expense") && record.id ? (
-                            <button
-                              className={styles.deleteBtn}
-                              onClick={() => void handleDelete(record.id)}
-                              aria-label="Excluir lançamento"
-                            >
-                              <FaTrash />
-                            </button>
+                          {record.id && (record.recordType === "income" || record.recordType === "expense") && (onEditTransaction || onDeleteTransaction) ? (
+                            <div className={styles.actionButtons}>
+                              {onEditTransaction ? (
+                                <button
+                                  type="button"
+                                  className={styles.editBtn}
+                                  onClick={() => onEditTransaction(record)}
+                                  aria-label={`Editar ${record.description}`}
+                                  title="Editar lançamento"
+                                >
+                                  <FaEdit />
+                                </button>
+                              ) : null}
+                              {onDeleteTransaction ? (
+                                <button
+                                  type="button"
+                                  className={styles.deleteBtn}
+                                  onClick={() => void handleDelete(record.id)}
+                                  aria-label={`Excluir ${record.description}`}
+                                  title="Excluir lançamento"
+                                >
+                                  <FaTrash />
+                                </button>
+                              ) : null}
+                            </div>
                           ) : null}
                         </td>
                       </tr>

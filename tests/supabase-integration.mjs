@@ -62,14 +62,70 @@ try {
   assert.equal(Number(persistedTransaction.amount), 100, "A requisição deve gravar o valor no banco.");
   assert.equal(persistedTransaction.description, "Receita de teste");
 
+  const updatedTransaction = await request(app)
+    .patch(`/api/transactions/${transaction.body.id}`)
+    .set(authorization)
+    .send({
+      type: "expense",
+      amount: 125.5,
+      description: "Despesa atualizada",
+      category: "Testes editados",
+      date: "2026-08-13",
+    })
+    .expect(200);
+  assert.equal(updatedTransaction.body.id, transaction.body.id);
+  assert.equal(updatedTransaction.body.type, "expense");
+  assert.equal(updatedTransaction.body.amount, 125.5);
+  assert.equal(updatedTransaction.body.description, "Despesa atualizada");
+  assert.equal(updatedTransaction.body.category, "Testes editados");
+  assert.equal(updatedTransaction.body.date, "2026-08-13");
+
+  const { data: editedPersistedTransaction, error: editedQueryError } = await getSupabaseAdmin()
+    .from("transactions")
+    .select("user_id, type, amount, description, category, transaction_date")
+    .eq("id", transaction.body.id)
+    .single();
+  if (editedQueryError) throw editedQueryError;
+  assert.equal(editedPersistedTransaction.user_id, userId);
+  assert.equal(editedPersistedTransaction.type, "expense");
+  assert.equal(Number(editedPersistedTransaction.amount), 125.5);
+  assert.equal(editedPersistedTransaction.description, "Despesa atualizada");
+  assert.equal(editedPersistedTransaction.category, "Testes editados");
+  assert.equal(editedPersistedTransaction.transaction_date, "2026-08-13");
+
+  const invalidUpdate = await request(app)
+    .patch(`/api/transactions/${transaction.body.id}`)
+    .set(authorization)
+    .send({
+      type: "expense",
+      amount: 0,
+      description: "",
+      category: "",
+      date: "invalid-date",
+    })
+    .expect(400);
+  assert.equal(invalidUpdate.body.error, "O valor deve ser maior que zero.");
+
+  await request(app)
+    .patch("/api/transactions/00000000-0000-0000-0000-000000000000")
+    .set(authorization)
+    .send({
+      type: "income",
+      amount: 10,
+      description: "Registro inexistente",
+      category: "Teste",
+      date: "2026-08-12",
+    })
+    .expect(404);
+
   const csvExport = await request(app)
     .get("/api/statement/export/csv")
     .query({ from: "2026-08-01", to: "2026-08-14" })
     .set(authorization)
     .expect(200);
   assert.match(csvExport.headers["content-type"], /text\/csv/);
-  assert.match(csvExport.text, /Receita de teste/);
-  assert.match(csvExport.text, /100,00/);
+  assert.match(csvExport.text, /Despesa atualizada/);
+  assert.match(csvExport.text, /125,50/);
 
   const ofxExport = await request(app)
     .get("/api/statement/export/ofx")
@@ -77,8 +133,8 @@ try {
     .set(authorization)
     .expect(200);
   assert.match(ofxExport.headers["content-type"], /application\/x-ofx/);
-  assert.match(ofxExport.text, /<TRNTYPE>CREDIT<\/TRNTYPE>/);
-  assert.match(ofxExport.text, /<TRNAMT>100\.00<\/TRNAMT>/);
+  assert.match(ofxExport.text, /<TRNTYPE>DEBIT<\/TRNTYPE>/);
+  assert.match(ofxExport.text, /<TRNAMT>-125\.50<\/TRNAMT>/);
 
   const pdfExport = await request(app)
     .get("/api/statement/export/pdf")
@@ -87,6 +143,18 @@ try {
     .expect(200);
   assert.match(pdfExport.headers["content-type"], /application\/pdf/);
   assert.equal(pdfExport.body.subarray(0, 5).toString(), "%PDF-");
+
+  await request(app)
+    .post("/api/transactions")
+    .set(authorization)
+    .send({
+      type: "income",
+      amount: 200,
+      description: "Saldo de suporte",
+      category: "Teste",
+      date: "2026-08-12",
+    })
+    .expect(201);
 
   const investmentBox = await request(app)
     .post("/api/investment-boxes")

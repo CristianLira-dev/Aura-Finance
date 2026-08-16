@@ -15,6 +15,7 @@ describe("API de dados financeiros", () => {
     ["get", "/api/transactions"],
     ["get", "/api/statement/export/csv?from=2026-08-01&to=2026-08-14"],
     ["post", "/api/transactions"],
+    ["patch", "/api/transactions/00000000-0000-0000-0000-000000000000"],
     ["delete", "/api/transactions/00000000-0000-0000-0000-000000000000"],
     ["get", "/api/scheduled-transactions"],
     ["post", "/api/scheduled-transactions"],

@@ -17,6 +17,7 @@ function Aura() {
   const [investmentBoxes, setInvestmentBoxes] = useState([]);
   const [activityLog, setActivityLog] = useState([]);
   const [isModalOpen, setModalOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState(null);
 
   const getAuthToken = () => localStorage.getItem("authToken");
   const API_BASE = import.meta.env.VITE_API_URL || "";
@@ -158,6 +159,17 @@ function Aura() {
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   };
 
+  const handleUpdateTransaction = async (id, transaction) => {
+    const response = await authFetch(`/api/transactions/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(transaction),
+    });
+    const updatedTransaction = await readJsonOrError(response, "Erro ao atualizar transação.");
+    await fetchTransactions();
+    return updatedTransaction;
+  };
+
   const handleDeleteTransaction = async (id) => {
     const response = await authFetch(`/api/transactions/${id}`, { method: "DELETE" });
     if (!response.ok) {
@@ -176,6 +188,7 @@ function Aura() {
             activityLog={activityLog}
             totalInvested={totalInvested}
             scheduledTransactions={scheduledTransactions}
+            onEditTransaction={(transaction) => setEditingTransaction(transaction)}
             onDeleteTransaction={handleDeleteTransaction}
           />
         );
@@ -205,6 +218,7 @@ function Aura() {
             activityLog={activityLog}
             totalInvested={totalInvested}
             scheduledTransactions={scheduledTransactions}
+            onEditTransaction={(transaction) => setEditingTransaction(transaction)}
             onDeleteTransaction={handleDeleteTransaction}
           />
         );
@@ -215,12 +229,22 @@ function Aura() {
     <div className={styles.app}>
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
       <main className={styles.mainContent}>{renderContent()}</main>
-      <FloatingButton onClick={() => setModalOpen(true)} />
+      <FloatingButton
+        onClick={() => {
+          setEditingTransaction(null);
+          setModalOpen(true);
+        }}
+      />
       <TransactionModal
-        isOpen={isModalOpen}
-        onClose={() => setModalOpen(false)}
+        isOpen={isModalOpen || Boolean(editingTransaction)}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingTransaction(null);
+        }}
         onAddTransaction={handleAddTransaction}
+        onUpdateTransaction={handleUpdateTransaction}
         onAddScheduledTransaction={handleAddScheduledTransaction}
+        editingTransaction={editingTransaction}
       />
     </div>
   );

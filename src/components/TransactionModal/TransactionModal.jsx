@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MdClose } from "react-icons/md";
 import styles from "./TransactionModal.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
@@ -22,7 +22,14 @@ const recurrenceOptions = [
   { value: "monthly", label: "Mensal" },
 ];
 
-function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTransaction }) {
+function TransactionModal({
+  isOpen,
+  onClose,
+  onAddTransaction,
+  onUpdateTransaction,
+  onAddScheduledTransaction,
+  editingTransaction = null,
+}) {
   const { notify } = useFeedback();
   const [mode, setMode] = useState("manual");
   const [type, setType] = useState("expense");
@@ -36,6 +43,38 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
   const [aiDescription, setAiDescription] = useState("");
   const [isLoadingAi, setIsLoadingAi] = useState(false);
   const [aiError, setAiError] = useState("");
+  const isEditing = Boolean(editingTransaction);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (editingTransaction) {
+      setMode("manual");
+      setType(editingTransaction.type);
+      setAmount(editingTransaction.amount);
+      setDescription(editingTransaction.description || "");
+      setCategory(editingTransaction.category || "");
+      setDate(editingTransaction.date || getToday());
+      setScheduleType("none");
+      setNextDate(getToday());
+      setRecurrence("one-time");
+      setAiDescription("");
+      setAiError("");
+      return;
+    }
+
+    setMode("manual");
+    setType("expense");
+    setAmount("");
+    setDescription("");
+    setCategory("");
+    setDate(getToday());
+    setScheduleType("none");
+    setNextDate(getToday());
+    setRecurrence("one-time");
+    setAiDescription("");
+    setAiError("");
+  }, [editingTransaction, isOpen]);
 
   const resetForm = () => {
     setType("expense");
@@ -108,18 +147,29 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
 
     if (scheduleType === "none") {
       try {
-        await onAddTransaction({
+        const payload = {
           type,
           amount: Number(amount),
           description: effectiveDescription,
           category,
           date,
-        });
-        notify({
-          title: "Transação salva",
-          message: "O lançamento foi adicionado à sua lista.",
-          variant: "success",
-        });
+        };
+
+        if (isEditing) {
+          await onUpdateTransaction(editingTransaction.id, payload);
+          notify({
+            title: "Transação atualizada",
+            message: "As alterações foram salvas no seu lançamento.",
+            variant: "success",
+          });
+        } else {
+          await onAddTransaction(payload);
+          notify({
+            title: "Transação salva",
+            message: "O lançamento foi adicionado à sua lista.",
+            variant: "success",
+          });
+        }
         handleClose();
       } catch (error) {
         notify({
@@ -175,7 +225,7 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
         aria-labelledby="transaction-title"
       >
         <div className={styles.header}>
-          <h3 id="transaction-title">Nova transação</h3>
+          <h3 id="transaction-title">{isEditing ? "Editar transação" : "Nova transação"}</h3>
           <button
             className={styles.closeButton}
             onClick={handleClose}
@@ -185,7 +235,7 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
           </button>
         </div>
 
-        <div className={styles.modeSelector}>
+        {!isEditing && <div className={styles.modeSelector}>
           <button
             className={mode === "manual" ? styles.activeMode : ""}
             type="button"
@@ -201,9 +251,9 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
                         Adicionar com IA
 
           </button>
-        </div>
+        </div>}
 
-        {mode === "ai" ? (
+        {mode === "ai" && !isEditing ? (
           <form onSubmit={handleAiSubmit}>
             <div className={styles.formGroup}>
               <label htmlFor="ai-description">Descreva o lançamento</label>
@@ -256,6 +306,17 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
               />
             </div>
             <div className={styles.formGroup}>
+              <label htmlFor="transaction-description">Descrição</label>
+              <input
+                id="transaction-description"
+                type="text"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Ex.: Supermercado"
+                maxLength={300}
+              />
+            </div>
+            {!isEditing && <div className={styles.formGroup}>
               <label id="transaction-schedule-label">Agendamento</label>
               <CustomSelect
                 id="transaction-schedule"
@@ -264,8 +325,8 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
                 onChange={setScheduleType}
                 options={scheduleTypeOptions}
               />
-            </div>
-            {scheduleType === "scheduled" ? (
+            </div>}
+            {!isEditing && scheduleType === "scheduled" ? (
               <>
                 <div className={styles.formGroup}>
                   <label htmlFor="transaction-next-date">Próxima data</label>
@@ -299,7 +360,7 @@ function TransactionModal({ isOpen, onClose, onAddTransaction, onAddScheduledTra
               </div>
             )}
             <button type="submit" className={styles.submitButton}>
-              Adicionar
+              {isEditing ? "Salvar alterações" : "Adicionar"}
             </button>
           </form>
         )}
