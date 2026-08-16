@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FaFileAlt, FaFileCsv, FaFilePdf, FaShieldAlt } from "react-icons/fa";
 import { useFeedback } from "../Feedback/FeedbackContext";
 import styles from "./StatementExport.module.css";
+import DatePicker from "../DatePicker/DatePicker";
 
 function getInitialDateRange() {
   const today = new Date();
@@ -94,12 +95,24 @@ function StatementExport({ onExport }) {
         </div>
         <div className={styles.dateGrid}>
           <label>
-            <span>Data inicial</span>
-            <input type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} />
+            <span id="statement-from-label">Data inicial</span>
+            <DatePicker
+              id="statement-from"
+              value={from}
+              max={to || undefined}
+              onChange={setFrom}
+              ariaLabelledBy="statement-from-label"
+            />
           </label>
           <label>
-            <span>Data final</span>
-            <input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
+            <span id="statement-to-label">Data final</span>
+            <DatePicker
+              id="statement-to"
+              value={to}
+              min={from || undefined}
+              onChange={setTo}
+              ariaLabelledBy="statement-to-label"
+            />
           </label>
         </div>
         <p className={styles.helper}>

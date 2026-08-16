@@ -87,25 +87,6 @@
   font-weight: 600;
 }
 
-.dateGrid input {
-  width: 100%;
-  min-height: 44px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  padding: 0 12px;
-  color: var(--color-text);
-  background: var(--color-surface-raised);
-  outline: none;
-  color-scheme: dark;
-  transition: border-color 160ms ease, background-color 160ms ease;
-}
-
-.dateGrid input:hover,
-.dateGrid input:focus {
-  border-color: var(--color-blue);
-  background: var(--color-surface-hover);
-}
-
 .helper {
   margin: 18px 0 0;
   max-width: 760px;
@@ -198,8 +179,4 @@
   .dateGrid {
     grid-template-columns: 1fr;
   }
-}
-
-:global(html[data-theme="light"]) .dateGrid input {
-  color-scheme: light;
 }

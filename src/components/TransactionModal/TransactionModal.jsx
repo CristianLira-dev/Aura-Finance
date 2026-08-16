@@ -6,6 +6,7 @@ import CustomSelect from "../CustomSelect/CustomSelect";
 import CurrencyInput from "../CurrencyInput/CurrencyInput";
 import CategoryCombobox from "../CategoryCombobox/CategoryCombobox";
 import { getApiBase } from "../../lib/apiBase";
+import DatePicker from "../DatePicker/DatePicker";
 
 const getToday = () => new Date().toISOString().split("T")[0];
 
@@ -344,12 +345,12 @@ function TransactionModal({
             {(isEditingScheduled || (!isEditing && scheduleType === "scheduled")) ? (
               <>
                 <div className={styles.formGroup}>
-                  <label htmlFor="transaction-next-date">Próxima data</label>
-                  <input
+                  <label id="transaction-next-date-label" htmlFor="transaction-next-date">Próxima data</label>
+                  <DatePicker
                     id="transaction-next-date"
-                    type="date"
                     value={nextDate}
-                    onChange={(event) => setNextDate(event.target.value)}
+                    onChange={setNextDate}
+                    ariaLabelledBy="transaction-next-date-label"
                   />
                 </div>
                 <div className={styles.formGroup}>
@@ -365,13 +366,13 @@ function TransactionModal({
               </>
             ) : (
               <div className={styles.formGroup}>
-                <label htmlFor="transaction-date">Data</label>
-                <input
-                  id="transaction-date"
-                  type="date"
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                />
+                  <label id="transaction-date-label" htmlFor="transaction-date">Data</label>
+                  <DatePicker
+                    id="transaction-date"
+                    value={date}
+                    onChange={setDate}
+                    ariaLabelledBy="transaction-date-label"
+                  />
               </div>
             )}
             <button type="submit" className={styles.submitButton}>
