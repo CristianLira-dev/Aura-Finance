@@ -10,11 +10,13 @@ import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
 import InvestmentBoxes from "../components/InvestmentBoxes/InvestmentBoxes";
 import StatementExport from "../components/StatementExport/StatementExport";
 import StatementImport from "../components/StatementImport/StatementImport";
+import { useFeedback } from "../components/Feedback/FeedbackContext";
 import styles from "./aura.module.css";
 import { getApiBase } from "../lib/apiBase";
 
 function Aura() {
   const navigate = useNavigate();
+  const { confirm, notify } = useFeedback();
   const { recordType, id } = useParams();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [transactions, setTransactions] = useState([]);
@@ -46,6 +48,24 @@ function Aura() {
     };
 
     return fetch(API_BASE + path, { ...options, headers });
+  };
+
+  const handleLogout = async () => {
+    const approved = await confirm({
+      title: "Sair do Aura Finance?",
+      message: "Sua sessão será encerrada neste dispositivo. Você poderá entrar novamente quando quiser.",
+      confirmLabel: "Sair do sistema",
+    });
+    if (!approved) return;
+
+    localStorage.removeItem("authToken");
+    localStorage.removeItem("authName");
+    notify({
+      title: "Sessão encerrada",
+      message: "Você saiu do Aura Finance com segurança.",
+      variant: "success",
+    });
+    navigate("/", { replace: true });
   };
 
   const readJsonOrError = async (response, fallbackMessage) => {
@@ -278,7 +298,7 @@ function Aura() {
 
   return (
     <div className={styles.app}>
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} />
       <main className={styles.mainContent}>{renderContent()}</main>
       <FloatingButton onClick={() => setModalOpen(true)} />
       <TransactionModal

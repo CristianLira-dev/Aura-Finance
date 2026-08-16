@@ -95,6 +95,7 @@
   margin-top: auto;
 }
 
+.logoutButton,
 .privacyToggle {
   display: flex;
   align-items: center;
@@ -110,6 +111,31 @@
   font-weight: 600;
   text-align: left;
   transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.logoutButton {
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid rgba(230, 120, 114, 0.25);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: left;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.logoutButton:hover {
+  border-color: rgba(230, 120, 114, 0.52);
+  color: var(--color-danger);
+  background: rgba(230, 120, 114, 0.08);
+}
+
+.logoutButton:active {
+  transform: scale(0.98);
 }
 
 .privacyToggle:hover {
@@ -158,11 +184,13 @@
     margin-top: 13px;
   }
   .menu li > span:last-child,
-  .privacyToggle > span:last-child {
+  .privacyToggle > span:last-child,
+  .logoutButton > span:last-child {
     display: none;
   }
 
-  .privacyToggle {
+  .privacyToggle,
+  .logoutButton {
     justify-content: center;
     width: 42px;
   }

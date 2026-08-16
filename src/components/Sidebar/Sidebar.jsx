@@ -7,6 +7,7 @@ import {
   FaPiggyBank,
   FaFileAlt,
   FaCloudUploadAlt,
+  FaSignOutAlt,
 } from "react-icons/fa";
 import ThemeToggle from "../Theme/ThemeToggle";
 import styles from "./Sidebar.module.css";
@@ -21,7 +22,7 @@ const menuItems = [
   { id: "import-statement", label: "Importar extrato", icon: <FaCloudUploadAlt /> },
 ];
 
-function Sidebar({ activeTab, setActiveTab }) {
+function Sidebar({ activeTab, setActiveTab, onLogout }) {
   return (
     <aside className={styles.sidebar}>
       <div className={styles.logo}>
@@ -42,6 +43,15 @@ function Sidebar({ activeTab, setActiveTab }) {
       </ul>
       <div className={styles.sidebarControls}>
         <ThemeToggle />
+        <button
+          type="button"
+          className={styles.logoutButton}
+          onClick={onLogout}
+          aria-label="Sair do sistema"
+        >
+          <FaSignOutAlt aria-hidden="true" />
+          <span>Sair do sistema</span>
+        </button>
       </div>
     </aside>
   );

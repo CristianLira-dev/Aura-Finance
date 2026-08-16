@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FaArrowLeft } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import styles from "./Auth.module.css";
 import { getApiBase } from "../lib/apiBase";
@@ -39,6 +40,10 @@ function Login() {
   return (
     <main className={styles.page}>
       <section className={styles.card} aria-labelledby="login-title">
+        <Link to="/" className={styles.backLink}>
+          <FaArrowLeft aria-hidden="true" />
+          Voltar para a página inicial
+        </Link>
         <div className={styles.brand}>
           <span className={styles.mark}>A</span>
           Aura Finance
