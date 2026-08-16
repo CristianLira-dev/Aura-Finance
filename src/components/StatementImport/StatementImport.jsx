@@ -6,6 +6,7 @@ import {
   FaCloudUploadAlt,
   FaFileAlt,
   FaFileCsv,
+  FaFilePdf,
   FaShieldAlt,
   FaTimes,
 } from "react-icons/fa";
@@ -28,7 +29,21 @@ function getFileFormat(file) {
   const extension = file.name.split(".").pop()?.toLowerCase();
   if (extension === "csv") return "csv";
   if (extension === "ofx" || extension === "qfx") return "ofx";
+  if (extension === "pdf") return "pdf";
   return null;
+}
+
+async function readStatementFile(file, format) {
+  if (format !== "pdf") return file.text();
+
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
 }
 
 function getInitialRows(transactions = []) {
@@ -97,7 +112,7 @@ function StatementImport({ onPreview, onConfirm }) {
     if (!selectedFile) return;
     const format = getFileFormat(selectedFile);
     if (!format) {
-      setError("Formato não suportado. Escolha um arquivo CSV ou OFX.");
+      setError("Formato não suportado. Escolha um arquivo CSV, OFX ou PDF.");
       return;
     }
     if (selectedFile.size > MAX_FILE_SIZE) {
@@ -108,7 +123,7 @@ function StatementImport({ onPreview, onConfirm }) {
     setProcessing(true);
     setError("");
     try {
-      const content = await selectedFile.text();
+      const content = await readStatementFile(selectedFile, format);
       const preview = await onPreview({ content, format, fileName: selectedFile.name });
       setFile({ name: selectedFile.name, format, size: selectedFile.size });
       setRows(getInitialRows(preview.transactions));
@@ -195,22 +210,23 @@ function StatementImport({ onPreview, onConfirm }) {
         >
           <span className={styles.uploadIcon}><FaCloudUploadAlt aria-hidden="true" /></span>
           <strong>{processing ? "Analisando extrato…" : "Arraste e solte seu extrato aqui"}</strong>
-          <span>ou clique para selecionar um arquivo CSV ou OFX</span>
+          <span>ou clique para selecionar um arquivo CSV, OFX ou PDF</span>
           <small>Até 2 MB. O arquivo original não é armazenado.</small>
         </button>
         <input
           ref={inputRef}
           className={styles.fileInput}
           type="file"
-          accept=".csv,.ofx,.qfx,text/csv,application/x-ofx,application/ofx"
+          accept=".csv,.ofx,.qfx,.pdf,text/csv,application/x-ofx,application/ofx,application/pdf"
           onChange={(event) => void handleFile(event.target.files?.[0])}
         />
 
         <div className={styles.formatHints}>
           <span><FaFileCsv aria-hidden="true" /> CSV do Nubank e similares</span>
           <span><FaFileAlt aria-hidden="true" /> OFX e QFX bancário</span>
+          <span><FaFilePdf aria-hidden="true" /> PDF com texto selecionável</span>
         </div>
-        <p className={styles.helper}>A análise identifica data, valor, descrição, tipo e sugere categorias automaticamente. Você poderá corrigir tudo na próxima etapa.</p>
+        <p className={styles.helper}>A análise identifica data, valor, descrição, tipo e sugere categorias automaticamente. PDFs precisam ter texto selecionável; arquivos digitalizados sem camada de texto precisarão de OCR antes do envio. Você poderá corrigir tudo na próxima etapa.</p>
       </div>
     </>
   );

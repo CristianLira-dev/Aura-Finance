@@ -6,6 +6,7 @@ import {
   parseStatementCsv,
   parseStatementDate,
   parseStatementOfx,
+  parseStatementPdfText,
 } from "../backend/statement-import.js";
 
 const nubankCsv = `Data,Valor,Identificador,Descrição\n01/08/2026,-25,abc-1,NALDO RELOGIOS\n02/08/2026,65,abc-2,Pix recebido de Cristian\n03/08/2026,"-64,24",abc-3,MercadoPadaria`;
@@ -13,6 +14,15 @@ const nubankCsv = `Data,Valor,Identificador,Descrição\n01/08/2026,-25,abc-1,NA
 const auraCsv = `"Data";"Tipo";"Descrição";"Categoria";"Valor (R$)";"Movimentação (R$)"\n"01/08/2026";"Despesa";"Netflix";"Assinaturas";"39,90";-39,90\n"02/08/2026";"Receita";"Salário";"Salário";"4.000,00";4000,00`;
 
 const ofx = `<?xml version="1.0" encoding="UTF-8"?>\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKTRANLIST>\n<STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20260801120000[-03:GMT-3]</DTPOSTED><TRNAMT>-39.90</TRNAMT><FITID>ofx-1</FITID><NAME>Netflix</NAME><MEMO>Assinaturas</MEMO></STMTTRN>\n<STMTTRN><TRNTYPE>CREDIT</TRNTYPE><DTPOSTED>20260802120000[-03:GMT-3]</DTPOSTED><TRNAMT>2500.00</TRNAMT><FITID>ofx-2</FITID><NAME>Pagamento de salario</NAME></STMTTRN>\n</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+
+const nubankPdfText = `01 AGO 2026 Total de saídas - 25,00
+Compra no débito NALDO RELOGIOS 25,00
+02 AGO 2026 Total de entradas + 65,00
+Transferência Recebida Cristian Albertino de Lira - •••.473.198-•• - NU
+PAGAMENTOS - IP (0260) Agência: 1 Conta:
+82994567-7
+65,00
+Compra no débito MercadoEPadaria 64,24`;
 
 describe("statement import parsers", () => {
   it("parses Nubank-like CSV with signed values", () => {
@@ -38,6 +48,18 @@ describe("statement import parsers", () => {
     expect(result.transactions).toEqual([
       expect.objectContaining({ date: "2026-08-01", type: "expense", amount: 39.9, category: "Assinaturas" }),
       expect.objectContaining({ date: "2026-08-02", type: "income", amount: 4000, category: "Salário" }),
+    ]);
+  });
+
+  it("parses Nubank-like PDF text with grouped days and multiline movements", () => {
+    const result = parseStatementPdfText(nubankPdfText);
+
+    expect(result.warnings).toEqual([]);
+    expect(result.transactions).toHaveLength(3);
+    expect(result.transactions).toEqual([
+      expect.objectContaining({ date: "2026-08-01", type: "expense", amount: 25, description: "NALDO RELOGIOS" }),
+      expect.objectContaining({ date: "2026-08-02", type: "income", amount: 65, description: "Cristian Albertino de Lira - •••.473.198-•• - NU" }),
+      expect.objectContaining({ date: "2026-08-02", type: "expense", amount: 64.24, description: "MercadoEPadaria", category: "Alimentação" }),
     ]);
   });
 

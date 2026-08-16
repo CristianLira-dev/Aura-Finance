@@ -1,3 +1,5 @@
+import { PDFParse } from "pdf-parse";
+
 const EXPENSE_CATEGORIES = [
   "Alimentação",
   "Transporte",
@@ -412,6 +414,178 @@ export function parseStatementOfx(text) {
 
   if (transactions.length === 0) throw createImportError("Nenhuma transação válida foi encontrada no OFX.", "EMPTY_STATEMENT");
   return { transactions, warnings };
+}
+
+const PDF_MOVEMENT_RULES = [
+  { type: "income", pattern: /^(transfer[eê]ncia recebida pelo pix|transfer[eê]ncia recebida|pix recebido|dep[oó]sito|cr[eé]dito)\b/i },
+  { type: "expense", pattern: /^(transfer[eê]ncia enviada pelo pix|transfer[eê]ncia enviada|pix enviado|compra no d[eé]bito|pagamento de boleto efetuado|pagamento|saque|d[eé]bito|tarifa)\b/i },
+];
+
+const PDF_MONEY_SUFFIX = /([+-]?\s*(?:R\$\s*)?\d{1,3}(?:\.\d{3})*(?:,\d{2})|[+-]?\s*(?:R\$\s*)?\d+(?:,\d{2})?)\s*$/;
+const PDF_DAY_HEADER = /^\s*(\d{1,2})\s+([A-Za-zÀ-ÿ]+)\s+(\d{4})\b/;
+
+function parsePdfAmountSuffix(line) {
+  const match = String(line ?? "").match(PDF_MONEY_SUFFIX);
+  if (!match) return null;
+  const amount = parseStatementAmount(match[1]);
+  if (amount === null) return null;
+  return {
+    amount,
+    text: String(line).slice(0, match.index).trim(),
+  };
+}
+
+function getPdfMovement(line) {
+  const source = String(line ?? "").trim();
+  const rule = PDF_MOVEMENT_RULES.find(({ pattern }) => pattern.test(source));
+  if (!rule) return null;
+  return {
+    type: rule.type,
+    pattern: rule.pattern,
+    description: source.replace(rule.pattern, "").trim(),
+  };
+}
+
+function isPdfNoise(line) {
+  const normalized = normalizeDescription(line);
+  if (!normalized) return true;
+  if (/^--?\s*\d+\s+of\s+\d+\s*--?$/.test(normalized)) return true;
+  return [
+    "saldo do dia",
+    "total de entradas",
+    "total de saidas",
+    "resultado do periodo",
+    "saldo inicial",
+    "saldo final do periodo",
+    "rendimento liquido",
+    "valores em r",
+    "extrato gerado",
+    "tem alguma duvida",
+    "caso a solucao fornecida",
+    "nao nos responsabilizamos",
+    "asseguramos a autenticidade",
+    "nu financeira",
+    "nu pagamentos",
+  ].some((prefix) => normalized.startsWith(prefix));
+}
+
+function isPdfAccountDetail(line) {
+  const normalized = normalizeDescription(line);
+  const compact = normalized.replace(/\s+/g, "");
+  const standaloneAccountNumber = /^\d{4,}-\d$/.test(compact);
+  return standaloneAccountNumber
+    || normalized.startsWith("pagamentos - ip")
+    || normalized.startsWith("agencia")
+    || normalized.startsWith("conta")
+    || normalized.startsWith("cnpj")
+    || /\bagencia\s*:|\bconta\s*:/.test(normalized);
+}
+
+function cleanPdfDescription(parts) {
+  return uniqueDescription(parts.filter((part) => !isPdfAccountDetail(part))).slice(0, 300);
+}
+
+function parsePdfDay(line) {
+  const match = String(line ?? "").match(PDF_DAY_HEADER);
+  if (!match) return null;
+  return parseStatementDate(`${match[1]} ${match[2]} ${match[3]}`);
+}
+
+function addPdfPendingTransaction(pending, amount, rowNumber, transactions, warnings) {
+  if (!pending) return;
+  if (amount === null || amount === undefined) {
+    warnings.push(`Linha ${pending.rowNumber}: não foi possível localizar o valor da movimentação.`);
+    return;
+  }
+
+  const result = normalizeParsedTransaction({
+    date: pending.date,
+    amount,
+    description: cleanPdfDescription(pending.parts),
+    type: pending.type,
+    rowNumber: pending.rowNumber || rowNumber,
+  });
+  if (result.transaction) transactions.push(result.transaction);
+  else warnings.push(...result.warnings);
+}
+
+export function parseStatementPdfText(text) {
+  if (!String(text ?? "").trim()) throw createImportError("O PDF está vazio ou não possui texto extraível.", "EMPTY_STATEMENT");
+
+  const transactions = [];
+  const warnings = [];
+  const lines = String(text).replace(/\r/g, "").split("\n");
+  let currentDate = null;
+  let pending = null;
+
+  lines.forEach((rawLine, index) => {
+    const line = cleanText(rawLine);
+    const rowNumber = index + 1;
+    const day = parsePdfDay(line);
+    if (day) {
+      currentDate = day;
+      if (pending) {
+        addPdfPendingTransaction(pending, null, rowNumber, transactions, warnings);
+        pending = null;
+      }
+      const dayPrefix = line.match(PDF_DAY_HEADER)?.[0] || line;
+      const remainingDayLine = line.slice(dayPrefix.length).trim();
+      if (!remainingDayLine || isPdfNoise(remainingDayLine)) return;
+    }
+
+    if (!currentDate || isPdfNoise(line)) return;
+
+    if (isPdfAccountDetail(line)) return;
+
+    const movement = getPdfMovement(line);
+    const amountInfo = parsePdfAmountSuffix(line);
+    const textWithoutAmount = amountInfo ? amountInfo.text : line;
+
+    if (movement) {
+      if (pending) addPdfPendingTransaction(pending, null, rowNumber, transactions, warnings);
+      pending = {
+        date: currentDate,
+        type: movement.type,
+        parts: [textWithoutAmount.replace(movement.pattern, "").trim()],
+        rowNumber,
+      };
+      if (amountInfo) {
+        addPdfPendingTransaction(pending, amountInfo.amount, rowNumber, transactions, warnings);
+        pending = null;
+      }
+      return;
+    }
+
+    if (!pending) return;
+    if (amountInfo) {
+      if (textWithoutAmount) pending.parts.push(textWithoutAmount);
+      addPdfPendingTransaction(pending, amountInfo.amount, rowNumber, transactions, warnings);
+      pending = null;
+      return;
+    }
+
+    pending.parts.push(line);
+  });
+
+  if (pending) addPdfPendingTransaction(pending, null, lines.length, transactions, warnings);
+  if (transactions.length === 0) throw createImportError("Nenhuma transação válida foi encontrada no PDF. Verifique se o arquivo possui texto selecionável.", "EMPTY_STATEMENT");
+  return { transactions, warnings };
+}
+
+export async function parseStatementPdf(input) {
+  const buffer = Buffer.isBuffer(input) ? input : Buffer.from(input || "");
+  if (buffer.length === 0) throw createImportError("O arquivo PDF está vazio.", "EMPTY_STATEMENT");
+
+  const parser = new PDFParse({ data: buffer });
+  try {
+    const result = await parser.getText();
+    return parseStatementPdfText(result.text);
+  } catch (error) {
+    if (error?.code === "EMPTY_STATEMENT") throw error;
+    throw createImportError("Não foi possível ler o PDF. Use um extrato com texto selecionável e tente novamente.", "INVALID_PDF");
+  } finally {
+    await parser.destroy().catch(() => undefined);
+  }
 }
 
 export function parseStatement(content, format) {

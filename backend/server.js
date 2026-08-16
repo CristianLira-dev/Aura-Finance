@@ -8,7 +8,7 @@ import {
   verifySupabaseConnection,
 } from "./supabase.js";
 import { buildCsv, buildOfx, buildPdf } from "./statement-export.js";
-import { normalizeDescription, parseStatement } from "./statement-import.js";
+import { normalizeDescription, parseStatement, parseStatementPdf } from "./statement-import.js";
 
 validateSupabaseEnvironment();
 
@@ -20,7 +20,9 @@ const allowedOrigins = process.env.CORS_ORIGIN
   : true;
 
 app.use(cors({ origin: allowedOrigins }));
-app.use(express.json({ limit: "2mb" }));
+const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;
+
+app.use(express.json({ limit: "4mb" }));
 
 const asyncRoute = (handler) => (req, res, next) => {
   Promise.resolve(handler(req, res, next)).catch(next);
@@ -282,10 +284,24 @@ app.post("/api/statement/import/preview", authenticate, asyncRoute(async (req, r
   const format = String(req.body?.format || "").trim().toLowerCase();
 
   if (!content.trim()) return res.status(400).json({ error: "Envie o conteúdo de um arquivo de extrato." });
-  if (content.length > 2 * 1024 * 1024) return res.status(413).json({ error: "O arquivo excede o limite de 2 MB." });
-  if (!["csv", "ofx"].includes(format)) return res.status(400).json({ error: "Formato de extrato inválido. Use CSV ou OFX." });
+  if (!["csv", "ofx", "pdf"].includes(format)) return res.status(400).json({ error: "Formato de extrato inválido. Use CSV, OFX ou PDF." });
 
-  const parsed = parseStatement(content, format);
+  let parsed;
+  if (format === "pdf") {
+    const base64Content = content.replace(/^data:application\/pdf;base64,/i, "").replace(/\s/g, "");
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(base64Content) || base64Content.length % 4 === 1) {
+      return res.status(400).json({ error: "O conteúdo do PDF é inválido." });
+    }
+    const pdfBuffer = Buffer.from(base64Content, "base64");
+    if (pdfBuffer.length < 5 || pdfBuffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
+      return res.status(400).json({ error: "O conteúdo enviado não é um PDF válido." });
+    }
+    if (pdfBuffer.length > MAX_STATEMENT_BYTES) return res.status(413).json({ error: "O arquivo excede o limite de 2 MB." });
+    parsed = await parseStatementPdf(pdfBuffer);
+  } else {
+    if (Buffer.byteLength(content, "utf8") > MAX_STATEMENT_BYTES) return res.status(413).json({ error: "O arquivo excede o limite de 2 MB." });
+    parsed = parseStatement(content, format);
+  }
   const { data, error } = await getSupabaseAdmin()
     .from("transactions")
     .select("id, type, amount, description, transaction_date")
