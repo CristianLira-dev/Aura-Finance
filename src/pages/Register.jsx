@@ -46,11 +46,13 @@ function Register() {
 
   return (
     <main className={styles.page}>
-      <section className={styles.card} aria-labelledby="register-title">
+      <div className={styles.contentBackLink}>
         <Link to="/" className={styles.backLink}>
           <FaArrowLeft aria-hidden="true" />
-          Voltar para a página inicial
+          Voltar
         </Link>
+      </div>
+      <section className={styles.card} aria-labelledby="register-title">
         <div className={styles.brand}>
           <span className={styles.mark}>A</span>
           Aura Finance

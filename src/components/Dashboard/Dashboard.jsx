@@ -217,80 +217,75 @@ function Dashboard({
           {recentRecords.length ? (
             <div className={styles.tableScroll}>
               <table>
-                <thead>
-                  <tr>
-                    <th>Detalhe</th>
-                    <th>Categoria</th>
-                    <th>Data</th>
-                    <th>Status</th>
-                    <th>Valor</th>
-                    <th>Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentRecords.map((record) => {
-                    const details = recordDetails[record.recordType];
-                    return (
-                      <tr key={record.id}>
-                        <td>
-                          <strong>{record.description}</strong>
-                          <small>{details.label}</small>
-                        </td>
-                        <td>{record.category}</td>
-                        <td>
-                          {date.format(
-                            new Date(`${record.recordDate}T12:00:00`),
-                          )}
-                        </td>
-                        <td>
-                          <span className={styles.status}>
-                            {details.status}
-                          </span>
-                        </td>
-                        <td
-                          className={`${styles.amount} ${styles[record.recordType]}`}
-                        >
-                          {isPrivate
-                            ? privacyMask
-                            : record.amount
-                              ? `${details.amountPrefix}${currency.format(record.amount)}`
-                              : "—"}
-                        </td>
-                        <td>
-                          {(record.source === "transaction") &&
-                            (record.recordType === "income" || record.recordType === "expense") &&
-                            record.id ? (
-                            <div className={styles.actionGroup}>
-                              {onUpdateTransaction ? (
-                                <button
-                                  type="button"
-                                  className={styles.actionButton}
-                                  onClick={() => handleEdit(record, "transacao")}
-                                  aria-label={`Editar lançamento ${record.description}`}
-                                  title="Editar lançamento"
-                                >
-                                  <FaEdit />
-                                </button>
-                              ) : null}
-                              {onDeleteTransaction ? (
-                                <button
-                                  type="button"
-                                  className={`${styles.actionButton} ${styles.deleteButton}`}
-                                  onClick={() => void handleDelete(record.id)}
-                                  aria-label={`Excluir lançamento ${record.description}`}
-                                  title="Excluir lançamento"
-                                >
-                                  <FaTrash />
-                                </button>
-                              ) : null}
-                            </div>
-                          ) : null}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+  <thead>
+    <tr>
+      <th>Categoria</th>
+      <th>Data</th>
+      <th>Status</th>
+      <th>Valor</th>
+      <th>Ações</th>
+    </tr>
+  </thead>
+  <tbody>
+    {recentRecords.map((record) => {
+      const details = recordDetails[record.recordType];
+      return (
+        <tr key={record.id}>
+          <td>{record.category}</td>
+          <td>
+            {date.format(
+              new Date(`${record.recordDate}T12:00:00`),
+            )}
+          </td>
+          <td>
+            <span className={styles.status}>
+              {details.status}
+            </span>
+          </td>
+          <td
+            className={`${styles.amount} ${styles[record.recordType]}`}
+          >
+            {isPrivate
+              ? privacyMask
+              : record.amount
+                ? `${details.amountPrefix}${currency.format(record.amount)}`
+                : "—"}
+          </td>
+          <td>
+            {(record.source === "transaction") &&
+              (record.recordType === "income" || record.recordType === "expense") &&
+              record.id ? (
+              <div className={styles.actionGroup}>
+                {onUpdateTransaction ? (
+                  <button
+                    type="button"
+                    className={styles.actionButton}
+                    onClick={() => handleEdit(record, "transacao")}
+                    aria-label={`Editar lançamento ${record.description}`}
+                    title="Editar lançamento"
+                  >
+                    <FaEdit />
+                  </button>
+                ) : null}
+                {onDeleteTransaction ? (
+                  <button
+                    type="button"
+                    className={`${styles.actionButton} ${styles.deleteButton}`}
+                    onClick={() => void handleDelete(record.id)}
+                    aria-label={`Excluir lançamento ${record.description}`}
+                    title="Excluir lançamento"
+                  >
+                    <FaTrash />
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </td>
+        </tr>
+      );
+    })}
+  </tbody>
+</table>
             </div>
           ) : (
             <p className={styles.empty}>Nenhum lançamento registrado ainda.</p>
