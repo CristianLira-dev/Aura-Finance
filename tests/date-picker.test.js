@@ -6,6 +6,7 @@ import {
   parseBrDate,
   parseIsoDate,
 } from "../src/lib/date";
+import { calculateDatePickerPosition } from "../src/components/DatePicker/position";
 
 describe("Date Picker utilities", () => {
   it("converte datas entre ISO e o formato brasileiro", () => {
@@ -23,5 +24,45 @@ describe("Date Picker utilities", () => {
     const days = createCalendarDays(new Date(2026, 7, 1));
     expect(days).toHaveLength(42);
     expect(days.some(({ date }) => formatIsoDate(date) === "2026-08-16")).toBe(true);
+  });
+
+  it("mantém o calendário abaixo quando há espaço suficiente", () => {
+    const position = calculateDatePickerPosition(
+      { top: 120, bottom: 164, left: 24, width: 220 },
+      { height: 330 },
+      { width: 390, height: 800 },
+    );
+
+    expect(position.placement).toBe("below");
+    expect(position.top).toBe(172);
+    expect(position.left).toBe(24);
+    expect(position.top + 330).toBeLessThanOrEqual(788);
+  });
+
+  it("abre acima quando o campo está próximo ao fim da tela", () => {
+    const position = calculateDatePickerPosition(
+      { top: 680, bottom: 724, left: 64, width: 240 },
+      { height: 330 },
+      { width: 390, height: 800 },
+    );
+
+    expect(position.placement).toBe("above");
+    expect(position.top).toBe(342);
+    expect(position.top + 330).toBeLessThanOrEqual(788);
+  });
+
+  it("ajusta a posição horizontal e a altura disponível em telas estreitas", () => {
+    const position = calculateDatePickerPosition(
+      { top: 320, bottom: 364, left: 350, width: 80 },
+      { height: 420 },
+      { width: 360, height: 420 },
+    );
+
+    expect(position.left).toBe(62);
+    expect(position.width).toBe(286);
+    expect(position.maxHeight).toBe(396);
+    expect(position.placement).toBe("below");
+    expect(position.top).toBe(12);
+    expect(position.top + position.maxHeight).toBeLessThanOrEqual(408);
   });
 });
