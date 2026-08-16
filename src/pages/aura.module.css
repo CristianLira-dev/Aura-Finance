@@ -22,14 +22,14 @@
   width: calc(100% - var(--sidebar-width));
   height: 100vh;
   height: 100dvh;
-  margin-right: var(--sidebar-width);
+  margin-left: var(--sidebar-width);
   padding: 44px 48px 72px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-color: var(--color-border-strong) transparent;
   scrollbar-width: thin;
-  transition: width 220ms ease, margin-right 220ms ease;
+  transition: width 220ms ease, margin-left 220ms ease;
 }
 
 .mainContent::-webkit-scrollbar {
@@ -66,7 +66,7 @@
     width: 100%;
     height: auto;
     min-height: 0;
-    margin-right: 0;
+    margin-left: 0;
     padding: 30px 16px 104px;
     overflow: visible;
   }
