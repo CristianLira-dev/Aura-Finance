@@ -1,6 +1,6 @@
 .button {
   position: fixed;
-  right: 28px;
+  right: calc(var(--sidebar-width, 0px) + 28px);
   bottom: 28px;
   z-index: 5;
   display: grid;

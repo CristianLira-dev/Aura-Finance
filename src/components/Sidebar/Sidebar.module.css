@@ -1,30 +1,40 @@
 .sidebar {
-  position: sticky;
+  position: fixed;
   top: 0;
+  right: 0;
+  z-index: 20;
   display: flex;
-  flex: 0 0 270px;
   flex-direction: column;
+  box-sizing: border-box;
   width: 270px;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   padding: 28px 16px 24px;
-  border-right: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  color: var(--color-text);
   background: var(--color-sidebar);
+  overflow: hidden;
+  transition: width 220ms ease, padding 220ms ease, background-color 180ms ease, border-color 180ms ease;
 }
 
 .logo {
   display: flex;
   align-items: center;
   gap: 11px;
+  min-width: 0;
   padding: 0 10px 31px;
   color: var(--color-white);
 }
 
 .logo h2 {
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.05em;
+  white-space: nowrap;
 }
 
 .logo h2::after {
@@ -34,6 +44,7 @@
 
 .mark {
   display: grid;
+  flex: 0 0 31px;
   width: 31px;
   height: 31px;
   place-items: center;
@@ -46,9 +57,36 @@
   box-shadow: 0 0 0 4px rgba(62, 207, 142, 0.07);
 }
 
+.collapseButton {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background: transparent;
+  font-size: 0.72rem;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.collapseButton:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-blue);
+  background: var(--color-surface-hover);
+}
+
+.collapseButton:active {
+  transform: scale(0.94);
+}
+
 .menu {
   display: grid;
   gap: 4px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -58,6 +96,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   min-height: 43px;
   padding: 10px 12px;
   border: 1px solid transparent;
@@ -72,19 +111,21 @@
 .menu li:hover {
   color: var(--color-text);
   background: var(--color-surface-hover);
-  transform: translateX(2px);
+  transform: translateX(-2px);
 }
 
 .menu .active {
   border-color: rgba(62, 207, 142, 0.36);
   color: var(--color-blue);
   background: rgba(62, 207, 142, 0.11);
-  box-shadow: inset 3px 0 0 var(--color-blue), var(--shadow-inset);
+  box-shadow: inset -3px 0 0 var(--color-blue), var(--shadow-inset);
 }
 
 .icon {
   display: grid;
+  flex: 0 0 17px;
   min-width: 17px;
+  place-items: center;
   color: currentColor;
   font-size: 0.94rem;
 }
@@ -92,6 +133,8 @@
 .sidebarControls {
   display: grid;
   gap: 8px;
+  align-items: stretch;
+  min-width: 0;
   margin-top: auto;
 }
 
@@ -110,22 +153,11 @@
   font-size: 0.75rem;
   font-weight: 600;
   text-align: left;
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 
 .logoutButton {
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 11px 12px;
-  border: 1px solid rgba(230, 120, 114, 0.25);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
-  background: transparent;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-align: left;
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  border-color: rgba(230, 120, 114, 0.25);
 }
 
 .logoutButton:hover {
@@ -134,7 +166,8 @@
   background: rgba(230, 120, 114, 0.08);
 }
 
-.logoutButton:active {
+.logoutButton:active,
+.privacyToggle:active {
   transform: scale(0.98);
 }
 
@@ -150,17 +183,82 @@
   background: rgba(62, 207, 142, 0.1);
 }
 
+.collapsed {
+  width: 78px;
+  padding-right: 12px;
+  padding-left: 12px;
+}
+
+.collapsed .logo {
+  justify-content: center;
+  gap: 9px;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.collapsed .logo h2,
+.collapsed .menu li > span:last-child,
+.collapsed .logoutButton > span:last-child {
+  display: none;
+}
+
+.collapsed .collapseButton {
+  margin-left: 0;
+}
+
+.collapsed .menu li {
+  justify-content: center;
+  gap: 0;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.collapsed .menu li:hover {
+  transform: translateX(0);
+}
+
+.collapsed .menu .active {
+  box-shadow: var(--shadow-inset);
+}
+
+.collapsed .icon {
+  flex-basis: auto;
+  min-width: 0;
+}
+
+.collapsed .sidebarControls {
+  align-items: center;
+}
+
+.collapsed .logoutButton {
+  justify-content: center;
+  width: 34px;
+  padding-right: 7px;
+  padding-left: 7px;
+}
+
 @media (max-width: 760px) {
-  .sidebar {
+  .sidebar,
+  .sidebar.collapsed {
     position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
     width: 100%;
+    height: auto;
     min-height: auto;
+    max-height: none;
     padding: 16px;
+    border-top: 0;
     border-right: 0;
     border-bottom: 1px solid var(--color-border);
+    border-left: 0;
+    overflow: visible;
   }
 
-  .logo {
+  .logo,
+  .collapsed .logo {
+    justify-content: flex-start;
     padding: 0 4px 16px;
   }
 
@@ -169,13 +267,21 @@
     gap: 4px;
   }
 
-  .menu li {
+  .menu li,
+  .collapsed .menu li {
     justify-content: center;
+    gap: 0;
     min-height: 42px;
     padding: 9px 4px;
   }
 
-  
+  .menu li > span:last-child,
+  .collapsed .menu li > span:last-child,
+  .logoutButton > span:last-child,
+  .collapsed .logoutButton > span:last-child {
+    display: none;
+  }
+
   .sidebarControls {
     display: flex;
     align-items: center;
@@ -183,16 +289,17 @@
     gap: 8px;
     margin-top: 13px;
   }
-  .menu li > span:last-child,
-  .privacyToggle > span:last-child,
-  .logoutButton > span:last-child {
-    display: none;
-  }
 
   .privacyToggle,
-  .logoutButton {
+  .logoutButton,
+  .collapsed .logoutButton {
     justify-content: center;
-    width: 42px;
+    width: 34px;
+    padding: 7px;
+  }
+
+  .collapsed .logo h2 {
+    display: none;
   }
 }
 

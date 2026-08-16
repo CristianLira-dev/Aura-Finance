@@ -19,11 +19,16 @@ function Aura() {
   const { confirm, notify } = useFeedback();
   const { recordType, id } = useParams();
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => localStorage.getItem("auraFinance.sidebarCollapsed") === "true");
   const [transactions, setTransactions] = useState([]);
   const [scheduledTransactions, setScheduledTransactions] = useState([]);
   const [investmentBoxes, setInvestmentBoxes] = useState([]);
   const [activityLog, setActivityLog] = useState([]);
   const [isModalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem("auraFinance.sidebarCollapsed", String(isSidebarCollapsed));
+  }, [isSidebarCollapsed]);
   const editingTransaction = recordType === "agendamento"
     ? scheduledTransactions.find((transaction) => String(transaction.id) === id)
     : recordType === "transacao"
@@ -297,8 +302,14 @@ function Aura() {
   };
 
   return (
-    <div className={styles.app}>
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} />
+    <div className={`${styles.app} ${isSidebarCollapsed ? styles.sidebarCollapsed : ""}`}>
+      <Sidebar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        onLogout={handleLogout}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((current) => !current)}
+      />
       <main className={styles.mainContent}>{renderContent()}</main>
       <FloatingButton onClick={() => setModalOpen(true)} />
       <TransactionModal
