@@ -14,6 +14,8 @@ describe("API de dados financeiros", () => {
   const protectedEndpoints = [
     ["get", "/api/transactions"],
     ["get", "/api/statement/export/csv?from=2026-08-01&to=2026-08-14"],
+    ["post", "/api/statement/import/preview"],
+    ["post", "/api/statement/import/confirm"],
     ["post", "/api/transactions"],
     ["patch", "/api/transactions/00000000-0000-0000-0000-000000000000"],
     ["delete", "/api/transactions/00000000-0000-0000-0000-000000000000"],

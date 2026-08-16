@@ -8,6 +8,7 @@ import {
   verifySupabaseConnection,
 } from "./supabase.js";
 import { buildCsv, buildOfx, buildPdf } from "./statement-export.js";
+import { normalizeDescription, parseStatement } from "./statement-import.js";
 
 validateSupabaseEnvironment();
 
@@ -19,7 +20,7 @@ const allowedOrigins = process.env.CORS_ORIGIN
   : true;
 
 app.use(cors({ origin: allowedOrigins }));
-app.use(express.json({ limit: "100kb" }));
+app.use(express.json({ limit: "2mb" }));
 
 const asyncRoute = (handler) => (req, res, next) => {
   Promise.resolve(handler(req, res, next)).catch(next);
@@ -71,6 +72,24 @@ function serializeTransaction(row) {
     category: row.category,
     date: row.transaction_date,
     createdAt: row.created_at,
+  };
+}
+
+function statementTransactionKey(transaction) {
+  return [
+    transaction.date,
+    Number(transaction.amount).toFixed(2),
+    normalizeDescription(transaction.description),
+  ].join("|");
+}
+
+function sanitizeImportedTransaction(transaction) {
+  return {
+    type: transaction?.type,
+    amount: transaction?.amount,
+    description: transaction?.description,
+    category: transaction?.category,
+    date: transaction?.date,
   };
 }
 
@@ -256,6 +275,84 @@ app.get("/api/statement/export/:format", authenticate, asyncRoute(async (req, re
 
   const pdf = await buildPdf(transactions, range);
   res.type("application/pdf").send(pdf);
+}));
+
+app.post("/api/statement/import/preview", authenticate, asyncRoute(async (req, res) => {
+  const content = typeof req.body?.content === "string" ? req.body.content : "";
+  const format = String(req.body?.format || "").trim().toLowerCase();
+
+  if (!content.trim()) return res.status(400).json({ error: "Envie o conteúdo de um arquivo de extrato." });
+  if (content.length > 2 * 1024 * 1024) return res.status(413).json({ error: "O arquivo excede o limite de 2 MB." });
+  if (!["csv", "ofx"].includes(format)) return res.status(400).json({ error: "Formato de extrato inválido. Use CSV ou OFX." });
+
+  const parsed = parseStatement(content, format);
+  const { data, error } = await getSupabaseAdmin()
+    .from("transactions")
+    .select("id, type, amount, description, transaction_date")
+    .eq("user_id", req.user.id);
+  if (error) throw databaseError(error);
+
+  const existingKeys = new Map((data || []).map((row) => [
+    statementTransactionKey({
+      date: row.transaction_date,
+      amount: row.amount,
+      description: row.description,
+    }),
+    row.id,
+  ]));
+
+  const transactions = parsed.transactions.map((transaction, index) => {
+    const key = statementTransactionKey(transaction);
+    return {
+      ...transaction,
+      importId: `import-${index + 1}`,
+      isDuplicate: existingKeys.has(key),
+      duplicateOf: existingKeys.get(key) || null,
+    };
+  });
+
+  return res.json({
+    sourceFormat: format,
+    transactions,
+    duplicates: transactions.filter((transaction) => transaction.isDuplicate).map((transaction) => transaction.importId),
+    warnings: parsed.warnings,
+  });
+}));
+
+app.post("/api/statement/import/confirm", authenticate, asyncRoute(async (req, res) => {
+  const requestedTransactions = req.body?.transactions;
+  if (!Array.isArray(requestedTransactions)) return res.status(400).json({ error: "Informe a lista de transações a importar." });
+  if (requestedTransactions.length === 0) return res.status(400).json({ error: "Selecione ao menos uma transação para importar." });
+  if (requestedTransactions.length > 1000) return res.status(400).json({ error: "O limite de importação é de 1.000 transações por operação." });
+
+  const errors = [];
+  const rows = requestedTransactions.map((transaction, index) => {
+    const sanitized = sanitizeImportedTransaction(transaction);
+    const validationError = validateTransactionInput(sanitized);
+    if (validationError) errors.push({ index, error: validationError });
+    return sanitized;
+  });
+
+  if (errors.length > 0) return res.status(400).json({ imported: 0, errors });
+
+  const { data, error } = await getSupabaseAdmin()
+    .from("transactions")
+    .insert(rows.map((transaction) => ({
+      user_id: req.user.id,
+      type: transaction.type,
+      amount: Number(transaction.amount),
+      description: String(transaction.description).trim(),
+      category: String(transaction.category).trim(),
+      transaction_date: transaction.date,
+    })))
+    .select();
+  if (error) throw databaseError(error);
+
+  return res.status(201).json({
+    imported: data.length,
+    errors: [],
+    transactions: data.map(serializeTransaction),
+  });
 }));
 
 app.post("/api/transactions", authenticate, asyncRoute(async (req, res) => {
