@@ -89,14 +89,17 @@
   letter-spacing: -0.03em;
 }
 
-.income,
+.income {
+  color: var(--movement-color, var(--color-movement-income, var(--color-accent-blue)));
+}
+
 .balance {
-  color: var(--color-accent-blue);
+  color: var(--movement-color, var(--color-movement-income, var(--color-accent-blue)));
 }
 
 .expense,
 .negative {
-  color: var(--color-danger);
+  color: var(--movement-color, var(--color-movement-expense, var(--color-danger)));
 }
 
 .chartContainer {

@@ -9,6 +9,7 @@ import {
 } from "chart.js";
 import styles from "./IncomeChart.module.css";
 import { usePrivacy } from "../Privacy/PrivacyContext";
+import { usePreferences, withAlpha } from "../Preferences/PreferencesContext";
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
@@ -17,6 +18,7 @@ const currencyFormatter = new Intl.NumberFormat("pt-BR", {
 });
 function IncomeChart({ transactions }) {
   const { isPrivate, privacyMask } = usePrivacy();
+  const { movementColors } = usePreferences();
   const incomes = transactions.filter((t) => t.type === "income");
   const categories = [...new Set(incomes.map((t) => t.category))];
   const amounts = categories.map((cat) =>
@@ -30,8 +32,8 @@ function IncomeChart({ transactions }) {
       {
         label: "Receitas por Categoria",
         data: amounts,
-        backgroundColor: "rgba(62, 207, 142, 0.58)",
-        borderColor: "#3ecf8e",
+        backgroundColor: withAlpha(movementColors.income, 0.58),
+        borderColor: movementColors.income,
         borderWidth: 1,
       },
     ],

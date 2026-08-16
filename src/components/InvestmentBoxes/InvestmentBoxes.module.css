@@ -65,7 +65,7 @@
 .balanceCard strong {
   display: block;
   margin: 12px 0 7px;
-  color: var(--color-accent-blue);
+  color: var(--color-movement-investment, var(--color-accent-blue));
   font-family: var(--font-display);
   font-size: clamp(1.45rem, 2.4vw, 1.9rem);
   font-weight: 600;
@@ -166,7 +166,7 @@
   place-items: center;
   border: 1px solid rgba(62, 207, 142, 0.35);
   border-radius: var(--radius-sm);
-  color: var(--color-accent-blue);
+  color: var(--color-movement-investment, var(--color-accent-blue));
   background: rgba(62, 207, 142, 0.12);
 }
 
@@ -186,7 +186,7 @@
 }
 
 .box strong {
-  color: var(--color-blue);
+  color: var(--color-movement-investment, var(--color-blue));
 }
 
 .transferCard label:not(:first-of-type) {

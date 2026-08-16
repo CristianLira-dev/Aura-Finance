@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   FaHome,
   FaMoneyBillWave,
@@ -12,6 +13,7 @@ import {
   FaSignOutAlt,
 } from "react-icons/fa";
 import ThemeToggle from "../Theme/ThemeToggle";
+import SidebarSettings, { ProfileSummary } from "../SidebarSettings/SidebarSettings";
 import styles from "./Sidebar.module.css";
 const menuItems = [
   { id: "dashboard", label: "Resumo", icon: <FaHome /> },
@@ -25,7 +27,22 @@ const menuItems = [
 ];
 
 function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onToggleCollapse }) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profile, setProfile] = useState(() => ({
+    name: localStorage.getItem("authName") || "Usuário Aura",
+    email: localStorage.getItem("authEmail") || "Sua conta financeira",
+    avatar: localStorage.getItem("auraFinance.avatar") || "",
+  }));
   const collapseLabel = isCollapsed ? "Expandir menu lateral" : "Recolher menu lateral";
+
+  const handleSaveProfile = (nextProfile) => {
+    setProfile(nextProfile);
+    localStorage.setItem("authName", nextProfile.name);
+    localStorage.setItem("authEmail", nextProfile.email);
+    if (nextProfile.avatar) localStorage.setItem("auraFinance.avatar", nextProfile.avatar);
+    else localStorage.removeItem("auraFinance.avatar");
+    setSettingsOpen(false);
+  };
 
   return (
     <aside className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ""}`}>
@@ -55,6 +72,7 @@ function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onTog
           </li>
         ))}
       </ul>
+      <ProfileSummary profile={profile} collapsed={isCollapsed} onOpenSettings={() => setSettingsOpen(true)} />
       <div className={styles.sidebarControls}>
         <ThemeToggle compact={isCollapsed} />
         <button
@@ -68,6 +86,12 @@ function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onTog
           <span>Sair do sistema</span>
         </button>
       </div>
+      <SidebarSettings
+        isOpen={settingsOpen}
+        profile={profile}
+        onClose={() => setSettingsOpen(false)}
+        onSaveProfile={handleSaveProfile}
+      />
     </aside>
   );
 }

@@ -6,6 +6,7 @@ import LandingPage from "./components/LandingPage/LandingPage";
 import { FeedbackProvider } from "./components/Feedback/FeedbackProvider";
 import { PrivacyProvider } from "./components/Privacy/PrivacyProvider";
 import { ThemeProvider } from "./components/Theme/ThemeProvider";
+import { PreferencesProvider } from "./components/Preferences/PreferencesProvider";
 
 function RequireAuth({ children }) {
   const token = localStorage.getItem("authToken");
@@ -19,7 +20,8 @@ function App() {
       <FeedbackProvider>
         <PrivacyProvider>
           <ThemeProvider>
-            <Routes>
+            <PreferencesProvider>
+              <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
@@ -41,7 +43,8 @@ function App() {
               }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+              </Routes>
+            </PreferencesProvider>
           </ThemeProvider>
         </PrivacyProvider>
       </FeedbackProvider>

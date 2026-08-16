@@ -31,6 +31,7 @@ function Login() {
 
       localStorage.setItem("authToken", data.token);
       localStorage.setItem("authName", data.name);
+      localStorage.setItem("authEmail", email);
       navigate(location.state?.from?.pathname || "/aura", { replace: true });
     } catch {
       setError("Erro ao conectar com o servidor.");

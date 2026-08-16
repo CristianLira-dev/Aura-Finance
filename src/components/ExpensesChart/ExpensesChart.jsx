@@ -9,6 +9,7 @@ import {
 } from "chart.js";
 import styles from "./ExpensesChart.module.css";
 import { usePrivacy } from "../Privacy/PrivacyContext";
+import { usePreferences, withAlpha } from "../Preferences/PreferencesContext";
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
@@ -17,6 +18,7 @@ const currencyFormatter = new Intl.NumberFormat("pt-BR", {
 });
 function ExpensesChart({ transactions }) {
   const { isPrivate, privacyMask } = usePrivacy();
+  const { movementColors } = usePreferences();
   const expenses = transactions.filter((t) => t.type === "expense");
   const categories = [...new Set(expenses.map((t) => t.category))];
   const amounts = categories.map((cat) =>
@@ -30,8 +32,8 @@ function ExpensesChart({ transactions }) {
       {
         label: "Despesas por Categoria",
         data: amounts,
-        backgroundColor: "rgba(114, 130, 154, 0.58)",
-        borderColor: "#72829a",
+        backgroundColor: withAlpha(movementColors.expense, 0.58),
+        borderColor: movementColors.expense,
         borderWidth: 1,
       },
     ],

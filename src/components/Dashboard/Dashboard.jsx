@@ -4,6 +4,7 @@ import { FaEdit, FaTrash, FaEye, FaEyeSlash } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
 import { usePrivacy } from "../Privacy/PrivacyContext";
+import { usePreferences } from "../Preferences/PreferencesContext";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -19,6 +20,7 @@ function Dashboard({
 }) {
   const { confirm, notify } = useFeedback();
   const { isPrivate, privacyMask } = usePrivacy();
+  const { movementColors } = usePreferences();
   const totalIncome = transactions
     .filter((transaction) => transaction.type === "income")
     .reduce((total, transaction) => total + transaction.amount, 0);
@@ -87,7 +89,7 @@ function Dashboard({
     labels: ["Receitas", "Despesas"],
     datasets: [{
       data: [totalIncome, totalExpense],
-      backgroundColor: ["#5cf0b4", "#ff8298"],
+        backgroundColor: [movementColors.income, movementColors.expense],
       borderColor: ["#102b4d", "#102b4d"],
       borderWidth: 3,
     }],
@@ -135,19 +137,19 @@ function Dashboard({
         </div>
       </div>
       <div className={styles.summaryCards}>
-        <div className={`${styles.cardreceita} ${styles.income}`}>
+        <div className={`${styles.cardreceita} ${styles.income}`} style={{ "--movement-color": movementColors.income }}>
           <span>Receitas</span>
           <strong>
             {isPrivate ? privacyMask : currency.format(totalIncome)}
           </strong>
         </div>
-        <div className={`${styles.cardinvestimento} ${styles.invest}`}>
+        <div className={`${styles.cardinvestimento} ${styles.invest}`} style={{ "--movement-color": movementColors.investment }}>
           <span>Investimentos</span>
           <strong>
             {isPrivate ? privacyMask : currency.format(totalInvested)}
           </strong>
         </div>
-        <div className={`${styles.carddespesa} ${styles.expense}`}>
+        <div className={`${styles.carddespesa} ${styles.expense}`} style={{ "--movement-color": movementColors.expense }}>
           <span>Despesas</span>
           <strong>
             {isPrivate ? privacyMask : currency.format(totalExpense)}
@@ -157,7 +159,7 @@ function Dashboard({
           <span>Programados</span>
           <strong>{totalScheduled}</strong>
         </div>
-        <div className={`${styles.cardsaldo} ${styles.balance}`}>
+        <div className={`${styles.cardsaldo} ${styles.balance}`} style={{ "--movement-color": movementColors.other }}>
           <span>Saldo</span>
           <strong>
             {isPrivate
@@ -244,6 +246,7 @@ function Dashboard({
           </td>
           <td
             className={`${styles.amount} ${styles[record.recordType]}`}
+            style={{ "--movement-color": record.recordType === "income" ? movementColors.income : record.recordType === "expense" ? movementColors.expense : record.recordType === "investment-transfer" || record.recordType === "box-created" ? movementColors.investment : movementColors.transfer }}
           >
             {isPrivate
               ? privacyMask

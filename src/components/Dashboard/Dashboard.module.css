@@ -95,7 +95,7 @@
 .cardagendados:hover,
 .carddespesa:hover,
 .cardsaldo:hover {
-  border-color: var(--color-blue);
+  border-color: var(--movement-color, var(--color-blue));
   box-shadow: 0 8px 24px rgba(62, 207, 142, 0.15);
   transform: translateY(-4px);
 }
@@ -123,10 +123,11 @@
   height: 3px;
 }
 
-.cardinvestimento::before { background: var(--color-accent-blue); }
-.cardagendados::before { background: var(--color-accent-violet); }
-.carddespesa::before { background: var(--color-danger); }
-.cardsaldo::before { background: var(--color-blue); }
+.cardreceita::before { background: var(--movement-color, var(--color-blue)); }
+.cardinvestimento::before { background: var(--movement-color, var(--color-accent-blue)); }
+.cardagendados::before { background: var(--movement-color, var(--color-accent-violet)); }
+.carddespesa::before { background: var(--movement-color, var(--color-danger)); }
+.cardsaldo::before { background: var(--movement-color, var(--color-blue)); }
 
 .cardreceita span,
 .cardinvestimento span,
@@ -503,14 +504,14 @@ td small {
 }
 
 .amount {
-  color: var(--color-danger);
+  color: var(--movement-color, var(--color-danger));
   font-weight: 700;
   transition: color 0.3s ease-out;
 }
 
-.amount.income { color: var(--color-success); }
+.amount.income { color: var(--movement-color, var(--color-success)); }
 .amount.investment-transfer,
-.amount.box-created { color: var(--color-accent-blue); }
+.amount.box-created { color: var(--movement-color, var(--color-accent-blue)); }
 
 .actionButtons {
   display: inline-flex;

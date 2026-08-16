@@ -65,6 +65,8 @@ function Aura() {
 
     localStorage.removeItem("authToken");
     localStorage.removeItem("authName");
+    localStorage.removeItem("authEmail");
+    localStorage.removeItem("auraFinance.avatar");
     notify({
       title: "Sessão encerrada",
       message: "Você saiu do Aura Finance com segurança.",

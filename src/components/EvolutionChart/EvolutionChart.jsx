@@ -12,6 +12,7 @@ import {
 } from "chart.js";
 import styles from "./EvolutionChart.module.css";
 import { usePrivacy } from "../Privacy/PrivacyContext";
+import { usePreferences, withAlpha } from "../Preferences/PreferencesContext";
 
 ChartJS.register(
   CategoryScale,
@@ -56,6 +57,7 @@ function addMonths(date, amount) {
 
 function EvolutionChart({ transactions }) {
   const { isPrivate, privacyMask } = usePrivacy();
+  const { movementColors } = usePreferences();
   const evolution = useMemo(() => {
     const validTransactions = transactions.filter((transaction) => (
       (transaction.type === "income" || transaction.type === "expense")
@@ -122,12 +124,12 @@ function EvolutionChart({ transactions }) {
       {
         label: "Saldo acumulado",
         data: evolution.balance,
-        borderColor: "#3ecf8e",
-        backgroundColor: "rgba(62, 207, 142, 0.16)",
+        borderColor: movementColors.income,
+        backgroundColor: withAlpha(movementColors.income, 0.16),
         fill: true,
         tension: 0.38,
         borderWidth: 3,
-        pointBackgroundColor: "#3ecf8e",
+        pointBackgroundColor: movementColors.income,
         pointBorderColor: "#0b0d0f",
         pointBorderWidth: 2,
         pointHoverRadius: 6,
@@ -136,22 +138,22 @@ function EvolutionChart({ transactions }) {
       {
         label: "Receitas",
         data: evolution.income,
-        borderColor: "#75aaf9",
-        backgroundColor: "rgba(117, 170, 249, 0.08)",
+        borderColor: movementColors.income,
+        backgroundColor: withAlpha(movementColors.income, 0.08),
         tension: 0.32,
         borderWidth: 2,
-        pointBackgroundColor: "#75aaf9",
+        pointBackgroundColor: movementColors.income,
         pointHoverRadius: 5,
         pointRadius: 2,
       },
       {
         label: "Despesas",
         data: evolution.expense,
-        borderColor: "#72829a",
-        backgroundColor: "rgba(114, 130, 154, 0.08)",
+        borderColor: movementColors.expense,
+        backgroundColor: withAlpha(movementColors.expense, 0.08),
         tension: 0.32,
         borderWidth: 2,
-        pointBackgroundColor: "#72829a",
+        pointBackgroundColor: movementColors.expense,
         pointHoverRadius: 5,
         pointRadius: 2,
       },
@@ -218,7 +220,7 @@ function EvolutionChart({ transactions }) {
         </div>
         <div className={styles.balanceHighlight}>
           <span>Saldo atual</span>
-          <strong className={currentBalance < 0 ? styles.negative : ""}>{isPrivate ? privacyMask : currencyFormatter.format(currentBalance)}</strong>
+          <strong className={currentBalance < 0 ? styles.negative : ""} style={{ "--movement-color": currentBalance < 0 ? movementColors.expense : movementColors.income }}>{isPrivate ? privacyMask : currencyFormatter.format(currentBalance)}</strong>
         </div>
       </div>
 
@@ -227,11 +229,11 @@ function EvolutionChart({ transactions }) {
           <div className={styles.metrics} aria-label="Resumo da evolução financeira">
             <article className={styles.metricCard}>
               <span>Receitas no período</span>
-              <strong className={styles.income}>{isPrivate ? privacyMask : currencyFormatter.format(evolution.totalIncome)}</strong>
+              <strong className={styles.income} style={{ "--movement-color": movementColors.income }}>{isPrivate ? privacyMask : currencyFormatter.format(evolution.totalIncome)}</strong>
             </article>
             <article className={styles.metricCard}>
               <span>Despesas no período</span>
-              <strong className={styles.expense}>{isPrivate ? privacyMask : currencyFormatter.format(evolution.totalExpense)}</strong>
+              <strong className={styles.expense} style={{ "--movement-color": movementColors.expense }}>{isPrivate ? privacyMask : currencyFormatter.format(evolution.totalExpense)}</strong>
             </article>
             <article className={styles.metricCard}>
               <span>Variação no último mês</span>

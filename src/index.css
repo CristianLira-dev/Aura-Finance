@@ -22,6 +22,12 @@
   --color-border-strong: rgba(255, 255, 255, 0.2);
   --color-success: #3ecf8e;
   --color-danger: #e67872;
+  --color-movement-expense: #e67872;
+  --color-movement-income: #3ecf8e;
+  --color-movement-investment: #75aaf9;
+  --color-movement-transfer: #bda7ff;
+  --color-movement-other: #94a3b8;
+  --aura-font-scale: 1;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
@@ -62,6 +68,10 @@
   --color-danger: #bb514b;
   --shadow-inset: inset 0 0 0 1px rgba(23, 36, 30, 0.04);
   --shadow-panel: 0 22px 55px rgba(23, 36, 30, 0.12);
+}
+
+html {
+  font-size: calc(100% * var(--aura-font-scale, 1));
 }
 
 html,
