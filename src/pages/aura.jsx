@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar/Sidebar";
 import FloatingButton from "../components/FloatingButton/FloatingButton";
 import TransactionModal from "../components/TransactionModal/TransactionModal";
@@ -11,13 +12,24 @@ import StatementExport from "../components/StatementExport/StatementExport";
 import styles from "./aura.module.css";
 
 function Aura() {
+  const navigate = useNavigate();
+  const { recordType, id } = useParams();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [transactions, setTransactions] = useState([]);
   const [scheduledTransactions, setScheduledTransactions] = useState([]);
   const [investmentBoxes, setInvestmentBoxes] = useState([]);
   const [activityLog, setActivityLog] = useState([]);
   const [isModalOpen, setModalOpen] = useState(false);
-  const [editingTransaction, setEditingTransaction] = useState(null);
+  const editingTransaction = recordType === "agendamento"
+    ? scheduledTransactions.find((transaction) => String(transaction.id) === id)
+    : recordType === "transacao"
+      ? transactions.find((transaction) => String(transaction.id) === id)
+      : null;
+
+  const closeEditRoute = () => navigate("/aura", { replace: true });
+  const openEditRoute = (transaction, type) => {
+    navigate(`/aura/editar/${type}/${transaction.id}`);
+  };
 
   const getAuthToken = () => localStorage.getItem("authToken");
   const API_BASE = import.meta.env.VITE_API_URL || "";
@@ -108,6 +120,17 @@ function Aura() {
     await fetchScheduledTransactions();
   };
 
+  const handleUpdateScheduledTransaction = async (id, scheduledData) => {
+    const response = await authFetch(`/api/scheduled-transactions/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(scheduledData),
+    });
+    const payload = await readJsonOrError(response, "Erro ao atualizar agendamento.");
+    await fetchScheduledTransactions();
+    return payload;
+  };
+
   const handleCreateBox = async ({ name, cdiPercent }) => {
     const response = await authFetch("/api/investment-boxes", {
       method: "POST",
@@ -159,17 +182,6 @@ function Aura() {
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   };
 
-  const handleUpdateTransaction = async (id, transaction) => {
-    const response = await authFetch(`/api/transactions/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(transaction),
-    });
-    const updatedTransaction = await readJsonOrError(response, "Erro ao atualizar transação.");
-    await fetchTransactions();
-    return updatedTransaction;
-  };
-
   const handleDeleteTransaction = async (id) => {
     const response = await authFetch(`/api/transactions/${id}`, { method: "DELETE" });
     if (!response.ok) {
@@ -177,6 +189,17 @@ function Aura() {
       throw new Error(payload.error || "Erro ao excluir transação.");
     }
     await fetchTransactions();
+  };
+
+  const handleUpdateTransaction = async (id, transactionData) => {
+    const response = await authFetch(`/api/transactions/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(transactionData),
+    });
+    const payload = await readJsonOrError(response, "Erro ao atualizar transação.");
+    await fetchTransactions();
+    return payload;
   };
 
   const renderContent = () => {
@@ -188,8 +211,10 @@ function Aura() {
             activityLog={activityLog}
             totalInvested={totalInvested}
             scheduledTransactions={scheduledTransactions}
-            onEditTransaction={(transaction) => setEditingTransaction(transaction)}
             onDeleteTransaction={handleDeleteTransaction}
+            onUpdateTransaction={handleUpdateTransaction}
+            onUpdateScheduledTransaction={handleUpdateScheduledTransaction}
+            onEditTransaction={openEditRoute}
           />
         );
       case "investments":
@@ -218,8 +243,10 @@ function Aura() {
             activityLog={activityLog}
             totalInvested={totalInvested}
             scheduledTransactions={scheduledTransactions}
-            onEditTransaction={(transaction) => setEditingTransaction(transaction)}
             onDeleteTransaction={handleDeleteTransaction}
+            onUpdateTransaction={handleUpdateTransaction}
+            onUpdateScheduledTransaction={handleUpdateScheduledTransaction}
+            onEditTransaction={openEditRoute}
           />
         );
     }
@@ -229,22 +256,19 @@ function Aura() {
     <div className={styles.app}>
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
       <main className={styles.mainContent}>{renderContent()}</main>
-      <FloatingButton
-        onClick={() => {
-          setEditingTransaction(null);
-          setModalOpen(true);
-        }}
+      <FloatingButton onClick={() => setModalOpen(true)} />
+      <TransactionModal
+        isOpen={isModalOpen}
+        onClose={() => setModalOpen(false)}
+        onAddTransaction={handleAddTransaction}
+        onAddScheduledTransaction={handleAddScheduledTransaction}
       />
       <TransactionModal
-        isOpen={isModalOpen || Boolean(editingTransaction)}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingTransaction(null);
-        }}
-        onAddTransaction={handleAddTransaction}
-        onUpdateTransaction={handleUpdateTransaction}
-        onAddScheduledTransaction={handleAddScheduledTransaction}
-        editingTransaction={editingTransaction}
+        isOpen={Boolean(editingTransaction)}
+        onClose={closeEditRoute}
+        onUpdateTransaction={recordType === "transacao" ? handleUpdateTransaction : undefined}
+        onUpdateScheduledTransaction={recordType === "agendamento" ? handleUpdateScheduledTransaction : undefined}
+        transaction={editingTransaction}
       />
     </div>
   );

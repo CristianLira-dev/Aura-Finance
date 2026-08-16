@@ -38,7 +38,7 @@ describe("API integration tests", () => {
     expect(res.status).toBe(401);
   });
 
-  it("creates, lists and deletes a transaction", async () => {
+  it("creates, updates, lists and deletes a transaction", async () => {
     const tx = {
       type: "income",
       amount: "123.45",
@@ -52,12 +52,69 @@ describe("API integration tests", () => {
     expect(res.body).toHaveProperty("id");
     createdTransactionId = res.body.id;
 
+    const update = await request(app)
+      .patch(`/api/transactions/${createdTransactionId}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        type: "expense",
+        amount: "150.00",
+        description: "Teste automatizado atualizado",
+        category: "Mercado",
+        date: new Date().toISOString().split("T")[0],
+      });
+    expect(update.status).toBe(200);
+    expect(update.body).toMatchObject({
+      type: "expense",
+      description: "Teste automatizado atualizado",
+      category: "Mercado",
+      amount: 150,
+    });
+
     const list = await request(app).get("/api/transactions").set("Authorization", `Bearer ${token}`);
     expect(list.status).toBe(200);
     expect(Array.isArray(list.body)).toBe(true);
 
     const del = await request(app).delete(`/api/transactions/${createdTransactionId}`).set("Authorization", `Bearer ${token}`);
     expect(del.status).toBe(200);
+  });
+
+  it("updates a scheduled transaction", async () => {
+    const scheduled = {
+      type: "expense",
+      amount: "99.90",
+      description: "Aluguel programado",
+      category: "Moradia",
+      nextDate: new Date(Date.now() + 86400000).toISOString().split("T")[0],
+      recurrence: "monthly",
+    };
+
+    const created = await request(app)
+      .post("/api/scheduled-transactions")
+      .set("Authorization", `Bearer ${token}`)
+      .send(scheduled);
+
+    expect(created.status).toBe(201);
+    expect(created.body).toHaveProperty("id");
+
+    const updated = await request(app)
+      .patch(`/api/scheduled-transactions/${created.body.id}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        type: "expense",
+        amount: "150.00",
+        description: "Aluguel programado atualizado",
+        category: "Moradia",
+        nextDate: new Date(Date.now() + 172800000).toISOString().split("T")[0],
+        recurrence: "monthly",
+      });
+
+    expect(updated.status).toBe(200);
+    expect(updated.body).toMatchObject({
+      description: "Aluguel programado atualizado",
+      category: "Moradia",
+      amount: 150,
+      recurrence: "monthly",
+    });
   });
 
   it("creates an investment box and transfers to it", async () => {

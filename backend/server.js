@@ -282,6 +282,7 @@ app.post("/api/transactions", authenticate, asyncRoute(async (req, res) => {
 app.patch("/api/transactions/:id", authenticate, asyncRoute(async (req, res) => {
   const validationError = validateTransactionInput(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
+
   const { type, amount, description, category, date } = req.body;
   const { data, error } = await getSupabaseAdmin()
     .from("transactions")
@@ -295,11 +296,18 @@ app.patch("/api/transactions/:id", authenticate, asyncRoute(async (req, res) => 
     .eq("id", req.params.id)
     .eq("user_id", req.user.id)
     .select()
-    .maybeSingle();
-  if (error) throw databaseError(error);
-  if (!data) return res.status(404).json({ error: "Transação não encontrada." });
-  res.json(serializeTransaction(data));
+    .single();
+
+  if (error) {
+    if (error.code === "PGRST116") {
+      return res.status(404).json({ error: "Transação não encontrada." });
+    }
+    throw databaseError(error);
+  }
+
+  return res.json(serializeTransaction(data));
 }));
+
 app.delete("/api/transactions/:id", authenticate, asyncRoute(async (req, res) => {
   const { data, error } = await getSupabaseAdmin()
     .from("transactions")
@@ -344,6 +352,49 @@ app.post("/api/scheduled-transactions", authenticate, asyncRoute(async (req, res
     .single();
   if (error) throw databaseError(error);
   res.status(201).json(serializeScheduledTransaction(data));
+}));
+
+app.patch("/api/scheduled-transactions/:id", authenticate, asyncRoute(async (req, res) => {
+  const validationError = validateTransactionInput(req.body, true);
+  if (validationError) return res.status(400).json({ error: validationError });
+
+  const { type, amount, description, category, nextDate, recurrence } = req.body;
+  const { data, error } = await getSupabaseAdmin()
+    .from("scheduled_transactions")
+    .update({
+      type,
+      amount: Number(amount),
+      description: String(description).trim(),
+      category: String(category).trim(),
+      next_date: nextDate,
+      recurrence,
+    })
+    .eq("id", req.params.id)
+    .eq("user_id", req.user.id)
+    .select()
+    .single();
+
+  if (error) {
+    if (error.code === "PGRST116") {
+      return res.status(404).json({ error: "Agendamento não encontrado." });
+    }
+    throw databaseError(error);
+  }
+
+  return res.json(serializeScheduledTransaction(data));
+}));
+
+app.delete("/api/scheduled-transactions/:id", authenticate, asyncRoute(async (req, res) => {
+  const { data, error } = await getSupabaseAdmin()
+    .from("scheduled_transactions")
+    .delete()
+    .eq("id", req.params.id)
+    .eq("user_id", req.user.id)
+    .select("id")
+    .maybeSingle();
+  if (error) throw databaseError(error);
+  if (!data) return res.status(404).json({ error: "Agendamento não encontrado." });
+  return res.status(204).send();
 }));
 
 app.get("/api/investment-boxes", authenticate, asyncRoute(async (req, res) => {

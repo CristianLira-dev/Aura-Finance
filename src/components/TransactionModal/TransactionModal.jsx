@@ -26,9 +26,10 @@ function TransactionModal({
   isOpen,
   onClose,
   onAddTransaction,
-  onUpdateTransaction,
   onAddScheduledTransaction,
-  editingTransaction = null,
+  onUpdateTransaction,
+  onUpdateScheduledTransaction,
+  transaction = null,
 }) {
   const { notify } = useFeedback();
   const [mode, setMode] = useState("manual");
@@ -43,38 +44,28 @@ function TransactionModal({
   const [aiDescription, setAiDescription] = useState("");
   const [isLoadingAi, setIsLoadingAi] = useState(false);
   const [aiError, setAiError] = useState("");
-  const isEditing = Boolean(editingTransaction);
+
+  const isEditing = Boolean(transaction);
+  const isEditingScheduled = isEditing && Boolean(transaction?.nextDate);
 
   useEffect(() => {
     if (!isOpen) return;
 
-    if (editingTransaction) {
+    if (transaction) {
+      setType(transaction.type || "expense");
+      setAmount(transaction.amount ?? "");
+      setDescription(transaction.description || "");
+      setCategory(transaction.category || "");
+      setDate(transaction.date || transaction.nextDate || getToday());
+      setScheduleType(transaction.nextDate ? "scheduled" : "none");
+      setNextDate(transaction.nextDate || getToday());
+      setRecurrence(transaction.recurrence || "one-time");
       setMode("manual");
-      setType(editingTransaction.type);
-      setAmount(editingTransaction.amount);
-      setDescription(editingTransaction.description || "");
-      setCategory(editingTransaction.category || "");
-      setDate(editingTransaction.date || getToday());
-      setScheduleType("none");
-      setNextDate(getToday());
-      setRecurrence("one-time");
-      setAiDescription("");
-      setAiError("");
       return;
     }
 
-    setMode("manual");
-    setType("expense");
-    setAmount("");
-    setDescription("");
-    setCategory("");
-    setDate(getToday());
-    setScheduleType("none");
-    setNextDate(getToday());
-    setRecurrence("one-time");
-    setAiDescription("");
-    setAiError("");
-  }, [editingTransaction, isOpen]);
+    resetForm();
+  }, [isOpen, transaction]);
 
   const resetForm = () => {
     setType("expense");
@@ -145,31 +136,61 @@ function TransactionModal({
 
     const effectiveDescription = description || category || (type === "expense" ? "Despesa" : "Receita");
 
+    if (isEditing) {
+      try {
+        if (isEditingScheduled) {
+          await onUpdateScheduledTransaction?.(transaction.id, {
+            type,
+            amount: Number(amount),
+            description: effectiveDescription,
+            category,
+            nextDate,
+            recurrence,
+          });
+          notify({
+            title: "Agendamento atualizado",
+            message: "O pagamento programado foi salvo com sucesso.",
+            variant: "success",
+          });
+        } else {
+          await onUpdateTransaction?.(transaction.id, {
+            type,
+            amount: Number(amount),
+            description: effectiveDescription,
+            category,
+            date,
+          });
+          notify({
+            title: "Transação atualizada",
+            message: "As alterações foram salvas com sucesso.",
+            variant: "success",
+          });
+        }
+        handleClose();
+      } catch (error) {
+        notify({
+          title: "Não foi possível atualizar",
+          message: error.message || "Tente atualizar novamente.",
+          variant: "error",
+        });
+      }
+      return;
+    }
+
     if (scheduleType === "none") {
       try {
-        const payload = {
+        await onAddTransaction({
           type,
           amount: Number(amount),
           description: effectiveDescription,
           category,
           date,
-        };
-
-        if (isEditing) {
-          await onUpdateTransaction(editingTransaction.id, payload);
-          notify({
-            title: "Transação atualizada",
-            message: "As alterações foram salvas no seu lançamento.",
-            variant: "success",
-          });
-        } else {
-          await onAddTransaction(payload);
-          notify({
-            title: "Transação salva",
-            message: "O lançamento foi adicionado à sua lista.",
-            variant: "success",
-          });
-        }
+        });
+        notify({
+          title: "Transação salva",
+          message: "O lançamento foi adicionado à sua lista.",
+          variant: "success",
+        });
         handleClose();
       } catch (error) {
         notify({
@@ -235,23 +256,24 @@ function TransactionModal({
           </button>
         </div>
 
-        {!isEditing && <div className={styles.modeSelector}>
-          <button
-            className={mode === "manual" ? styles.activeMode : ""}
-            type="button"
-            onClick={() => setMode("manual")}
-          >
-            Manual
-          </button>
-          <button
-            className={mode === "ai" ? styles.activeMode : ""}
-            type="button"
-            onClick={() => setMode("ai")}
-          >
-                        Adicionar com IA
-
-          </button>
-        </div>}
+        {!isEditing && (
+          <div className={styles.modeSelector}>
+            <button
+              className={mode === "manual" ? styles.activeMode : ""}
+              type="button"
+              onClick={() => setMode("manual")}
+            >
+              Manual
+            </button>
+            <button
+              className={mode === "ai" ? styles.activeMode : ""}
+              type="button"
+              onClick={() => setMode("ai")}
+            >
+              Adicionar com IA
+            </button>
+          </div>
+        )}
 
         {mode === "ai" && !isEditing ? (
           <form onSubmit={handleAiSubmit}>
@@ -305,28 +327,19 @@ function TransactionModal({
                 placeholder="Ex.: Moradia"
               />
             </div>
-            <div className={styles.formGroup}>
-              <label htmlFor="transaction-description">Descrição</label>
-              <input
-                id="transaction-description"
-                type="text"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Ex.: Supermercado"
-                maxLength={300}
-              />
-            </div>
-            {!isEditing && <div className={styles.formGroup}>
-              <label id="transaction-schedule-label">Agendamento</label>
-              <CustomSelect
-                id="transaction-schedule"
-                ariaLabelledBy="transaction-schedule-label"
-                value={scheduleType}
-                onChange={setScheduleType}
-                options={scheduleTypeOptions}
-              />
-            </div>}
-            {!isEditing && scheduleType === "scheduled" ? (
+            {!isEditing && (
+              <div className={styles.formGroup}>
+                <label id="transaction-schedule-label">Agendamento</label>
+                <CustomSelect
+                  id="transaction-schedule"
+                  ariaLabelledBy="transaction-schedule-label"
+                  value={scheduleType}
+                  onChange={setScheduleType}
+                  options={scheduleTypeOptions}
+                />
+              </div>
+            )}
+            {(isEditingScheduled || (!isEditing && scheduleType === "scheduled")) ? (
               <>
                 <div className={styles.formGroup}>
                   <label htmlFor="transaction-next-date">Próxima data</label>

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import styles from "./Auth.module.css";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,7 +29,7 @@ function Login() {
 
       localStorage.setItem("authToken", data.token);
       localStorage.setItem("authName", data.name);
-      navigate("/aura");
+      navigate(location.state?.from?.pathname || "/aura", { replace: true });
     } catch {
       setError("Erro ao conectar com o servidor.");
     }
