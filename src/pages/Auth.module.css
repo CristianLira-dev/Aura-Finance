@@ -56,9 +56,13 @@
   background: var(--color-blue);
   content: "";
 }
-
+.contentBackLink{
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+}
 .backLink {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
   width: fit-content;
