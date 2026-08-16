@@ -10,6 +10,7 @@ import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
 import InvestmentBoxes from "../components/InvestmentBoxes/InvestmentBoxes";
 import StatementExport from "../components/StatementExport/StatementExport";
 import styles from "./aura.module.css";
+import { getApiBase } from "../lib/apiBase";
 
 function Aura() {
   const navigate = useNavigate();
@@ -32,9 +33,7 @@ function Aura() {
   };
 
   const getAuthToken = () => localStorage.getItem("authToken");
-  const API_BASE = (import.meta.env.VITE_API_URL || "")
-    .replace(/\/+$/, "")
-    .replace(/\/api$/, "");
+  const API_BASE = getApiBase();
 
   const authFetch = async (path, options = {}) => {
     const token = getAuthToken();

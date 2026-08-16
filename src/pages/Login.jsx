@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import styles from "./Auth.module.css";
+import { getApiBase } from "../lib/apiBase";
 
 function Login() {
   const navigate = useNavigate();
@@ -14,9 +15,7 @@ function Login() {
     setError("");
 
     try {
-      const API_BASE = (import.meta.env.VITE_API_URL || "")
-        .replace(/\/+$/, "")
-        .replace(/\/api$/, "");
+      const API_BASE = getApiBase();
       const response = await fetch(API_BASE + "/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
