@@ -47,7 +47,6 @@ function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onTog
   return (
     <aside className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ""}`}>
       <div className={styles.logo}>
-        <span className={styles.mark}>A</span>
         <h2>Aura</h2>
         <button
           type="button"
@@ -72,6 +71,8 @@ function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onTog
           </li>
         ))}
       </ul>
+      <section className={styles.sectionControlsProfile}>
+
       <ProfileSummary profile={profile} collapsed={isCollapsed} onOpenSettings={() => setSettingsOpen(true)} />
       <div className={styles.sidebarControls}>
         <ThemeToggle compact={isCollapsed} />
@@ -92,6 +93,7 @@ function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onTog
         onClose={() => setSettingsOpen(false)}
         onSaveProfile={handleSaveProfile}
       />
+      </section>
     </aside>
   );
 }

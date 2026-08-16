@@ -45,7 +45,7 @@ export function ProfileSummary({ profile, collapsed, onOpenSettings }) {
   return (
     <div className={`${styles.profileSummary} ${collapsed ? styles.profileSummaryCollapsed : ""}`}>
       <div className={styles.avatar} aria-hidden="true">
-        {profile.avatar ? <img src={profile.avatar} alt="" /> : getInitials(profile.name)}
+        {profile.avatar ? <img src={profile.avatar} alt={`imagem de perfil do perfil de ${profile.name}`} /> : getInitials(profile.name)}
       </div>
       <div className={styles.profileIdentity}>
         <strong>{profile.name}</strong>
@@ -184,7 +184,7 @@ export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfil
             <form className={styles.profileForm} onSubmit={handleProfileSubmit}>
               <div className={styles.profileEditor}>
                 <div className={styles.avatarLarge} aria-hidden="true">
-                  {draftProfile.avatar ? <img src={draftProfile.avatar} alt="" /> : getInitials(draftProfile.name)}
+                  {draftProfile.avatar ? <img src={draftProfile.avatar} alt={`imagem de perfil do perfil de ${draftProfile.name}`} /> : getInitials(draftProfile.name)}
                 </div>
                 <div>
                   <button type="button" className={styles.secondaryButton} onClick={() => fileInputRef.current?.click()}>
