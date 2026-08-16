@@ -7,6 +7,7 @@ import {
   FaFileAlt,
   FaFileCsv,
   FaFilePdf,
+  FaRobot,
   FaShieldAlt,
   FaTimes,
 } from "react-icons/fa";
@@ -77,6 +78,7 @@ function StatementImport({ onPreview, onConfirm }) {
   const [file, setFile] = useState(null);
   const [rows, setRows] = useState([]);
   const [warnings, setWarnings] = useState([]);
+  const [analysis, setAnalysis] = useState(null);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -96,6 +98,7 @@ function StatementImport({ onPreview, onConfirm }) {
     setFile(null);
     setRows([]);
     setWarnings([]);
+    setAnalysis(null);
     setError("");
     setImportedCount(0);
     setConfirming(false);
@@ -128,6 +131,7 @@ function StatementImport({ onPreview, onConfirm }) {
       setFile({ name: selectedFile.name, format, size: selectedFile.size });
       setRows(getInitialRows(preview.transactions));
       setWarnings(preview.warnings || []);
+      setAnalysis(preview.analysis || null);
       setStage("review");
     } catch (requestError) {
       setError(requestError.message || "Não foi possível processar o extrato.");
@@ -272,6 +276,17 @@ function StatementImport({ onPreview, onConfirm }) {
       </div>
 
       {renderSummary()}
+      {analysis?.enabled ? (
+        <div className={styles.aiNotice} role="status">
+          <FaRobot aria-hidden="true" />
+          <div><strong>Análise Ollama aplicada</strong><span>{analysis.model} · {analysis.needsReviewCount || 0} registro(s) marcado(s) para revisão.</span></div>
+        </div>
+      ) : (
+        <div className={`${styles.aiNotice} ${styles.aiNoticeFallback}`} role="status">
+          <FaRobot aria-hidden="true" />
+          <div><strong>Análise automática local</strong><span>A Ollama não está configurada; as categorias determinísticas continuam disponíveis.</span></div>
+        </div>
+      )}
       {warnings.length > 0 && (
         <div className={styles.warningBox} role="status">
           <FaTriangleExclamation aria-hidden="true" />
@@ -301,7 +316,7 @@ function StatementImport({ onPreview, onConfirm }) {
                   <td><CategoryCombobox id={`import-category-${row.importId}`} type={row.type} value={row.category} onChange={(value) => updateRow(row.importId, "category", value)} /></td>
                   <td><CustomSelect id={`import-type-${row.importId}`} value={row.type} options={TYPE_OPTIONS} onChange={(value) => updateRow(row.importId, "type", value)} ariaLabelledBy={`import-type-label-${row.importId}`} /></td>
                   <td><CurrencyInput className={styles.currencyInput} value={row.amount} onValueChange={(value) => updateRow(row.importId, "amount", value)} aria-label={`Valor de ${row.description}`} /></td>
-                  <td>{row.isDuplicate ? <span className={styles.duplicateBadge}><FaTriangleExclamation aria-hidden="true" /> Duplicata?</span> : <span className={styles.newBadge}><FaCheck aria-hidden="true" /> Novo</span>}</td>
+                  <td>{row.isDuplicate ? <span className={styles.duplicateBadge}><FaTriangleExclamation aria-hidden="true" /> Duplicata?</span> : row.aiNeedsReview ? <span className={styles.reviewBadge}><FaTriangleExclamation aria-hidden="true" /> Revisar IA</span> : <span className={styles.newBadge}><FaCheck aria-hidden="true" /> Novo</span>}</td>
                 </tr>
               ))}
             </tbody>

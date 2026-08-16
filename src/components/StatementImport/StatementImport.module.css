@@ -74,7 +74,8 @@
 
 .secureBadge,
 .duplicateBadge,
-.newBadge {
+.newBadge,
+.reviewBadge {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -88,6 +89,52 @@
   border: 1px solid rgba(62, 207, 142, 0.28);
   padding: 8px 12px;
   color: var(--color-success);
+}
+
+.aiNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(62, 207, 142, 0.28);
+  border-radius: var(--radius-md);
+  color: var(--color-blue);
+  background: rgba(62, 207, 142, 0.08);
+}
+
+.aiNotice > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.aiNotice div {
+  display: grid;
+  gap: 4px;
+}
+
+.aiNotice strong {
+  color: var(--color-text);
+  font-size: 0.78rem;
+}
+
+.aiNotice span {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.aiNoticeFallback {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+}
+
+.reviewBadge {
+  border: 1px solid rgba(242, 180, 75, 0.4);
+  padding: 6px 8px;
+  color: var(--color-warning, #f2b44b);
+  background: rgba(242, 180, 75, 0.08);
 }
 
 .dropzone {

@@ -9,6 +9,7 @@ import {
 } from "./supabase.js";
 import { buildCsv, buildOfx, buildPdf } from "./statement-export.js";
 import { normalizeDescription, parseStatement, parseStatementPdf } from "./statement-import.js";
+import { enrichTransactionsWithOllama } from "./ollama.js";
 
 validateSupabaseEnvironment();
 
@@ -304,7 +305,7 @@ app.post("/api/statement/import/preview", authenticate, asyncRoute(async (req, r
   }
   const { data, error } = await getSupabaseAdmin()
     .from("transactions")
-    .select("id, type, amount, description, transaction_date")
+    .select("id, type, amount, description, category, transaction_date")
     .eq("user_id", req.user.id);
   if (error) throw databaseError(error);
 
@@ -316,8 +317,17 @@ app.post("/api/statement/import/preview", authenticate, asyncRoute(async (req, r
     }),
     row.id,
   ]));
+  const categoryHints = Array.from(new Map((data || [])
+    .filter((row) => row.description && row.category)
+    .map((row) => [normalizeDescription(row.description), {
+      description: row.description,
+      category: row.category,
+      type: row.type,
+    }])).values());
+  const aiResult = await enrichTransactionsWithOllama(parsed.transactions, categoryHints);
+  const parsedWarnings = [...(parsed.warnings || []), ...(aiResult.warnings || [])];
 
-  const transactions = parsed.transactions.map((transaction, index) => {
+  const transactions = aiResult.transactions.map((transaction, index) => {
     const key = statementTransactionKey(transaction);
     return {
       ...transaction,
@@ -331,7 +341,14 @@ app.post("/api/statement/import/preview", authenticate, asyncRoute(async (req, r
     sourceFormat: format,
     transactions,
     duplicates: transactions.filter((transaction) => transaction.isDuplicate).map((transaction) => transaction.importId),
-    warnings: parsed.warnings,
+    warnings: parsedWarnings,
+    analysis: {
+      provider: "ollama",
+      enabled: aiResult.enabled,
+      model: aiResult.model,
+      fallback: aiResult.warnings.length > 0,
+      needsReviewCount: transactions.filter((transaction) => transaction.aiNeedsReview).length,
+    },
   });
 }));
 
