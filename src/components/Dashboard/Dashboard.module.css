@@ -612,3 +612,75 @@ td small {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Saudação personalizada do Dashboard */
+.greetingBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 26px;
+}
+
+.greeting {
+  margin: 0;
+  color: var(--color-white);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: -0.07em;
+  line-height: 1;
+}
+
+.greetingSupport {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.sectionHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  color: var(--color-white);
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 3vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+.sectionHeading .headingActions p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+@media (max-width: 700px) {
+  .greetingBlock {
+    margin-bottom: 22px;
+  }
+
+  .greetingSupport {
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 470px) {
+  .greeting {
+    font-size: clamp(1.75rem, 9vw, 2.35rem);
+  }
+
+  .sectionHeading h2 {
+    font-size: 1.55rem;
+  }
+}
