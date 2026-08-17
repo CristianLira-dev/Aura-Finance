@@ -11,6 +11,7 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaSignOutAlt,
+  FaEllipsisH,
 } from "react-icons/fa";
 import ThemeToggle from "../Theme/ThemeToggle";
 import SidebarSettings, { ProfileSummary } from "../SidebarSettings/SidebarSettings";
@@ -24,6 +25,14 @@ const menuItems = [
   { id: "evolution", label: "Evolução", icon: <FaCalendarAlt /> },
   { id: "statement", label: "Extrato", icon: <FaFileAlt /> },
   { id: "import-statement", label: "Importar extrato", icon: <FaCloudUploadAlt /> },
+];
+
+const mobileItems = [
+  { id: "dashboard", label: "Início", icon: <FaHome /> },
+  { id: "statement", label: "Transações", icon: <FaFileAlt /> },
+  { id: "investments", label: "Planejamento", icon: <FaPiggyBank /> },
+  { id: "evolution", label: "Relatórios", icon: <FaChartPie /> },
+  { id: "settings", label: "Mais", icon: <FaEllipsisH /> },
 ];
 
 function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onToggleCollapse }) {
@@ -71,6 +80,25 @@ function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onTog
           </li>
         ))}
       </ul>
+      <nav className={styles.mobileNav} aria-label="Navegação principal móvel">
+        {mobileItems.map((item) => {
+          const isSettings = item.id === "settings";
+          const isActive = isSettings ? settingsOpen : activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={isActive ? styles.mobileNavItemActive : styles.mobileNavItem}
+              onClick={() => (isSettings ? setSettingsOpen(true) : setActiveTab(item.id))}
+              aria-label={isSettings ? "Abrir mais opções" : item.label}
+              aria-current={isActive && !isSettings ? "page" : undefined}
+            >
+              <span className={styles.mobileNavIcon}>{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
       <section className={styles.sectionControlsProfile}>
 
       <ProfileSummary profile={profile} collapsed={isCollapsed} onOpenSettings={() => setSettingsOpen(true)} />

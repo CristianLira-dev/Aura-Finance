@@ -1,7 +1,7 @@
 import { Pie } from "react-chartjs-2";
 import { useEffect, useState } from "react";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js";
-import { FaEdit, FaTrash, FaEye, FaEyeSlash } from "react-icons/fa";
+import { FaEdit, FaTrash, FaEye, FaEyeSlash, FaCalendarAlt, FaChevronDown } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
 import { usePrivacy } from "../Privacy/PrivacyContext";
@@ -36,6 +36,7 @@ function Dashboard({
   const { movementColors } = usePreferences();
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [userName, setUserName] = useState(getStoredUserName);
+  const [mobileScope, setMobileScope] = useState("all");
   const firstName = userName.split(/\s+/)[0] || "usuário";
 
   useEffect(() => {
@@ -73,6 +74,22 @@ function Dashboard({
       sortDate: event.createdAt,
     })),
   ].sort((first, second) => new Date(second.sortDate) - new Date(first.sortDate));
+  const visibleRecentRecords = mobileScope === "all"
+    ? recentRecords
+    : recentRecords.filter((record) => mobileScope === "investment"
+      ? ["investment", "investment-transfer", "box-created"].includes(record.recordType)
+      : record.recordType === mobileScope);
+  const handlePeriodClick = () => notify({
+    title: "Período atual",
+    message: "O Dashboard está mostrando o mês corrente.",
+    variant: "info",
+  });
+  const mobileScopeOptions = [
+    { value: "all", label: "Tudo" },
+    { value: "income", label: "Receitas" },
+    { value: "expense", label: "Despesas" },
+    { value: "investment", label: "Investimentos" },
+  ];
   const currency = new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
@@ -82,6 +99,10 @@ function Dashboard({
     month: "short",
     year: "numeric",
   });
+  const currentPeriod = new Intl.DateTimeFormat("pt-BR", {
+    month: "short",
+    year: "numeric",
+  }).format(currentTime);
   const totalScheduled = scheduledTransactions.length;
   const upcomingScheduled = [...scheduledTransactions]
     .sort((first, second) => new Date(first.nextDate) - new Date(second.nextDate))
@@ -167,6 +188,26 @@ function Dashboard({
           <PrivacyToggle />
         </div>
       </div>
+      <div className={styles.mobileControls} aria-label="Filtros rápidos do dashboard">
+        <button type="button" className={styles.periodChip} aria-label="Período atual" onClick={handlePeriodClick}>
+          <span><FaCalendarAlt aria-hidden="true" /> {currentPeriod}</span>
+          <FaChevronDown aria-hidden="true" />
+        </button>
+        <div className={styles.scopeTabs} role="tablist" aria-label="Filtrar movimentações">
+          {mobileScopeOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="tab"
+              aria-selected={mobileScope === option.value}
+              className={mobileScope === option.value ? styles.scopeTabActive : styles.scopeTab}
+              onClick={() => setMobileScope(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className={styles.summaryCards}>
         <div className={`${styles.cardreceita} ${styles.income}`} style={{ "--movement-color": movementColors.income }}>
           <span>Receitas</span>
@@ -245,9 +286,9 @@ function Dashboard({
               <p>Registros recentes</p>
               <h2>Todos os lançamentos</h2>
             </div>
-            <span>{recentRecords.length} lançamentos</span>
+              <span>{visibleRecentRecords.length} lançamentos</span>
           </div>
-          {recentRecords.length ? (
+          {visibleRecentRecords.length ? (
             <div className={styles.tableScroll}>
               <table>
   <thead>
@@ -260,22 +301,25 @@ function Dashboard({
     </tr>
   </thead>
   <tbody>
-    {recentRecords.map((record) => {
+            {visibleRecentRecords.map((record) => {
       const details = recordDetails[record.recordType];
       return (
         <tr key={record.id}>
-          <td>{record.category}</td>
-          <td>
+          <td data-label="Categoria">
+            <strong className={styles.recordDescription}>{record.description || record.category}</strong>
+            <small className={styles.recordCategory}>{record.category}</small>
+          </td>
+          <td data-label="Data">
             {date.format(
               new Date(`${record.recordDate}T12:00:00`),
             )}
           </td>
-          <td>
+          <td data-label="Status">
             <span className={styles.status}>
               {details.status}
             </span>
           </td>
-          <td
+          <td data-label="Valor"
             className={`${styles.amount} ${styles[record.recordType]}`}
             style={{ "--movement-color": record.recordType === "income" ? movementColors.income : record.recordType === "expense" ? movementColors.expense : record.recordType === "investment" || record.recordType === "investment-transfer" || record.recordType === "box-created" ? movementColors.investment : movementColors.transfer }}
           >
@@ -285,7 +329,7 @@ function Dashboard({
                 ? `${details.amountPrefix}${currency.format(record.amount)}`
                 : "—"}
           </td>
-          <td>
+          <td data-label="Ações">
             {(record.source === "transaction") &&
               (record.recordType === "income" || record.recordType === "expense") &&
               record.id ? (
@@ -322,7 +366,7 @@ function Dashboard({
 </table>
             </div>
           ) : (
-            <p className={styles.empty}>Nenhum lançamento registrado ainda.</p>
+            <p className={styles.empty}>{mobileScope === "all" ? "Nenhum lançamento registrado ainda." : "Nenhum lançamento neste filtro."}</p>
           )}
         </div>
       </div>

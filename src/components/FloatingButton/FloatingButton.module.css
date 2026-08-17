@@ -28,6 +28,6 @@
 @media (max-width: 760px) {
   .button {
     right: 16px;
-    bottom: 18px;
+    bottom: calc(88px + env(safe-area-inset-bottom));
   }
 }

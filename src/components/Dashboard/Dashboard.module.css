@@ -631,3 +631,321 @@ td small {
     font-size: 1.15rem;
   }
 }
+
+
+.mobileControls {
+  display: none;
+}
+
+.recordDescription,
+.recordCategory {
+  display: block;
+}
+
+.recordDescription {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.recordCategory {
+  margin-top: 4px;
+  color: var(--color-text-subtle);
+  font-size: 0.68rem;
+}
+
+@media (max-width: 760px) {
+  .heading {
+    margin-bottom: 18px;
+  }
+
+  .headingActions {
+    align-items: center;
+  }
+
+  .heading h1 {
+    font-size: clamp(1.72rem, 8vw, 2.35rem);
+  }
+
+  .mobileControls {
+    display: grid;
+    gap: 11px;
+    margin-bottom: 17px;
+  }
+
+  .periodChip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: fit-content;
+    min-width: 142px;
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .periodChip span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .periodChip svg:last-child {
+    margin-left: 12px;
+    color: var(--color-text-muted);
+    font-size: 0.64rem;
+  }
+
+  .scopeTabs {
+    display: flex;
+    gap: 3px;
+    width: 100%;
+    overflow-x: auto;
+    padding: 3px;
+    border: 1px solid var(--color-border);
+    border-radius: 11px;
+    background: var(--color-surface-raised);
+    scrollbar-width: none;
+  }
+
+  .scopeTabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scopeTab,
+  .scopeTabActive {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 8px;
+    color: var(--color-text-muted);
+    background: transparent;
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
+  }
+
+  .scopeTab:hover {
+    color: var(--color-text);
+    background: var(--color-surface-hover);
+  }
+
+  .scopeTabActive {
+    color: var(--color-white);
+    background: var(--color-blue);
+    box-shadow: var(--shadow-inset);
+  }
+
+  .summaryCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .cardreceita,
+  .cardinvestimento,
+  .cardagendados,
+  .carddespesa,
+  .cardsaldo {
+    min-height: 102px;
+    padding: 14px;
+    border-radius: 11px;
+  }
+
+  .cardreceita span,
+  .cardinvestimento span,
+  .cardagendados span,
+  .carddespesa span,
+  .cardsaldo span {
+    font-size: 0.66rem;
+  }
+
+  .cardreceita strong,
+  .cardinvestimento strong,
+  .cardagendados strong,
+  .carddespesa strong,
+  .cardsaldo strong {
+    margin-top: 13px;
+    font-size: clamp(1.02rem, 5vw, 1.42rem);
+  }
+
+  .overview {
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .chartContainer,
+  .tableCard {
+    padding: 15px;
+    border-radius: 12px;
+  }
+
+  .chartContainer {
+    display: grid;
+    gap: 16px;
+  }
+
+  .chartContainer canvas {
+    max-height: 205px;
+  }
+
+  .scheduledPanel {
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .tableHeader {
+    align-items: flex-start;
+    margin-bottom: 13px;
+  }
+
+  .tableHeader h2 {
+    font-size: 1rem;
+  }
+
+  .tableHeader > span {
+    font-size: 0.66rem;
+  }
+
+  .tableScroll {
+    overflow: visible;
+  }
+
+  .tableScroll table,
+  .tableScroll tbody,
+  .tableScroll tr,
+  .tableScroll td {
+    display: block;
+    width: 100%;
+  }
+
+  .tableScroll thead {
+    display: none;
+  }
+
+  .tableScroll tbody {
+    display: grid;
+    gap: 8px;
+  }
+
+  .tableScroll tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) auto auto;
+    grid-template-areas:
+      "category status amount"
+      "date actions actions";
+    gap: 7px 10px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .tableScroll tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tableScroll td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .tableScroll td::before {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--color-text-subtle);
+    font-family: var(--font-code);
+    font-size: 0.54rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    content: attr(data-label);
+  }
+
+  .tableScroll td:first-child {
+    grid-area: category;
+  }
+
+  .tableScroll td:nth-child(2) {
+    grid-area: date;
+  }
+
+  .tableScroll td:nth-child(3) {
+    grid-area: status;
+  }
+
+  .tableScroll td:nth-child(4) {
+    grid-area: amount;
+    text-align: right;
+  }
+
+  .tableScroll td:nth-child(5) {
+    grid-area: actions;
+    justify-self: end;
+  }
+
+  .tableScroll td:nth-child(5)::before {
+    display: none;
+  }
+
+  .tableScroll .amount {
+    align-self: end;
+    font-size: 0.78rem;
+  }
+
+  .tableScroll .status {
+    display: inline-flex;
+    font-size: 0.62rem;
+  }
+
+  .tableScroll .actionGroup {
+    gap: 5px;
+  }
+
+  .tableScroll .actionButton {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 420px) {
+  .summaryCards {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cardreceita,
+  .cardinvestimento,
+  .cardagendados,
+  .carddespesa,
+  .cardsaldo {
+    min-height: 94px;
+    padding: 12px;
+  }
+
+  .tableScroll tr {
+    grid-template-columns: minmax(0, 1.2fr) auto;
+    grid-template-areas:
+      "category amount"
+      "date status"
+      "actions actions";
+  }
+
+  .tableScroll td:nth-child(3) {
+    text-align: right;
+  }
+
+  .tableScroll td:nth-child(5) {
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .periodChip,
+  .scopeTab,
+  .scopeTabActive {
+    transition: none;
+  }
+}

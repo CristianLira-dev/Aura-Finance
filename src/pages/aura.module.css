@@ -67,7 +67,7 @@
     height: auto;
     min-height: 0;
     margin-left: 0;
-    padding: 30px 16px 104px;
+    padding: 20px 14px calc(118px + env(safe-area-inset-bottom));
     overflow: visible;
   }
 }
