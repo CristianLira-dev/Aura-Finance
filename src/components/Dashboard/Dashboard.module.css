@@ -612,3 +612,21 @@ td small {
     grid-template-columns: 1fr;
   }
 }
+
+
+.userGreeting {
+  margin: 0 0 9px;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  text-transform: none;
+}
+
+@media (max-width: 470px) {
+  .userGreeting {
+    font-size: 1.15rem;
+  }
+}

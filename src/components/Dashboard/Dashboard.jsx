@@ -1,4 +1,5 @@
 import { Pie } from "react-chartjs-2";
+import { useEffect, useState } from "react";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js";
 import { FaEdit, FaTrash, FaEye, FaEyeSlash } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
@@ -7,6 +8,18 @@ import { usePrivacy } from "../Privacy/PrivacyContext";
 import { usePreferences } from "../Preferences/PreferencesContext";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
+
+function getStoredUserName() {
+  if (typeof window === "undefined") return "";
+  return window.localStorage.getItem("authName")?.trim() || "";
+}
+
+function getTimeGreeting(date) {
+  const hour = date.getHours();
+  if (hour < 12) return "Bom dia";
+  if (hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
 
 function Dashboard({
   transactions,
@@ -21,6 +34,23 @@ function Dashboard({
   const { confirm, notify } = useFeedback();
   const { isPrivate, privacyMask } = usePrivacy();
   const { movementColors } = usePreferences();
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+  const [userName, setUserName] = useState(getStoredUserName);
+  const firstName = userName.split(/\s+/)[0] || "usuário";
+
+  useEffect(() => {
+    const updateCurrentTime = () => setCurrentTime(new Date());
+    const intervalId = window.setInterval(updateCurrentTime, 60 * 1000);
+    const updateUserName = () => setUserName(getStoredUserName());
+    window.addEventListener("storage", updateUserName);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("storage", updateUserName);
+    };
+  }, []);
+
+  const greeting = `${getTimeGreeting(currentTime)}, ${firstName} 👋`;
   const totalIncome = transactions
     .filter((transaction) => transaction.type === "income")
     .reduce((total, transaction) => total + transaction.amount, 0);
@@ -130,7 +160,7 @@ function Dashboard({
   return (
     <section className={styles.content}>
       <div className={styles.heading}>
-        <p>Visão financeira</p>
+        <p className={styles.userGreeting}>{greeting}</p>
         <div className={styles.headingActions}>
           <h1>Resumo geral</h1>
           <PrivacyToggle />
