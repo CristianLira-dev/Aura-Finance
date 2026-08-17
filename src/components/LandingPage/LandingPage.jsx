@@ -23,6 +23,7 @@ import {
 import styles from "./LandingPage.module.css";
 import SideRays from "../SideRays/SideRays";
 import ThemeToggle from "../Theme/ThemeToggle";
+import { useTheme } from "../Theme/ThemeContext";
 
 const features = [
   { icon: FaWallet, eyebrow: "01", title: "Controle financeiro", description: "Tenha uma visão clara do que entra, do que sai e do que merece sua atenção.", accent: "mint" },
@@ -474,6 +475,7 @@ function PlanCard({ plan, className = "" }) {
 }
 
 function LandingPage() {
+  const { isDark } = useTheme();
   const [isMenuOpen, setMenuOpen] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const activeCarouselSlide = slides[activeSlide];
@@ -540,8 +542,8 @@ function LandingPage() {
           <SideRays
             className={styles.heroRays}
             speed={0.65}
-            rayColor1="#3ecf8e"
-            rayColor2="#75aaf9"
+            rayColor1={isDark ? "#3ecf8e" : "#16845a"}
+            rayColor2={isDark ? "#75aaf9" : "#2f9d73"}
             intensity={1.1}
             spread={1.35}
             origin="top-right"
