@@ -273,8 +273,8 @@ function DemoSpendingChart({ period }) {
 
 const dashboardTourSteps = [
   { key: "overview", title: "1/3 · Visão geral", description: "Comece pelo resumo completo: indicadores, gráficos e movimentações em uma única leitura do seu momento financeiro." },
-  { key: "evolution", title: "2/3 · Evolução financeira", description: "Agora veja exclusivamente como o saldo evolui e como as despesas se distribuem por categoria ao longo do período." },
-  { key: "movements", title: "3/3 · Receitas e movimentações", description: "Finalize comparando receitas e despesas e revisando os lançamentos recentes da demonstração." },
+  { key: "evolution", title: "2/3 · Evolução financeira", description: "O foco agora está na evolução do saldo e na distribuição das despesas por categoria, sem sair desta mesma tela." },
+  { key: "movements", title: "3/3 · Receitas e movimentações", description: "Por fim, o foco passa para receitas, despesas e movimentações recentes, mantendo todo o dashboard visível." },
 ];
 
 function TourTooltip({ step, currentIndex, onBack, onNext, onClose }) {
@@ -296,7 +296,6 @@ function DashboardVisual() {
   const [activePeriod, setActivePeriod] = useState("month");
   const [activeFilter, setActiveFilter] = useState("all");
   const [tourStepIndex, setTourStepIndex] = useState(-1);
-  const activeStage = tourStepIndex >= 0 ? tourStepIndex : 0;
   const period = dashboardDemoPeriods[activePeriod];
   const tourStep = tourStepIndex >= 0 ? dashboardTourSteps[tourStepIndex] : null;
   const startTour = () => setTourStepIndex(0);
@@ -352,9 +351,9 @@ function DashboardVisual() {
           <span className={styles.visualNavIcon} aria-label="Evolução"><FaChartLine /></span>
           <span className={styles.visualNavIcon} aria-label="Extrato"><FaFileAlt /></span>
         </aside>
-          <div className={`${styles.visualContent} ${styles.demoContentAnimated}`} key={`${activeStage}-${activePeriod}-${activeFilter}`}>
+          <div className={`${styles.visualContent} ${styles.demoContentAnimated}`} key={`${activePeriod}-${activeFilter}`}>
             <div className={styles.visualHeading}>
-              <div><small>Visão financeira</small><strong>{tourStep?.title || dashboardTourSteps[0].title}</strong></div>
+              <div><small>Visão financeira</small><strong>Resumo geral</strong></div>
               <span className={styles.visualDate}>{period.label}</span>
             </div>
             <div className={styles.demoControlBar}>
@@ -366,70 +365,36 @@ function DashboardVisual() {
               </div>
             </div>
 
-            {activeStage === 0 && (
-              <>
-                <div className={`${styles.visualMetrics} ${tourStep?.key === "overview" ? styles.tourTarget : ""}`}>
-                  <DemoMetric label="Saldo disponível" value={period.metrics.balance} delta={period.deltas.balance} tone="demoBalance" />
-                  <DemoMetric label="Receitas" value={period.metrics.income} delta={period.deltas.income} tone="demoIncome" />
-                  <DemoMetric label="Despesas" value={period.metrics.expense} delta={period.deltas.expense} tone="demoExpense" />
-                  <DemoMetric label="Economia" value={period.metrics.savings} delta={period.deltas.savings} tone="demoSavings" />
+            <>
+              <div className={`${styles.visualMetrics} ${tourStep?.key === "overview" ? styles.tourTarget : ""}`}>
+                <DemoMetric label="Saldo disponível" value={period.metrics.balance} delta={period.deltas.balance} tone="demoBalance" />
+                <DemoMetric label="Receitas" value={period.metrics.income} delta={period.deltas.income} tone="demoIncome" />
+                <DemoMetric label="Despesas" value={period.metrics.expense} delta={period.deltas.expense} tone="demoExpense" />
+                <DemoMetric label="Economia" value={period.metrics.savings} delta={period.deltas.savings} tone="demoSavings" />
+              </div>
+              <div className={`${styles.visualMainGrid} ${tourStep?.key === "evolution" ? styles.tourTarget : ""}`}>
+                <div className={`${styles.visualPanel} ${styles.visualEvolutionPanel}`}>
+                  <div className={styles.visualCardTitle}><span>Evolução financeira</span><small>{period.range}</small></div>
+                  <div className={styles.demoChartLegend}><span><i className={styles.legendMint} />Saldo acumulado</span><span><i className={styles.legendBlue} />Receitas</span><span><i className={styles.legendGray} />Despesas</span></div>
+                  <DemoEvolutionChart period={period} />
                 </div>
-                <div className={styles.visualMainGrid}>
-                  <div className={`${styles.visualPanel} ${styles.visualEvolutionPanel}`}>
-                    <div className={styles.visualCardTitle}><span>Evolução financeira</span><small>{period.range}</small></div>
-                    <div className={styles.demoChartLegend}><span><i className={styles.legendMint} />Saldo acumulado</span><span><i className={styles.legendBlue} />Receitas</span><span><i className={styles.legendGray} />Despesas</span></div>
-                    <DemoEvolutionChart period={period} />
-                  </div>
-                  <div className={`${styles.visualPanel} ${styles.visualSpendingPanel}`}>
-                    <div className={styles.visualCardTitle}><span>Despesas por categoria</span><small>{period.label}</small></div>
-                    <div className={styles.spendingLayout}><DemoSpendingChart period={period} /><div className={styles.spendingList}>{period.categories.map((category) => <div key={category.label}><i className={styles[`dot${category.color[0].toUpperCase()}${category.color.slice(1)}`]} /><span>{category.label}<small>{category.percent}%</small></span><strong>{category.amount}</strong></div>)}</div></div>
-                  </div>
-                </div>
-                <div className={styles.visualBottomGrid}>
-                  <div className={`${styles.visualPanel} ${styles.visualActivity}`}>
-                    <div className={styles.visualCardTitle}><span>Receitas x despesas</span><small>{period.range}</small></div>
-                    <DemoBarChart period={period} />
-                  </div>
-                  <div className={`${styles.visualPanel} ${styles.visualRecent}`}>
-                    <div className={styles.visualCardTitle}><span>Movimentações recentes</span><small>Exibindo {filterLabels[activeFilter]}</small></div>
-                    {activeRecords.map((record) => <div className={styles.activityRow} key={`${activeFilter}-${record.label}`}><i className={styles[record.tone]}>{record.icon}</i><span>{record.label}<small>{record.detail}</small></span><strong>{record.amount}</strong></div>)}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {activeStage === 1 && (
-              <div className={`${styles.visualStagePanel} ${tourStep?.key === "evolution" ? styles.tourTarget : ""}`}>
-                <div className={styles.visualStageIntro}><span>Leitura do período</span><small>Dados demonstrativos otimistas</small></div>
-                <div className={styles.visualMainGrid}>
-                  <div className={`${styles.visualPanel} ${styles.visualEvolutionPanel}`}>
-                    <div className={styles.visualCardTitle}><span>Evolução financeira</span><small>{period.range}</small></div>
-                    <div className={styles.demoChartLegend}><span><i className={styles.legendMint} />Saldo acumulado</span><span><i className={styles.legendBlue} />Receitas</span><span><i className={styles.legendGray} />Despesas</span></div>
-                    <DemoEvolutionChart period={period} />
-                  </div>
-                  <div className={`${styles.visualPanel} ${styles.visualSpendingPanel}`}>
-                    <div className={styles.visualCardTitle}><span>Despesas por categoria</span><small>{period.label}</small></div>
-                    <div className={styles.spendingLayout}><DemoSpendingChart period={period} /><div className={styles.spendingList}>{period.categories.map((category) => <div key={category.label}><i className={styles[`dot${category.color[0].toUpperCase()}${category.color.slice(1)}`]} /><span>{category.label}<small>{category.percent}%</small></span><strong>{category.amount}</strong></div>)}</div></div>
-                  </div>
+                <div className={`${styles.visualPanel} ${styles.visualSpendingPanel}`}>
+                  <div className={styles.visualCardTitle}><span>Despesas por categoria</span><small>{period.label}</small></div>
+                  <div className={styles.spendingLayout}><DemoSpendingChart period={period} /><div className={styles.spendingList}>{period.categories.map((category) => <div key={category.label}><i className={styles[`dot${category.color[0].toUpperCase()}${category.color.slice(1)}`]} /><span>{category.label}<small>{category.percent}%</small></span><strong>{category.amount}</strong></div>)}</div></div>
                 </div>
               </div>
-            )}
-
-            {activeStage === 2 && (
-              <div className={`${styles.visualStagePanel} ${tourStep?.key === "movements" ? styles.tourTarget : ""}`}>
-                <div className={styles.visualStageIntro}><span>Movimentações do período</span><small>Registros fictícios para demonstração</small></div>
-                <div className={styles.visualBottomGrid}>
-                  <div className={`${styles.visualPanel} ${styles.visualActivity}`}>
-                    <div className={styles.visualCardTitle}><span>Receitas x despesas</span><small>{period.range}</small></div>
-                    <DemoBarChart period={period} />
-                  </div>
-                  <div className={`${styles.visualPanel} ${styles.visualRecent}`}>
-                    <div className={styles.visualCardTitle}><span>Movimentações recentes</span><small>Exibindo {filterLabels[activeFilter]}</small></div>
-                    {activeRecords.map((record) => <div className={styles.activityRow} key={`${activeFilter}-${record.label}`}><i className={styles[record.tone]}>{record.icon}</i><span>{record.label}<small>{record.detail}</small></span><strong>{record.amount}</strong></div>)}
-                  </div>
+              <div className={`${styles.visualBottomGrid} ${tourStep?.key === "movements" ? styles.tourTarget : ""}`}>
+                <div className={`${styles.visualPanel} ${styles.visualActivity}`}>
+                  <div className={styles.visualCardTitle}><span>Receitas x despesas</span><small>{period.range}</small></div>
+                  <DemoBarChart period={period} />
+                </div>
+                <div className={`${styles.visualPanel} ${styles.visualRecent}`}>
+                  <div className={styles.visualCardTitle}><span>Movimentações recentes</span><small>Exibindo {filterLabels[activeFilter]}</small></div>
+                  {activeRecords.map((record) => <div className={styles.activityRow} key={`${activeFilter}-${record.label}`}><i className={styles[record.tone]}>{record.icon}</i><span>{record.label}<small>{record.detail}</small></span><strong>{record.amount}</strong></div>)}
                 </div>
               </div>
-            )}
+            </>
+
 
           </div>
       </div>
