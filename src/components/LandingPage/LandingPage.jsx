@@ -283,8 +283,10 @@ function TourTooltip({ step, currentIndex, onBack, onNext, onClose }) {
   return (
     <div className={styles.tourTooltip} role="dialog" aria-label={`Tour do dashboard: ${step.title}`}>
       <div className={styles.tourTooltipHeader}><span>Tour AuraFinance</span><button type="button" onClick={onClose} aria-label="Fechar tour">×</button></div>
-      <strong>{step.title}</strong>
-      <p>{step.description}</p>
+      <div className={styles.tourTooltipBody} key={step.key}>
+        <strong>{step.title}</strong>
+        <p>{step.description}</p>
+      </div>
       <div className={styles.tourTooltipFooter}>
         <span>{currentIndex + 1} / {dashboardTourSteps.length}</span>
         <div><button type="button" onClick={onBack} disabled={currentIndex === 0}>Voltar</button><button type="button" className={styles.tourNextButton} onClick={onNext}>{isLastStep ? "Concluir" : "Próximo"}</button></div>
@@ -367,13 +369,13 @@ function DashboardVisual() {
             </div>
 
             <>
-              <div className={`${styles.visualMetrics} ${tourStep?.key === "overview" ? styles.tourTarget : ""}`}>
+              <div className={`${styles.visualMetrics} ${styles.tourFocusRegion} ${tourStep?.key === "overview" ? styles.tourTarget : ""}`}>
                 <DemoMetric label="Saldo disponível" value={period.metrics.balance} delta={period.deltas.balance} tone="demoBalance" />
                 <DemoMetric label="Receitas" value={period.metrics.income} delta={period.deltas.income} tone="demoIncome" />
                 <DemoMetric label="Despesas" value={period.metrics.expense} delta={period.deltas.expense} tone="demoExpense" />
                 <DemoMetric label="Economia" value={period.metrics.savings} delta={period.deltas.savings} tone="demoSavings" />
               </div>
-              <div className={`${styles.visualMainGrid} ${tourStep?.key === "evolution" ? styles.tourTarget : ""}`}>
+              <div className={`${styles.visualMainGrid} ${styles.tourFocusRegion} ${tourStep?.key === "evolution" ? styles.tourTarget : ""}`}>
                 <div className={`${styles.visualPanel} ${styles.visualEvolutionPanel}`}>
                   <div className={styles.visualCardTitle}><span>Evolução financeira</span><small>{period.range}</small></div>
                   <div className={styles.demoChartLegend}><span><i className={styles.legendMint} />Saldo acumulado</span><span><i className={styles.legendBlue} />Receitas</span><span><i className={styles.legendGray} />Despesas</span></div>
@@ -384,7 +386,7 @@ function DashboardVisual() {
                   <div className={styles.spendingLayout}><DemoSpendingChart period={period} /><div className={styles.spendingList}>{period.categories.map((category) => <div key={category.label}><i className={styles[`dot${category.color[0].toUpperCase()}${category.color.slice(1)}`]} /><span>{category.label}<small>{category.percent}%</small></span><strong>{category.amount}</strong></div>)}</div></div>
                 </div>
               </div>
-              <div className={`${styles.visualBottomGrid} ${tourStep?.key === "movements" ? styles.tourTarget : ""}`}>
+              <div className={`${styles.visualBottomGrid} ${styles.tourFocusRegion} ${tourStep?.key === "movements" ? styles.tourTarget : ""}`}>
                 <div className={`${styles.visualPanel} ${styles.visualActivity}`}>
                   <div className={styles.visualCardTitle}><span>Receitas x despesas</span><small>{period.range}</small></div>
                   <DemoBarChart period={period} />
