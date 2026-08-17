@@ -3040,3 +3040,193 @@
     bottom: 10px;
   }
 }
+
+
+/* Navegação guiada em três etapas do dashboard demonstrativo */
+.visualStagePanel {
+  min-width: 0;
+  margin-top: 11px;
+}
+
+.visualStageIntro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 1px 8px;
+  color: var(--landing-muted);
+  font: 600 0.52rem/1 var(--font-code);
+}
+
+.visualStageIntro small {
+  color: var(--landing-subtle);
+  font: 500 0.44rem/1 var(--font-code);
+}
+
+.visualStepNavigation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  margin-top: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--landing-line);
+  border-radius: 6px;
+  background: var(--landing-control-fill);
+}
+
+.stepNavButton {
+  min-width: 48px;
+  padding: 5px 7px;
+  border: 1px solid var(--landing-line-strong);
+  border-radius: 4px;
+  color: var(--landing-muted);
+  background: transparent;
+  font: 600 0.45rem/1 var(--font-code);
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.stepNavButton:hover:not(:disabled) {
+  border-color: var(--landing-mint);
+  color: var(--landing-text);
+  background: var(--landing-control-hover);
+}
+
+.stepNavButton:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.stepNavButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.38;
+}
+
+.stepNavPrimary {
+  border-color: var(--landing-mint);
+  color: var(--landing-ink-on-mint);
+  background: var(--landing-mint);
+}
+
+.stepNavPrimary:hover {
+  color: var(--landing-ink-on-mint);
+  background: #60dda2;
+}
+
+.visualStepIndicators {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.visualStepIndicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--landing-subtle);
+  background: transparent;
+  font: 600 0.44rem/1 var(--font-code);
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.visualStepIndicator span {
+  color: inherit;
+  white-space: nowrap;
+}
+
+.visualStepIndicator small {
+  overflow: hidden;
+  max-width: 78px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.4rem;
+}
+
+.visualStepIndicator:hover {
+  color: var(--landing-text);
+  background: var(--landing-control-hover);
+}
+
+.visualStepIndicatorActive {
+  border-color: rgba(62, 207, 142, 0.34);
+  color: var(--landing-mint);
+  background: rgba(62, 207, 142, 0.1);
+}
+
+.visualStagePanel .visualSpendingPanel,
+.visualStagePanel .visualActivity {
+  display: block;
+}
+
+.visualStagePanel .visualBottomGrid {
+  margin-top: 0;
+}
+
+@media (max-width: 1060px) {
+  .visualStagePanel .visualMainGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .visualStageIntro {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .visualStepNavigation {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .visualStepIndicators {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .visualStepIndicator {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .visualStepIndicator small {
+    max-width: 54px;
+  }
+
+  .visualStepNavigation > .stepNavButton:first-child {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .visualStepNavigation > .stepNavButton:last-child {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .visualStagePanel .visualBottomGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .visualStagePanel .visualActivity,
+  .visualStagePanel .visualRecent {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visualStepNavigation,
+  .visualStepIndicator,
+  .stepNavButton {
+    transition: none;
+  }
+}
