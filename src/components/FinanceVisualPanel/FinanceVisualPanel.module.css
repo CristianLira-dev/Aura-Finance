@@ -292,3 +292,115 @@
     padding-top: 24px;
   }
 }
+
+
+.visualPanel {
+  align-items: center;
+}
+
+.visualHeader,
+.visualContent,
+.visualDashboard,
+.visualFooter {
+  width: min(100%, 520px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.visualHeader,
+.visualFooter {
+  justify-content: center;
+}
+
+.visualContent {
+  text-align: center;
+}
+
+.visualContent h1,
+.description {
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.visualDashboard {
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.visualFooter {
+  margin-top: auto;
+}
+
+:global(:root[data-theme="light"]) .visualPanel {
+  color: #10231a;
+  background: #edf6f1;
+}
+
+:global(:root[data-theme="light"]) .visualPanel::before {
+  border-color: rgba(22, 132, 90, 0.18);
+  background: #dceee4;
+  box-shadow: 0 0 0 34px rgba(22, 132, 90, 0.05), 0 0 0 68px rgba(22, 132, 90, 0.025);
+}
+
+:global(:root[data-theme="light"]) .visualPanel::after {
+  background: #16845a;
+  box-shadow: 0 -11px 0 rgba(22, 132, 90, 0.16), 0 11px 0 rgba(22, 132, 90, 0.16);
+}
+
+:global(:root[data-theme="light"]) .visualOrb {
+  border-color: rgba(22, 132, 90, 0.2);
+  background: #e0f1e8;
+  box-shadow: 0 0 70px rgba(22, 132, 90, 0.12);
+}
+
+:global(:root[data-theme="light"]) .visualContent h1 {
+  color: #10251b;
+}
+
+:global(:root[data-theme="light"]) .description {
+  color: #536b5e;
+}
+
+:global(:root[data-theme="light"]) .status {
+  color: #5b7465;
+}
+
+:global(:root[data-theme="light"]) .visualDashboard {
+  border-color: rgba(22, 132, 90, 0.2);
+  background: #ffffff;
+  box-shadow: 0 24px 50px rgba(23, 67, 45, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+:global(:root[data-theme="light"]) .dashboardLabel,
+:global(:root[data-theme="light"]) .miniMetric span {
+  color: #5f7668;
+}
+
+:global(:root[data-theme="light"]) .dashboardTopline strong {
+  color: #123b28;
+}
+
+:global(:root[data-theme="light"]) .chartLabels {
+  color: #6c8275;
+}
+
+:global(:root[data-theme="light"]) .dashboardBottom {
+  border-top-color: rgba(22, 132, 90, 0.14);
+}
+
+:global(:root[data-theme="light"]) .miniMetric strong {
+  color: #1c4932;
+}
+
+:global(:root[data-theme="light"]) .visualFooter {
+  color: #5d7767;
+}
+
+@media (max-width: 560px) {
+  .visualHeader,
+  .visualContent,
+  .visualDashboard,
+  .visualFooter {
+    width: 100%;
+  }
+}
