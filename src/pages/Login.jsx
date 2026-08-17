@@ -1,23 +1,28 @@
 import { useState } from "react";
-import { FaArrowLeft } from "react-icons/fa";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import styles from "./Auth.module.css";
+import FinanceShell from "../components/FinanceShell/FinanceShell";
+import { useFeedback } from "../components/Feedback/FeedbackContext";
 import { getApiBase } from "../lib/apiBase";
+import styles from "./Auth.module.css";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { notify } = useFeedback();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setIsSubmitting(true);
 
     try {
-      const API_BASE = getApiBase();
-      const response = await fetch(API_BASE + "/api/login", {
+      const response = await fetch(getApiBase() + "/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -25,7 +30,7 @@ function Login() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || "Erro ao fazer login.");
+        setError(data.error || "Não foi possível entrar na sua conta.");
         return;
       }
 
@@ -34,52 +39,77 @@ function Login() {
       localStorage.setItem("authEmail", email);
       navigate(location.state?.from?.pathname || "/aura", { replace: true });
     } catch {
-      setError("Erro ao conectar com o servidor.");
+      setError("Não foi possível conectar ao servidor. Tente novamente.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
+  const handleForgotPassword = () => {
+    notify({
+      title: "Recuperação de acesso",
+      message: "A recuperação de senha estará disponível em breve.",
+      variant: "info",
+    });
+  };
+
   return (
-    <main className={styles.page}>
-      <div className={styles.contentBackLink}>
-        <Link to="/" className={styles.backLink}>
-          <FaArrowLeft aria-hidden="true" />
-          Voltar
-        </Link>
+    <FinanceShell
+      visualMode="login"
+      topActionLabel="Criar conta"
+      topActionTo="/registrar"
+    >
+      <div className={styles.formIntro}>
+        <p className={styles.formEyebrow}>ACESSO SEGURO</p>
+        <h1 id="login-title" className={styles.title}>Bem-vindo de volta</h1>
+        <p className={styles.description}>Entre para acompanhar suas escolhas financeiras com mais clareza e intenção.</p>
       </div>
-      <section className={styles.card} aria-labelledby="login-title">
-        <div className={styles.brand}>
-          <span className={styles.mark}>A</span>
-          Aura Finance
-        </div>
-        <h1 id="login-title" className={styles.title}>Entrar</h1>
-        <p className={styles.description}>Acesse sua conta e acompanhe sua vida financeira com clareza.</p>
-        <form onSubmit={handleSubmit} className={styles.form}>
-          <label className={styles.field}>
-            E-mail
+
+      <form onSubmit={handleSubmit} className={styles.form} aria-labelledby="login-title">
+        <label className={styles.field}>
+          <span>E-mail</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="voce@exemplo.com"
+            autoComplete="email"
+            required
+          />
+        </label>
+        <label className={styles.field}>
+          <span>Senha</span>
+          <span className={styles.passwordShell}>
             <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </label>
-          <label className={styles.field}>
-            Senha
-            <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              placeholder="Digite sua senha"
+              autoComplete="current-password"
               required
             />
-          </label>
-          {error && <p className={styles.error}>{error}</p>}
-          <button type="submit" className={styles.submit}>Entrar</button>
-        </form>
-        <p className={styles.footer}>
-          Não tem uma conta? <Link to="/registrar">Criar conta</Link>
-        </p>
-      </section>
-    </main>
+            <button
+              type="button"
+              className={styles.passwordToggle}
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+              title={showPassword ? "Ocultar senha" : "Mostrar senha"}
+            >
+              {showPassword ? <FaEyeSlash aria-hidden="true" /> : <FaEye aria-hidden="true" />}
+            </button>
+          </span>
+        </label>
+        <div className={styles.formMeta}>
+          <span className={styles.secureHint}>Seus dados ficam sob seu controle.</span>
+          <button type="button" className={styles.textAction} onClick={handleForgotPassword}>Esqueci minha senha</button>
+        </div>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+        <button type="submit" className={styles.submit} disabled={isSubmitting}>
+          {isSubmitting ? "Entrando..." : "Entrar na conta"}
+        </button>
+      </form>
+      <p className={styles.footer}>Ainda não tem uma conta? <Link to="/registrar">Criar conta</Link></p>
+    </FinanceShell>
   );
 }
 

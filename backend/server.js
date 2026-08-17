@@ -47,13 +47,16 @@ function validateTransactionInput(body, scheduled = false) {
   const amount = Number(body?.amount);
   const description = String(body?.description || "").trim();
   const category = String(body?.category || "").trim();
+  const notes = String(body?.notes || "").trim();
   const date = toIsoDate(scheduled ? body?.nextDate : body?.date);
   const recurrence = scheduled ? body?.recurrence : null;
 
-  if (!["income", "expense"].includes(type)) return "Tipo de transação inválido.";
+  const allowedTypes = scheduled ? ["income", "expense"] : ["income", "expense", "investment"];
+  if (!allowedTypes.includes(type)) return "Tipo de transação inválido.";
   if (!validMoney(amount)) return "O valor deve ser maior que zero.";
   if (!description || description.length > 300) return "A descrição deve ter entre 1 e 300 caracteres.";
   if (!category || category.length > 100) return "A categoria deve ter entre 1 e 100 caracteres.";
+  if (notes.length > 500) return "As observações devem ter no máximo 500 caracteres.";
   if (!date) return "A data informada é inválida.";
   if (scheduled && !["one-time", "monthly"].includes(recurrence)) return "A recorrência informada é inválida.";
 
@@ -73,6 +76,7 @@ function serializeTransaction(row) {
     amount: decimal(row.amount),
     description: row.description,
     category: row.category,
+    notes: row.notes || "",
     date: row.transaction_date,
     createdAt: row.created_at,
   };
@@ -92,6 +96,7 @@ function sanitizeImportedTransaction(transaction) {
     amount: transaction?.amount,
     description: transaction?.description,
     category: transaction?.category,
+    notes: transaction?.notes,
     date: transaction?.date,
   };
 }
@@ -376,6 +381,7 @@ app.post("/api/statement/import/confirm", authenticate, asyncRoute(async (req, r
       amount: Number(transaction.amount),
       description: String(transaction.description).trim(),
       category: String(transaction.category).trim(),
+      notes: transaction.notes ? String(transaction.notes).trim().slice(0, 500) : null,
       transaction_date: transaction.date,
     })))
     .select();
@@ -392,7 +398,7 @@ app.post("/api/transactions", authenticate, asyncRoute(async (req, res) => {
   const validationError = validateTransactionInput(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
 
-  const { type, amount, description, category, date } = req.body;
+  const { type, amount, description, category, notes, date } = req.body;
   const { data, error } = await getSupabaseAdmin()
     .from("transactions")
     .insert({
@@ -401,6 +407,7 @@ app.post("/api/transactions", authenticate, asyncRoute(async (req, res) => {
       amount: Number(amount),
       description: String(description).trim(),
       category: String(category).trim(),
+      notes: notes ? String(notes).trim().slice(0, 500) : null,
       transaction_date: date,
     })
     .select()
@@ -413,7 +420,7 @@ app.patch("/api/transactions/:id", authenticate, asyncRoute(async (req, res) => 
   const validationError = validateTransactionInput(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
 
-  const { type, amount, description, category, date } = req.body;
+  const { type, amount, description, category, notes, date } = req.body;
   const { data, error } = await getSupabaseAdmin()
     .from("transactions")
     .update({
@@ -421,6 +428,7 @@ app.patch("/api/transactions/:id", authenticate, asyncRoute(async (req, res) => 
       amount: Number(amount),
       description: String(description).trim(),
       category: String(category).trim(),
+      notes: notes ? String(notes).trim().slice(0, 500) : null,
       transaction_date: date,
     })
     .eq("id", req.params.id)

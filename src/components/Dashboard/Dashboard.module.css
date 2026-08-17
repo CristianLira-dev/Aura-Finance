@@ -510,6 +510,7 @@ td small {
 }
 
 .amount.income { color: var(--movement-color, var(--color-success)); }
+.amount.investment,
 .amount.investment-transfer,
 .amount.box-created { color: var(--movement-color, var(--color-accent-blue)); }
 

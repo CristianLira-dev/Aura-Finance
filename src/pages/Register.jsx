@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { FaArrowLeft } from "react-icons/fa";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import styles from "./Auth.module.css";
+import FinanceShell from "../components/FinanceShell/FinanceShell";
 import { getApiBase } from "../lib/apiBase";
+import styles from "./Auth.module.css";
 
 function Register() {
   const navigate = useNavigate();
@@ -11,7 +12,10 @@ function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -22,9 +26,9 @@ function Register() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
-      const API_BASE = getApiBase();
-      const response = await fetch(API_BASE + "/api/register", {
+      const response = await fetch(getApiBase() + "/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password }),
@@ -32,7 +36,7 @@ function Register() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || "Erro ao registrar usuário.");
+        setError(data.error || "Não foi possível criar sua conta.");
         return;
       }
 
@@ -41,70 +45,99 @@ function Register() {
       localStorage.setItem("authEmail", email);
       navigate(location.state?.from?.pathname || "/aura", { replace: true });
     } catch {
-      setError("Erro ao conectar com o servidor.");
+      setError("Não foi possível conectar ao servidor. Tente novamente.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <main className={styles.page}>
-      <div className={styles.contentBackLink}>
-        <Link to="/" className={styles.backLink}>
-          <FaArrowLeft aria-hidden="true" />
-          Voltar
-        </Link>
+    <FinanceShell
+      visualMode="login"
+      topActionLabel="Entrar"
+      topActionTo="/login"
+      topActionIcon="left"
+    >
+      <div className={styles.formIntro}>
+        <p className={styles.formEyebrow}>COMECE COM CLAREZA</p>
+        <h1 id="register-title" className={styles.title}>Criar sua conta</h1>
+        <p className={styles.description}>Uma base simples para organizar suas escolhas e construir mais tranquilidade financeira.</p>
       </div>
-      <section className={styles.card} aria-labelledby="register-title">
-        <div className={styles.brand}>
-          <span className={styles.mark}>A</span>
-          Aura Finance
-        </div>
-        <h1 id="register-title" className={styles.title}>Criar conta</h1>
-        <p className={styles.description}>Comece a organizar suas decisões financeiras em um só lugar.</p>
-        <form onSubmit={handleSubmit} className={styles.form}>
-          <label className={styles.field}>
-            Nome
+
+      <form onSubmit={handleSubmit} className={styles.form} aria-labelledby="register-title">
+        <label className={styles.field}>
+          <span>Nome</span>
+          <input
+            type="text"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Como podemos chamar você?"
+            autoComplete="name"
+            required
+          />
+        </label>
+        <label className={styles.field}>
+          <span>E-mail</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="voce@exemplo.com"
+            autoComplete="email"
+            required
+          />
+        </label>
+        <label className={styles.field}>
+          <span>Senha</span>
+          <span className={styles.passwordShell}>
             <input
-              type="text"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-            />
-          </label>
-          <label className={styles.field}>
-            E-mail
-            <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </label>
-          <label className={styles.field}>
-            Senha
-            <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              placeholder="Crie uma senha segura"
+              autoComplete="new-password"
               required
             />
-          </label>
-          <label className={styles.field}>
-            Confirmar senha
+            <button
+              type="button"
+              className={styles.passwordToggle}
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+              title={showPassword ? "Ocultar senha" : "Mostrar senha"}
+            >
+              {showPassword ? <FaEyeSlash aria-hidden="true" /> : <FaEye aria-hidden="true" />}
+            </button>
+          </span>
+        </label>
+        <label className={styles.field}>
+          <span>Confirmar senha</span>
+          <span className={styles.passwordShell}>
             <input
-              type="password"
+              type={showConfirmPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
+              placeholder="Repita sua senha"
+              autoComplete="new-password"
               required
             />
-          </label>
-          {error && <p className={styles.error}>{error}</p>}
-          <button type="submit" className={styles.submit}>Criar conta</button>
-        </form>
-        <p className={styles.footer}>
-          Já tem conta? <Link to="/login">Entrar</Link>
-        </p>
-      </section>
-    </main>
+            <button
+              type="button"
+              className={styles.passwordToggle}
+              onClick={() => setShowConfirmPassword((visible) => !visible)}
+              aria-label={showConfirmPassword ? "Ocultar confirmação de senha" : "Mostrar confirmação de senha"}
+              title={showConfirmPassword ? "Ocultar confirmação de senha" : "Mostrar confirmação de senha"}
+            >
+              {showConfirmPassword ? <FaEyeSlash aria-hidden="true" /> : <FaEye aria-hidden="true" />}
+            </button>
+          </span>
+        </label>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+        <button type="submit" className={styles.submit} disabled={isSubmitting}>
+          {isSubmitting ? "Criando conta..." : "Criar conta"}
+        </button>
+      </form>
+      <p className={styles.footer}>Já tem uma conta? <Link to="/login">Entrar</Link></p>
+    </FinanceShell>
   );
 }
 

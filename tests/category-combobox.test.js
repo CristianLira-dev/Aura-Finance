@@ -13,6 +13,12 @@ describe("CategoryCombobox", () => {
     expect(getCategorySuggestions("income", "sal").map((option) => option.value)).toEqual(["Salário"]);
   });
 
+  it("oferece 10 categorias para investimentos", () => {
+    expect(categoryOptions.investment).toHaveLength(10);
+    expect(getCategorySuggestions("investment", "").map((option) => option.value)).toEqual(categoryOptions.investment);
+    expect(getCategorySuggestions("investment", "tes").map((option) => option.value)).toEqual(["Tesouro Direto"]);
+  });
+
   it("filtra as sugestões e permite uma categoria personalizada", () => {
     expect(getCategorySuggestions("expense", "mor").map((option) => option.value)).toEqual(["Moradia"]);
     expect(getCategorySuggestions("expense", "Pets")).toEqual([

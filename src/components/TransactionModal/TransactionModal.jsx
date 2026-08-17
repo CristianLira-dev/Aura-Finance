@@ -13,6 +13,7 @@ const getToday = () => new Date().toISOString().split("T")[0];
 const transactionTypeOptions = [
   { value: "expense", label: "Despesa" },
   { value: "income", label: "Receita" },
+  { value: "investment", label: "Investimento" },
 ];
 
 const scheduleTypeOptions = [
@@ -40,6 +41,7 @@ function TransactionModal({
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
+  const [notes, setNotes] = useState("");
   const [date, setDate] = useState(getToday());
   const [scheduleType, setScheduleType] = useState("none");
   const [nextDate, setNextDate] = useState(getToday());
@@ -59,6 +61,7 @@ function TransactionModal({
       setAmount(transaction.amount ?? "");
       setDescription(transaction.description || "");
       setCategory(transaction.category || "");
+      setNotes(transaction.notes || "");
       setDate(transaction.date || transaction.nextDate || getToday());
       setScheduleType(transaction.nextDate ? "scheduled" : "none");
       setNextDate(transaction.nextDate || getToday());
@@ -75,6 +78,7 @@ function TransactionModal({
     setAmount("");
     setDescription("");
     setCategory("");
+    setNotes("");
     setDate(getToday());
     setScheduleType("none");
     setNextDate(getToday());
@@ -82,6 +86,10 @@ function TransactionModal({
     setAiDescription("");
     setAiError("");
   };
+
+  useEffect(() => {
+    if (type === "investment") setScheduleType("none");
+  }, [type]);
 
   const handleClose = () => {
     resetForm();
@@ -137,7 +145,7 @@ function TransactionModal({
       return;
     }
 
-    const effectiveDescription = description || category || (type === "expense" ? "Despesa" : "Receita");
+    const effectiveDescription = description || category || (type === "expense" ? "Despesa" : type === "investment" ? "Investimento" : "Receita");
 
     if (isEditing) {
       try {
@@ -161,6 +169,7 @@ function TransactionModal({
             amount: Number(amount),
             description: effectiveDescription,
             category,
+            notes,
             date,
           });
           notify({
@@ -187,6 +196,7 @@ function TransactionModal({
           amount: Number(amount),
           description: effectiveDescription,
           category,
+          notes,
           date,
         });
         notify({
@@ -338,7 +348,7 @@ function TransactionModal({
                   ariaLabelledBy="transaction-schedule-label"
                   value={scheduleType}
                   onChange={setScheduleType}
-                  options={scheduleTypeOptions}
+                  options={type === "investment" ? [scheduleTypeOptions[0]] : scheduleTypeOptions}
                 />
               </div>
             )}
@@ -375,6 +385,17 @@ function TransactionModal({
                   />
               </div>
             )}
+            <div className={styles.formGroup}>
+              <label htmlFor="transaction-notes">Observações (opcional)</label>
+              <textarea
+                id="transaction-notes"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Adicione um contexto para lembrar depois"
+                maxLength={500}
+                rows="3"
+              />
+            </div>
             <button type="submit" className={styles.submitButton}>
               {isEditing ? "Salvar alterações" : "Adicionar"}
             </button>

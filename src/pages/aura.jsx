@@ -126,7 +126,10 @@ function Aura() {
     .reduce((total, transaction) => total + transaction.amount, 0);
   const totalInvested = investmentBoxes
     .filter((box) => box.active)
-    .reduce((total, box) => total + box.amount, 0);
+    .reduce((total, box) => total + box.amount, 0)
+    + transactions
+      .filter((transaction) => transaction.type === "investment")
+      .reduce((total, transaction) => total + transaction.amount, 0);
   const availableBalance = totalIncome - totalExpense - totalInvested;
 
   const handleAddTransaction = async (newTransaction) => {

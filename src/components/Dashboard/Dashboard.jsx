@@ -130,6 +130,7 @@ function Dashboard({
   const recordDetails = {
     income: { label: "Receita", status: "Recebido", amountPrefix: "+" },
     expense: { label: "Despesa", status: "Pago", amountPrefix: "-" },
+    investment: { label: "Investimento", status: "Aplicado", amountPrefix: "-" },
     "investment-transfer": {
       label: "Investimento",
       status: "Transferido",
@@ -276,7 +277,7 @@ function Dashboard({
           </td>
           <td
             className={`${styles.amount} ${styles[record.recordType]}`}
-            style={{ "--movement-color": record.recordType === "income" ? movementColors.income : record.recordType === "expense" ? movementColors.expense : record.recordType === "investment-transfer" || record.recordType === "box-created" ? movementColors.investment : movementColors.transfer }}
+            style={{ "--movement-color": record.recordType === "income" ? movementColors.income : record.recordType === "expense" ? movementColors.expense : record.recordType === "investment" || record.recordType === "investment-transfer" || record.recordType === "box-created" ? movementColors.investment : movementColors.transfer }}
           >
             {isPrivate
               ? privacyMask

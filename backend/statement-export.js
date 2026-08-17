@@ -52,7 +52,7 @@ function normalizeTransactions(transactions) {
   return [...transactions]
     .map((transaction) => ({
       id: transaction.id,
-      type: transaction.type === "income" ? "income" : "expense",
+      type: transaction.type === "income" ? "income" : transaction.type === "investment" ? "investment" : "expense",
       amount: Math.abs(Number(transaction.amount) || 0),
       description: String(transaction.description || "Sem descrição").trim(),
       category: String(transaction.category || "Sem categoria").trim(),
@@ -91,7 +91,7 @@ export function buildCsv(transactions, { from, to }) {
     const movement = movementAmount(transaction);
     lines.push([
       formatDate(transaction.date),
-      transaction.type === "income" ? "Receita" : "Despesa",
+      transaction.type === "income" ? "Receita" : transaction.type === "investment" ? "Investimento" : "Despesa",
       transaction.description,
       transaction.category,
       formatCsvNumber(transaction.amount),

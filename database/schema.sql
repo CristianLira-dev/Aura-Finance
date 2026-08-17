@@ -6,10 +6,11 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE IF NOT EXISTS public.transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  type VARCHAR(10) NOT NULL CHECK (type IN ('income', 'expense')),
+  type VARCHAR(10) NOT NULL CHECK (type IN ('income', 'expense', 'investment')),
   amount NUMERIC(14, 2) NOT NULL CHECK (amount > 0),
   description VARCHAR(300) NOT NULL,
   category VARCHAR(100) NOT NULL,
+  notes VARCHAR(500),
   transaction_date DATE NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -23,6 +23,18 @@ export const categoryOptions = {
     "Bônus",
     "Outros",
   ],
+  investment: [
+    "Ações",
+    "Fundos imobiliários",
+    "Renda fixa",
+    "Tesouro Direto",
+    "Criptomoedas",
+    "Previdência",
+    "Poupança",
+    "ETFs",
+    "Câmbio",
+    "Outros",
+  ],
 };
 
 export function normalize(value) {
