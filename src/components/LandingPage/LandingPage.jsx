@@ -271,16 +271,10 @@ function DemoSpendingChart({ period }) {
   );
 }
 
-const dashboardSteps = [
-  { id: 0, label: "Visão geral" },
-  { id: 1, label: "Evolução financeira" },
-  { id: 2, label: "Receitas e movimentações" },
-];
-
 const dashboardTourSteps = [
-  { key: "summary", title: "Resumo em um olhar", description: "Os cards mostram saldo, receitas, despesas e economia para você entender o momento financeiro rapidamente." },
-  { key: "controls", title: "Filtros que acompanham seu ritmo", description: "Alterne o período e o tipo de movimentação para explorar uma leitura mais específica do dashboard." },
-  { key: "projection", title: "Próximos passos visíveis", description: "As projeções indicam como saldo, economia e receitas podem evoluir mantendo o ritmo atual." },
+  { key: "overview", title: "1/3 · Visão geral", description: "Comece pelo resumo completo: indicadores, gráficos e movimentações em uma única leitura do seu momento financeiro." },
+  { key: "evolution", title: "2/3 · Evolução financeira", description: "Agora veja exclusivamente como o saldo evolui e como as despesas se distribuem por categoria ao longo do período." },
+  { key: "movements", title: "3/3 · Receitas e movimentações", description: "Finalize comparando receitas e despesas e revisando os lançamentos recentes da demonstração." },
 ];
 
 function TourTooltip({ step, currentIndex, onBack, onNext, onClose }) {
@@ -301,8 +295,8 @@ function TourTooltip({ step, currentIndex, onBack, onNext, onClose }) {
 function DashboardVisual() {
   const [activePeriod, setActivePeriod] = useState("month");
   const [activeFilter, setActiveFilter] = useState("all");
-  const [activeStage, setActiveStage] = useState(0);
   const [tourStepIndex, setTourStepIndex] = useState(-1);
+  const activeStage = tourStepIndex >= 0 ? tourStepIndex : 0;
   const period = dashboardDemoPeriods[activePeriod];
   const tourStep = tourStepIndex >= 0 ? dashboardTourSteps[tourStepIndex] : null;
   const startTour = () => setTourStepIndex(0);
@@ -360,10 +354,10 @@ function DashboardVisual() {
         </aside>
           <div className={`${styles.visualContent} ${styles.demoContentAnimated}`} key={`${activeStage}-${activePeriod}-${activeFilter}`}>
             <div className={styles.visualHeading}>
-              <div><small>Visão financeira</small><strong>{dashboardSteps[activeStage].label}</strong></div>
+              <div><small>Visão financeira</small><strong>{tourStep?.title || dashboardTourSteps[0].title}</strong></div>
               <span className={styles.visualDate}>{period.label}</span>
             </div>
-            <div className={`${styles.demoControlBar} ${tourStep?.key === "controls" ? styles.tourTarget : ""}`}>
+            <div className={styles.demoControlBar}>
               <div className={styles.demoPeriodTabs} role="group" aria-label="Selecionar período demonstrativo">
                 {periodOptions.map((option) => <button type="button" key={option.id} className={activePeriod === option.id ? styles.demoTabActive : ""} onClick={() => setActivePeriod(option.id)} aria-pressed={activePeriod === option.id}>{option.label}</button>)}
               </div>
@@ -374,7 +368,7 @@ function DashboardVisual() {
 
             {activeStage === 0 && (
               <>
-                <div className={`${styles.visualMetrics} ${tourStep?.key === "summary" ? styles.tourTarget : ""}`}>
+                <div className={`${styles.visualMetrics} ${tourStep?.key === "overview" ? styles.tourTarget : ""}`}>
                   <DemoMetric label="Saldo disponível" value={period.metrics.balance} delta={period.deltas.balance} tone="demoBalance" />
                   <DemoMetric label="Receitas" value={period.metrics.income} delta={period.deltas.income} tone="demoIncome" />
                   <DemoMetric label="Despesas" value={period.metrics.expense} delta={period.deltas.expense} tone="demoExpense" />
@@ -405,7 +399,7 @@ function DashboardVisual() {
             )}
 
             {activeStage === 1 && (
-              <div className={`${styles.visualStagePanel} ${tourStep?.key === "projection" ? styles.tourTarget : ""}`}>
+              <div className={`${styles.visualStagePanel} ${tourStep?.key === "evolution" ? styles.tourTarget : ""}`}>
                 <div className={styles.visualStageIntro}><span>Leitura do período</span><small>Dados demonstrativos otimistas</small></div>
                 <div className={styles.visualMainGrid}>
                   <div className={`${styles.visualPanel} ${styles.visualEvolutionPanel}`}>
@@ -422,7 +416,7 @@ function DashboardVisual() {
             )}
 
             {activeStage === 2 && (
-              <div className={styles.visualStagePanel}>
+              <div className={`${styles.visualStagePanel} ${tourStep?.key === "movements" ? styles.tourTarget : ""}`}>
                 <div className={styles.visualStageIntro}><span>Movimentações do período</span><small>Registros fictícios para demonstração</small></div>
                 <div className={styles.visualBottomGrid}>
                   <div className={`${styles.visualPanel} ${styles.visualActivity}`}>
@@ -437,13 +431,6 @@ function DashboardVisual() {
               </div>
             )}
 
-            <nav className={styles.visualStepNavigation} aria-label="Etapas do dashboard demonstrativo">
-              <button type="button" className={styles.stepNavButton} onClick={() => setActiveStage((current) => Math.max(0, current - 1))} disabled={activeStage === 0} aria-label="Voltar para a etapa anterior">Anterior</button>
-              <div className={styles.visualStepIndicators} role="tablist" aria-label="Selecionar etapa do dashboard">
-                {dashboardSteps.map((step) => <button type="button" key={step.id} className={`${styles.visualStepIndicator} ${activeStage === step.id ? styles.visualStepIndicatorActive : ""}`} onClick={() => setActiveStage(step.id)} role="tab" aria-selected={activeStage === step.id} aria-label={`Ir para ${step.label}`}><span>{step.id + 1}/3</span><small>{step.label}</small></button>)}
-              </div>
-              <button type="button" className={`${styles.stepNavButton} ${styles.stepNavPrimary}`} onClick={() => setActiveStage((current) => current < dashboardSteps.length - 1 ? current + 1 : 0)}>{activeStage === dashboardSteps.length - 1 ? "Visão geral" : "Próximo"}</button>
-            </nav>
           </div>
       </div>
       <div className={styles.floatCard}><span className={styles.floatIcon}><FaShieldAlt /></span><span><small>Privacidade ativa</small><strong>Seus dados sob controle</strong></span></div>
