@@ -8,7 +8,7 @@
   isolation: isolate;
   padding: 34px 42px 30px;
   color: #f4f7f5;
-  background: #0b1110;
+  background: #050a08;
 }
 
 .visualPanel::before,
@@ -19,36 +19,41 @@
 }
 
 .visualPanel::before {
-  top: 19%;
+  top: 10%;
   left: -16%;
   z-index: -1;
   width: 68%;
   aspect-ratio: 1;
-  border: 1px solid rgba(62, 207, 142, 0.15);
+  border: 1px solid rgba(62, 207, 142, 0.16);
   border-radius: 50%;
-  box-shadow: 0 0 0 34px rgba(62, 207, 142, 0.035), 0 0 0 68px rgba(62, 207, 142, 0.018);
+  background: #0b241a;
+  box-shadow: 0 0 0 34px rgba(62, 207, 142, 0.04), 0 0 0 68px rgba(62, 207, 142, 0.02);
+  filter: blur(1px);
+  opacity: 0.72;
 }
 
 .visualPanel::after {
-  right: 9%;
-  bottom: 20%;
+  right: 8%;
+  bottom: 19%;
   z-index: -1;
-  width: 20%;
-  height: 1px;
-  background: rgba(117, 170, 249, 0.55);
-  box-shadow: 0 -11px 0 rgba(117, 170, 249, 0.18), 0 11px 0 rgba(117, 170, 249, 0.18);
+  width: 22%;
+  height: 2px;
+  background: #2e9d70;
+  box-shadow: 0 -12px 0 rgba(46, 157, 112, 0.18), 0 12px 0 rgba(46, 157, 112, 0.18), 0 0 22px rgba(62, 207, 142, 0.42);
+  opacity: 0.82;
 }
 
 .visualOrb {
   position: absolute;
-  top: 9%;
-  right: -15%;
+  top: 6%;
+  right: -16%;
   z-index: -1;
-  width: 42%;
+  width: 44%;
   aspect-ratio: 1;
-  border: 1px solid rgba(62, 207, 142, 0.17);
+  border: 1px solid rgba(62, 207, 142, 0.2);
   border-radius: 50%;
-  box-shadow: 0 0 70px rgba(62, 207, 142, 0.08);
+  background: #06120d;
+  box-shadow: 0 0 64px rgba(62, 207, 142, 0.17), inset 0 0 28px rgba(2, 8, 5, 0.65);
   pointer-events: none;
 }
 
@@ -106,36 +111,73 @@
   height: 6px;
   border-radius: 50%;
   background: #3ecf8e;
-  box-shadow: 0 0 0 4px rgba(62, 207, 142, 0.1);
+  box-shadow: 0 0 0 4px rgba(62, 207, 142, 0.12), 0 0 14px rgba(62, 207, 142, 0.48);
 }
 
 .referenceVisual {
+  position: relative;
   display: flex;
   flex: 1;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   width: min(100%, 520px);
   min-height: 0;
   margin: 18px auto 0;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(62, 207, 142, 0.22);
   border-radius: 18px;
-  background: #06100d;
-  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: #020705;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.44), 0 0 34px rgba(12, 83, 56, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.referenceVisual::before,
+.referenceVisual::after {
+  position: absolute;
+  z-index: 0;
+  content: "";
+  pointer-events: none;
+}
+
+.referenceVisual::before {
+  bottom: 4%;
+  left: 10%;
+  width: 44%;
+  height: 45%;
+  border-radius: 50%;
+  background: #0d4a34;
+  box-shadow: 0 0 54px 22px rgba(13, 74, 52, 0.36);
+  filter: blur(38px);
+  opacity: 0.9;
+}
+
+.referenceVisual::after {
+  right: 6%;
+  bottom: -8%;
+  width: 30%;
+  height: 68%;
+  border-radius: 50%;
+  background: #010302;
+  box-shadow: 0 0 48px 20px rgba(1, 3, 2, 0.88);
+  filter: blur(26px);
+  opacity: 0.88;
 }
 
 .referenceVisual img {
+  position: relative;
+  z-index: 1;
   display: block;
+  align-self: flex-end;
   width: 100%;
-  height: auto;
-  max-height: min(72vh, 690px);
+  height: 100%;
+  max-height: none;
   object-fit: contain;
-  object-position: center;
+  object-position: center bottom;
+  filter: saturate(1.08) contrast(1.06) brightness(0.97) drop-shadow(0 22px 22px rgba(0, 0, 0, 0.5));
 }
 
 .visualFooter {
-  margin-top: 14px;
-  padding-top: 16px;
+  margin-top: 12px;
+  padding-top: 14px;
   color: #69746e;
   font-family: var(--font-code);
   font-size: 0.62rem;
@@ -180,6 +222,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .referenceVisual img {
-    scroll-behavior: auto;
+    filter: saturate(1.04) contrast(1.03) brightness(0.98) drop-shadow(0 18px 18px rgba(0, 0, 0, 0.42));
   }
 }
