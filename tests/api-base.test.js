@@ -10,6 +10,11 @@ describe("origem da API", () => {
     expect(normalizeApiBase("http://localhost:3001", { hostname: "localhost" })).toBe("http://localhost:3001");
   });
 
+  it("usa o backend local padrão quando VITE_API_URL não foi definido", () => {
+    expect(normalizeApiBase("", { hostname: "localhost" })).toBe("http://localhost:3001");
+    expect(normalizeApiBase("", { hostname: "127.0.0.1" })).toBe("http://localhost:3001");
+  });
+
   it("remove barras e o sufixo /api de uma API remota", () => {
     expect(normalizeApiBase("https://api.aura.finance/api/", { hostname: "aura-finance.vercel.app" })).toBe("https://api.aura.finance");
   });

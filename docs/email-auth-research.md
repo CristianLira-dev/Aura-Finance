@@ -22,3 +22,11 @@ A recuperação de senha usará um token de uso único gerado pelo Supabase Admi
 - `/forgot-password` carregou no shell de autenticação compacto, com campo de e-mail, botão de envio, retorno para login e composição em dois painéis sem rolagem externa.
 - `/resetpassword?email_client=...&token_hash=...` carregou os campos de nova senha e confirmação, usando os parâmetros da URL sem exibir o token na interface.
 - A validação foi feita em 18/08/2026 no ambiente local `http://localhost:5173`.
+
+## Diagnóstico do 404 no fluxo de verificação
+
+A causa foi identificada no ambiente local: `VITE_API_URL` não estava definido no arquivo `.env`, então `getApiBase()` retornava uma string vazia e a tela chamava `/api/auth/verify-email` no Vite em `localhost:5173`. O Vite respondia 404 porque o backend Express está em `localhost:3001`.
+
+Foi adicionado um fallback seguro em `src/lib/apiBase.js`: quando a página está em `localhost` ou `127.0.0.1` e `VITE_API_URL` não existe, a API padrão passa a ser `http://localhost:3001`. Em páginas publicadas, a API continua relativa para funcionar com o handler serverless.
+
+A validação local com `invalid@example.com` e código `12345` deixou de retornar 404 e passou a retornar a resposta funcional `Código inválido ou expirado.` do backend, confirmando que a rota foi alcançada corretamente.
