@@ -53,16 +53,29 @@ function getEmailPayload({ to, subject, text, html }) {
   return payload;
 }
 
+function normalizeResendError(error) {
+  const providerMessage = String(error?.message || "");
+  const isTestRecipientRestriction = /only send testing emails to your own email address|verify a domain at resend\.com\/domains/i.test(providerMessage);
+
+  if (isTestRecipientRestriction) {
+    const friendlyError = new Error("O Resend está em modo de teste e só permite enviar para o e-mail autorizado da sua conta. Para enviar para clientes, verifique um domínio no Resend e use um remetente desse domínio.");
+    friendlyError.code = "RESEND_TEST_RECIPIENT_RESTRICTED";
+    friendlyError.cause = error;
+    return friendlyError;
+  }
+
+  const wrappedError = new Error(providerMessage || "O Resend recusou o envio do e-mail.");
+  wrappedError.code = error?.name || "RESEND_ERROR";
+  wrappedError.cause = error;
+  return wrappedError;
+}
+
 async function sendResendEmail({ to, subject, text, html }) {
   const resend = getResendClient();
   if (!resend) return { sent: false, skipped: true, reason: "API_KEY_RESEND não configurada." };
 
   const { data, error } = await resend.emails.send(getEmailPayload({ to, subject, text, html }));
-  if (error) {
-    const wrappedError = new Error(error.message || "O Resend recusou o envio do e-mail.");
-    wrappedError.code = error.name || "RESEND_ERROR";
-    throw wrappedError;
-  }
+  if (error) throw normalizeResendError(error);
 
   return { sent: true, id: data?.id || null };
 }

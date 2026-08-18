@@ -80,4 +80,20 @@ describe("Resend email service", () => {
 
     await expect(sendWelcomeEmail({ to: "cristian@example.com", name: "Cristian" })).rejects.toThrow("Remetente inválido");
   });
+
+  it("explains the Resend testing-recipient restriction", async () => {
+    process.env.API_KEY_RESEND = "re_test_key";
+    sendMock.mockResolvedValueOnce({
+      data: null,
+      error: {
+        name: "validation_error",
+        message: "You can only send testing emails to your own email address (cristianfilho2008@outlook.com). To send emails to other recipients, please verify a domain at resend.com/domains.",
+      },
+    });
+
+    await expect(sendWelcomeEmail({ to: "cliente@example.com", name: "Cliente" })).rejects.toMatchObject({
+      code: "RESEND_TEST_RECIPIENT_RESTRICTED",
+      message: "O Resend está em modo de teste e só permite enviar para o e-mail autorizado da sua conta. Para enviar para clientes, verifique um domínio no Resend e use um remetente desse domínio.",
+    });
+  });
 });

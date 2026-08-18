@@ -42,3 +42,9 @@ A instrumentação temporária do fetch e o clique real no botão `Confirmar e-m
 ## Reprodução do endpoint informado pelo usuário
 
 O POST exato `http://localhost:3001/api/auth/request-password-reset` foi reproduzido na instância Express iniciada às 15:44:37. A rota respondeu `503 Service Unavailable` com `Configure API_KEY_RESEND para ativar os e-mails de autenticação.`; não respondeu 404. A tela `/forgot-password` também exibiu essa mensagem após o envio do formulário. O endpoint `POST /api/auth/verify-email` respondeu `400` para dados inválidos.
+
+## Restrição de destinatários em modo de teste do Resend
+
+O Resend recusou o envio para destinatários de clientes porque a conta ainda está no modo de teste. Nesse modo, o destinatário precisa ser o e-mail autorizado da própria conta; o envio para clientes exige um domínio verificado e um remetente pertencente a esse domínio.
+
+O serviço `backend/email.js` agora converte essa resposta do provedor em uma mensagem localizada e acionável: o usuário é informado de que deve usar o e-mail autorizado para testes ou verificar um domínio para produção. O teste cobre o código `RESEND_TEST_RECIPIENT_RESTRICTED` sem expor o texto cru do provedor na interface.
