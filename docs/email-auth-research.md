@@ -30,3 +30,15 @@ A causa foi identificada no ambiente local: `VITE_API_URL` não estava definido 
 Foi adicionado um fallback seguro em `src/lib/apiBase.js`: quando a página está em `localhost` ou `127.0.0.1` e `VITE_API_URL` não existe, a API padrão passa a ser `http://localhost:3001`. Em páginas publicadas, a API continua relativa para funcionar com o handler serverless.
 
 A validação local com `invalid@example.com` e código `12345` deixou de retornar 404 e passou a retornar a resposta funcional `Código inválido ou expirado.` do backend, confirmando que a rota foi alcançada corretamente.
+
+## Segunda reprodução do 404
+
+A tela continua sendo servida por `http://localhost:5173`. Foi preparada uma comparação entre o caminho relativo `/api/auth/verify-email` e o caminho absoluto `http://localhost:3001/api/auth/verify-email`; a próxima etapa é capturar os corpos e status retornados para confirmar se há cache de bundle ou processo Vite antigo.
+
+A comparação no console retornou `400 {"error":"Código inválido ou expirado."}` para `/api/auth/verify-email` e para `http://localhost:3001/api/auth/verify-email`, enquanto `/api/auth/resend-verification` retornou `200` nos dois caminhos. Portanto, o processo atualmente ativo não apresenta 404 nessas rotas; um 404 persistente no navegador do usuário indica bundle/cache antigo, outra URL de endpoint ou outro processo/porta diferente do ambiente validado.
+
+A instrumentação temporária do fetch e o clique real no botão `Confirmar e-mail` exibiram `Código inválido ou expirado.` sem 404. A tela está usando o ambiente `http://localhost:5173` com backend `http://localhost:3001` ativo. Também foram encontrados dois processos antigos de desenvolvimento; a instância duplicada foi encerrada, mantendo apenas um Vite e um Express ativos.
+
+## Reprodução do endpoint informado pelo usuário
+
+O POST exato `http://localhost:3001/api/auth/request-password-reset` foi reproduzido na instância Express iniciada às 15:44:37. A rota respondeu `503 Service Unavailable` com `Configure API_KEY_RESEND para ativar os e-mails de autenticação.`; não respondeu 404. A tela `/forgot-password` também exibiu essa mensagem após o envio do formulário. O endpoint `POST /api/auth/verify-email` respondeu `400` para dados inválidos.

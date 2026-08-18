@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run dev:web\" \"npm run dev:api\"",
-    "dev:api": "node backend/server.js",
+    "dev:api": "node --watch backend/server.js",
     "dev:web": "vite",
     "dev:full": "npm run dev",
     "test": "vitest run tests",
