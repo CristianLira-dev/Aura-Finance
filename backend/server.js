@@ -10,6 +10,7 @@ import {
 import { buildCsv, buildOfx, buildPdf } from "./statement-export.js";
 import { normalizeDescription, parseStatement, parseStatementPdf } from "./statement-import.js";
 import { enrichTransactionsWithOllama } from "./ollama.js";
+import { sendWelcomeEmail } from "./email.js";
 
 validateSupabaseEnvironment();
 
@@ -190,9 +191,14 @@ app.post("/api/register", asyncRoute(async (req, res) => {
       throw new Error(sessionError?.message || "A conta foi criada, mas não foi possível iniciar a sessão.");
     }
 
+    const registeredName = created.user.user_metadata?.name || name;
+    void sendWelcomeEmail({ to: email, name: registeredName }).catch((sendError) => {
+      console.warn("[Email] Falha ao enviar boas-vindas:", sendError.message);
+    });
+
     return res.status(201).json({
       token: sessionData.session.access_token,
-      name: created.user.user_metadata?.name || name,
+      name: registeredName,
     });
   }
 
@@ -203,6 +209,10 @@ app.post("/api/register", asyncRoute(async (req, res) => {
   });
 
   if (error) return res.status(400).json({ error: error.message });
+
+  void sendWelcomeEmail({ to: email, name }).catch((sendError) => {
+    console.warn("[Email] Falha ao enviar boas-vindas:", sendError.message);
+  });
 
   if (!data.session) {
     return res.status(201).json({
