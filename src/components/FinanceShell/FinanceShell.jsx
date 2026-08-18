@@ -16,6 +16,15 @@ function FinanceShell({ children, visualMode = "login", topActionLabel, topActio
               <span>AuraFinance</span>
             </Link>
             <div className={styles.headerActions}>
+              <Link
+                to="/"
+                className={styles.topAction}
+                aria-label="Voltar para a Landing Page"
+                title="Voltar para a Landing Page"
+              >
+                <FaArrowLeft aria-hidden="true" />
+                <span>Voltar</span>
+              </Link>
               <ThemeToggle compact />
               <Link to={topActionTo} className={styles.topAction}>
                 <span>{topActionLabel}</span>
