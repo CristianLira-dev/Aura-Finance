@@ -16,11 +16,11 @@ const visualCopy = {
 
 const chartPoints = "0,111 36,96 72,103 108,76 144,83 180,56 216,63 252,38 288,46 324,18";
 
-function FinanceVisualPanel({ mode = "login" }) {
+function FinanceVisualPanel({ mode = "login", compact = false }) {
   const copy = visualCopy[mode] || visualCopy.login;
 
   return (
-    <aside className={styles.visualPanel} aria-label="Apresentação do AuraFinance">
+    <aside className={`${styles.visualPanel} ${compact ? styles.compactVisualPanel : ""}`} aria-label="Apresentação do AuraFinance">
       <div className={styles.visualOrb} aria-hidden="true" />
       <div className={styles.visualHeader}>
         <span className={styles.visualBrand}><span className={styles.visualMark}>A</span>AuraFinance</span>

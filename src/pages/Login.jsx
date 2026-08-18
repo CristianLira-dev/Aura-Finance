@@ -56,6 +56,7 @@ function Login() {
   return (
     <FinanceShell
       visualMode="login"
+      compact
       topActionLabel="Criar conta"
       topActionTo="/registrar"
     >

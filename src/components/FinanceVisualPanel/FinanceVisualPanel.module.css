@@ -404,3 +404,44 @@
     width: 100%;
   }
 }
+
+@media (min-width: 981px) {
+  .compactVisualPanel {
+    padding: 24px 34px 20px;
+  }
+
+  .compactVisualPanel .visualContent {
+    margin-top: clamp(32px, 5vh, 58px);
+  }
+
+  .compactVisualPanel .visualContent h1 {
+    font-size: clamp(2.2rem, 4.2vw, 3.8rem);
+  }
+
+  .compactVisualPanel .description {
+    margin-top: 14px;
+    line-height: 1.5;
+  }
+
+  .compactVisualPanel .visualDashboard {
+    margin-top: clamp(22px, 4vh, 44px);
+    padding: 15px;
+  }
+
+  .compactVisualPanel .chartArea {
+    margin-top: 14px;
+  }
+
+  .compactVisualPanel .chartArea svg {
+    height: 100px;
+  }
+
+  .compactVisualPanel .dashboardBottom {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .compactVisualPanel .visualFooter {
+    padding-top: 22px;
+  }
+}

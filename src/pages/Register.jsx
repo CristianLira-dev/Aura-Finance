@@ -54,6 +54,7 @@ function Register() {
   return (
     <FinanceShell
       visualMode="login"
+      compact
       topActionLabel="Entrar"
       topActionTo="/login"
       topActionIcon="left"

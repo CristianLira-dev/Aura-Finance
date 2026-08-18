@@ -4,11 +4,11 @@ import ThemeToggle from "../Theme/ThemeToggle";
 import FinanceVisualPanel from "../FinanceVisualPanel/FinanceVisualPanel";
 import styles from "./FinanceShell.module.css";
 
-function FinanceShell({ children, visualMode = "login", topActionLabel, topActionTo = "/", topActionIcon = "right" }) {
+function FinanceShell({ children, visualMode = "login", topActionLabel, topActionTo = "/", topActionIcon = "right", compact = false }) {
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${compact ? styles.compactPage : ""}`}>
       <section className={styles.shell}>
-        <FinanceVisualPanel mode={visualMode} />
+          <FinanceVisualPanel mode={visualMode} compact={compact} />
         <section className={styles.formPanel}>
           <header className={styles.formHeader}>
             <Link to="/" className={styles.brand} aria-label="Voltar para a página inicial">
