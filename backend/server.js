@@ -10,7 +10,16 @@ import {
 import { buildCsv, buildOfx, buildPdf } from "./statement-export.js";
 import { normalizeDescription, parseStatement, parseStatementPdf } from "./statement-import.js";
 import { enrichTransactionsWithOllama } from "./ollama.js";
-import { sendWelcomeEmail } from "./email.js";
+import { isResendConfigured } from "./email.js";
+import {
+  completePasswordReset,
+  createEmailVerificationChallenge,
+  findAuthUserByEmail,
+  isEmailVerificationDue,
+  normalizeEmail,
+  requestPasswordReset,
+  verifyEmailCode,
+} from "./email-auth.js";
 
 validateSupabaseEnvironment();
 
@@ -20,6 +29,7 @@ const port = Number(process.env.PORT || 3001);
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
   : true;
+const publicAppUrl = String(process.env.PUBLIC_APP_URL || (Array.isArray(allowedOrigins) ? allowedOrigins[0] : "http://localhost:5173")).replace(/\/$/, "");
 
 app.use(cors({ origin: allowedOrigins }));
 const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;
@@ -171,58 +181,31 @@ app.post("/api/register", asyncRoute(async (req, res) => {
   if (!name || name.length > 120) return res.status(400).json({ error: "Informe um nome de até 120 caracteres." });
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 320) return res.status(400).json({ error: "Informe um e-mail válido." });
   if (password.length < 8 || password.length > 128) return res.status(400).json({ error: "A senha deve ter entre 8 e 128 caracteres." });
+  if (!isResendConfigured()) return res.status(503).json({ error: "Configure API_KEY_RESEND para ativar a verificação por e-mail." });
 
-  const autoConfirmEmail = process.env.SUPABASE_AUTO_CONFIRM_EMAIL === "true";
-
-  if (autoConfirmEmail) {
-    const { data: created, error: creationError } = await getSupabaseAdmin().auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { name },
-    });
-    if (creationError) return res.status(400).json({ error: creationError.message });
-
-    const { data: sessionData, error: sessionError } = await getSupabasePublic().auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (sessionError || !sessionData.session) {
-      throw new Error(sessionError?.message || "A conta foi criada, mas não foi possível iniciar a sessão.");
-    }
-
-    const registeredName = created.user.user_metadata?.name || name;
-    void sendWelcomeEmail({ to: email, name: registeredName }).catch((sendError) => {
-      console.warn("[Email] Falha ao enviar boas-vindas:", sendError.message);
-    });
-
-    return res.status(201).json({
-      token: sessionData.session.access_token,
-      name: registeredName,
-    });
-  }
-
-  const { data, error } = await getSupabasePublic().auth.signUp({
+  const { data: created, error: creationError } = await getSupabaseAdmin().auth.admin.createUser({
     email,
     password,
-    options: { data: { name } },
+    email_confirm: false,
+    user_metadata: { name },
+  });
+  if (creationError) return res.status(400).json({ error: creationError.message });
+
+  const registeredName = created.user.user_metadata?.name || name;
+  const verification = await createEmailVerificationChallenge({
+    userId: created.user.id,
+    email,
+    name: registeredName,
+    purpose: "signup",
+    sendWelcome: true,
   });
 
-  if (error) return res.status(400).json({ error: error.message });
-
-  void sendWelcomeEmail({ to: email, name }).catch((sendError) => {
-    console.warn("[Email] Falha ao enviar boas-vindas:", sendError.message);
+  return res.status(201).json({
+    name: registeredName,
+    requiresEmailVerification: true,
+    verificationEmail: verification.email,
+    verificationExpiresAt: verification.expiresAt,
   });
-
-  if (!data.session) {
-    return res.status(201).json({
-      name,
-      requiresEmailConfirmation: true,
-      message: "Conta criada. Confirme o e-mail para entrar.",
-    });
-  }
-
-  return res.status(201).json({ token: data.session.access_token, name });
 }));
 
 app.post("/api/login", asyncRoute(async (req, res) => {
@@ -236,9 +219,99 @@ app.post("/api/login", asyncRoute(async (req, res) => {
     return res.status(401).json({ error: error?.message || "E-mail ou senha inválidos." });
   }
 
+  if (await isEmailVerificationDue(data.user.id)) {
+    if (!isResendConfigured()) return res.status(503).json({ error: "Configure API_KEY_RESEND para ativar a verificação periódica." });
+    const verification = await createEmailVerificationChallenge({
+      userId: data.user.id,
+      email,
+      name: data.user.user_metadata?.name || data.user.email,
+      purpose: "periodic",
+    });
+    return res.status(428).json({
+      error: "É necessário confirmar seu e-mail novamente.",
+      requiresEmailVerification: true,
+      verificationEmail: verification.email,
+      verificationExpiresAt: verification.expiresAt,
+    });
+  }
+
   return res.json({
     token: data.session.access_token,
     name: data.user.user_metadata?.name || data.user.email,
+  });
+}));
+
+app.post("/api/auth/verify-email", asyncRoute(async (req, res) => {
+  const result = await verifyEmailCode({
+    email: req.body?.email,
+    code: req.body?.code,
+  });
+
+  res.json({
+    verified: true,
+    email: result.email,
+    message: "E-mail verificado com sucesso. Agora você pode entrar no AuraFinance.",
+  });
+}));
+
+app.post("/api/auth/resend-verification", asyncRoute(async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  const user = await findAuthUserByEmail(email);
+
+  if (!user || !(await isEmailVerificationDue(user.id))) {
+    return res.json({ accepted: true, message: "Se necessário, um novo código será enviado." });
+  }
+
+  const verification = await createEmailVerificationChallenge({
+    userId: user.id,
+    email,
+    name: user.user_metadata?.name || email,
+    purpose: "periodic",
+  });
+
+  return res.json({
+    accepted: true,
+    verificationEmail: verification.email,
+    verificationExpiresAt: verification.expiresAt,
+    message: "Se necessário, um novo código será enviado.",
+  });
+}));
+
+app.post("/api/auth/request-password-reset", asyncRoute(async (req, res) => {
+  await requestPasswordReset({ email: req.body?.email, publicAppUrl });
+  res.json({ accepted: true, message: "Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação." });
+}));
+
+app.post("/api/auth/reset-password", asyncRoute(async (req, res) => {
+  await completePasswordReset({
+    email: req.body?.email_client || req.body?.email,
+    tokenHash: req.body?.token_hash || req.body?.tokenHash,
+    password: req.body?.password,
+  });
+  res.json({ updated: true, message: "Senha redefinida com sucesso. Você já pode entrar novamente." });
+}));
+
+app.get("/api/auth/verification-status", authenticate, asyncRoute(async (req, res) => {
+  if (!(await isEmailVerificationDue(req.user.id))) {
+    return res.json({ required: false });
+  }
+
+  if (!isResendConfigured()) {
+    return res.status(503).json({ error: "Configure API_KEY_RESEND para ativar a verificação periódica." });
+  }
+
+  const verification = await createEmailVerificationChallenge({
+    userId: req.user.id,
+    email: req.user.email,
+    name: req.user.name || req.user.email,
+    purpose: "periodic",
+  });
+
+  return res.status(428).json({
+    required: true,
+    requiresEmailVerification: true,
+    verificationEmail: verification.email,
+    verificationExpiresAt: verification.expiresAt,
   });
 }));
 

@@ -318,3 +318,64 @@
     font-size: 0.64rem;
   }
 }
+
+.codeField input {
+  font-family: var(--font-code);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-align: center;
+}
+
+.success {
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(22, 132, 90, 0.28);
+  border-radius: 10px;
+  color: #126e4b;
+  background: rgba(22, 132, 90, 0.09);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+:global(:root[data-theme="dark"]) .success {
+  color: #8be0b5;
+  background: rgba(62, 207, 142, 0.1);
+}
+
+.secondarySubmit {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid rgba(22, 132, 90, 0.24);
+  border-radius: 10px;
+  color: #16845a;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 800;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.secondarySubmit:hover:not(:disabled) {
+  border-color: #16845a;
+  background: rgba(22, 132, 90, 0.08);
+  transform: translateY(-1px);
+}
+
+.secondarySubmit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+:global(:root[data-theme="dark"]) .secondarySubmit {
+  border-color: var(--color-border);
+  color: var(--color-blue);
+}
+
+:global(:root[data-theme="dark"]) .secondarySubmit:hover:not(:disabled) {
+  border-color: var(--color-blue);
+  background: var(--color-surface-hover);
+}
+
+.secondarySubmit:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}

@@ -55,6 +55,20 @@ function Aura() {
     return fetch(API_BASE + path, { ...options, headers });
   };
 
+  const checkEmailVerification = async () => {
+    const response = await authFetch("/api/auth/verification-status");
+    if (response.status === 428) {
+      const data = await response.json();
+      navigate(`/verify-email?email_client=${encodeURIComponent(data.verificationEmail || localStorage.getItem("authEmail") || "")}&purpose=periodic&return_to=/aura`, { replace: true });
+      return true;
+    }
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || "Não foi possível validar o e-mail.");
+    }
+    return false;
+  };
+
   const handleLogout = async () => {
     const approved = await confirm({
       title: "Sair do Aura Finance?",
@@ -108,13 +122,27 @@ function Aura() {
   useEffect(() => {
     if (!getAuthToken()) return;
 
-    Promise.all([
-      fetchTransactions(),
-      fetchScheduledTransactions(),
-      fetchInvestmentBoxes(),
-      fetchActivityLog(),
-    ]).catch((error) => console.error(error));
+    checkEmailVerification()
+      .then((required) => {
+        if (required) return null;
+        return Promise.all([
+          fetchTransactions(),
+          fetchScheduledTransactions(),
+          fetchInvestmentBoxes(),
+          fetchActivityLog(),
+        ]);
+      })
+      .catch((error) => console.error(error));
     // A carga inicial é intencionalmente executada apenas ao montar o painel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!getAuthToken()) return undefined;
+    const interval = window.setInterval(() => {
+      checkEmailVerification().catch((error) => console.error(error));
+    }, 6 * 60 * 60 * 1000);
+    return () => window.clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

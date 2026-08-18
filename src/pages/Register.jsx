@@ -40,6 +40,12 @@ function Register() {
         return;
       }
 
+      if (data.requiresEmailVerification) {
+        localStorage.setItem("authEmail", email);
+        navigate(`/verify-email?email_client=${encodeURIComponent(email)}&purpose=signup`, { replace: true });
+        return;
+      }
+
       localStorage.setItem("authToken", data.token);
       localStorage.setItem("authName", data.name);
       localStorage.setItem("authEmail", email);

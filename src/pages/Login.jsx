@@ -2,15 +2,13 @@ import { useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import FinanceShell from "../components/FinanceShell/FinanceShell";
-import { useFeedback } from "../components/Feedback/FeedbackContext";
 import { getApiBase } from "../lib/apiBase";
 import styles from "./Auth.module.css";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { notify } = useFeedback();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => localStorage.getItem("authEmail") || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -29,6 +27,11 @@ function Login() {
       });
       const data = await response.json();
 
+      if (response.status === 428 && data.requiresEmailVerification) {
+        navigate(`/verify-email?email_client=${encodeURIComponent(email)}&purpose=periodic&return_to=/aura`, { replace: true });
+        return;
+      }
+
       if (!response.ok) {
         setError(data.error || "Não foi possível entrar na sua conta.");
         return;
@@ -46,11 +49,7 @@ function Login() {
   };
 
   const handleForgotPassword = () => {
-    notify({
-      title: "Recuperação de acesso",
-      message: "A recuperação de senha estará disponível em breve.",
-      variant: "info",
-    });
+    navigate("/forgot-password");
   };
 
   return (

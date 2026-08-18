@@ -7,7 +7,13 @@ const resendMock = vi.hoisted(() => vi.fn(function MockResend() {
 
 vi.mock("resend", () => ({ Resend: resendMock }));
 
-import { buildWelcomeEmail, isResendConfigured, sendWelcomeEmail } from "../backend/email.js";
+import {
+  buildPasswordResetEmail,
+  buildVerificationCodeEmail,
+  buildWelcomeEmail,
+  isResendConfigured,
+  sendWelcomeEmail,
+} from "../backend/email.js";
 
 describe("Resend email service", () => {
   beforeEach(() => {
@@ -34,6 +40,18 @@ describe("Resend email service", () => {
     expect(email.text).toContain("<Cristian & Filho>");
     expect(email.html).toContain("&lt;Cristian &amp; Filho&gt;");
     expect(email.html).not.toContain("<Cristian & Filho>");
+  });
+
+  it("builds verification and reset email content without leaking unsafe HTML", () => {
+    const verification = buildVerificationCodeEmail({ name: "Cristian", code: "12345" });
+    const reset = buildPasswordResetEmail({ name: "Cristian", resetUrl: "http://localhost:5173/resetpassword?email_client=cristian@example.com&token_hash=abc" });
+
+    expect(verification.subject).toContain("verificação");
+    expect(verification.text).toContain("12345");
+    expect(verification.html).toContain("12345");
+    expect(reset.subject).toContain("senha");
+    expect(reset.text).toContain("token_hash=abc");
+    expect(reset.html).toContain("Redefinir senha");
   });
 
   it("sends a welcome email through Resend with backend configuration", async () => {

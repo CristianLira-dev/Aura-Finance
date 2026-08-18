@@ -2,6 +2,9 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import Aura from "./pages/aura";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import VerifyEmail from "./pages/VerifyEmail";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Records from "./pages/Records";
 import LandingPage from "./components/LandingPage/LandingPage";
 import { FeedbackProvider } from "./components/Feedback/FeedbackProvider";
@@ -27,6 +30,9 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/registrar" element={<Register />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/resetpassword" element={<ResetPassword />} />
             <Route
               path="/registros"
               element={
