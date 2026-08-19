@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { getSupabaseAdmin, getSupabasePublic } from "./supabase.js";
 import {
-  isResendConfigured,
+  isEmailDeliveryConfigured,
   sendPasswordResetEmail,
   sendVerificationCodeEmail,
   sendWelcomeEmail,
@@ -55,9 +55,9 @@ function databaseError(error) {
   return new EmailAuthError(error?.message || "Falha ao acessar o fluxo de autenticação por e-mail.", 500, "EMAIL_AUTH_DATABASE_ERROR");
 }
 
-function ensureEmailDelivery() {
-  if (!isResendConfigured()) {
-    throw new EmailAuthError("Configure API_KEY_RESEND para ativar os e-mails de autenticação.", 503, "EMAIL_DELIVERY_NOT_CONFIGURED");
+function ensureEmailDelivery(templateType = "verification") {
+  if (!isEmailDeliveryConfigured(templateType)) {
+    throw new EmailAuthError("Configure EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY e o template correspondente do EmailJS para ativar este e-mail.", 503, "EMAIL_DELIVERY_NOT_CONFIGURED");
   }
 }
 
@@ -81,7 +81,7 @@ export async function findAuthUserByEmail(email) {
 
 async function findLatestChallenge(userId, onlyActive = false) {
   let query = getSupabaseAdmin()
-    .from("email_verification_challenges")
+    .from("auth_codes")
     .select("id, user_id, email, purpose, code_hash, expires_at, attempts, consumed_at, created_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
@@ -98,7 +98,7 @@ async function findLatestChallenge(userId, onlyActive = false) {
 
 async function expireOpenChallenges(userId) {
   const { error } = await getSupabaseAdmin()
-    .from("email_verification_challenges")
+    .from("auth_codes")
     .update({ consumed_at: new Date().toISOString() })
     .eq("user_id", userId)
     .is("consumed_at", null);
@@ -133,7 +133,7 @@ export async function createEmailVerificationChallenge({ userId, email, name, pu
   const expiresAt = new Date(Date.now() + EMAIL_CODE_TTL_MINUTES * 60 * 1000).toISOString();
   const codeHash = hashVerificationCode(code);
   const { data: challenge, error } = await getSupabaseAdmin()
-    .from("email_verification_challenges")
+    .from("auth_codes")
     .insert({
       user_id: userId,
       email: normalizedEmail,
@@ -158,7 +158,7 @@ export async function createEmailVerificationChallenge({ userId, email, name, pu
       });
     }
   } catch (sendError) {
-    await getSupabaseAdmin().from("email_verification_challenges").delete().eq("id", challenge.id);
+    await getSupabaseAdmin().from("auth_codes").delete().eq("id", challenge.id);
     throw new EmailAuthError(sendError.message || "Não foi possível enviar o código de verificação.", 502, "EMAIL_DELIVERY_FAILED");
   }
 
@@ -192,7 +192,7 @@ export async function verifyEmailCode({ email, code }) {
   if (!matches) {
     const nextAttempts = challenge.attempts + 1;
     const { error } = await getSupabaseAdmin()
-      .from("email_verification_challenges")
+      .from("auth_codes")
       .update({ attempts: nextAttempts })
       .eq("id", challenge.id)
       .lt("attempts", EMAIL_CODE_MAX_ATTEMPTS);
@@ -202,7 +202,7 @@ export async function verifyEmailCode({ email, code }) {
 
   const verifiedAt = new Date().toISOString();
   const { error: consumeError } = await getSupabaseAdmin()
-    .from("email_verification_challenges")
+    .from("auth_codes")
     .update({ consumed_at: verifiedAt })
     .eq("id", challenge.id)
     .is("consumed_at", null);
@@ -220,7 +220,7 @@ export async function verifyEmailCode({ email, code }) {
 }
 
 export async function requestPasswordReset({ email, publicAppUrl }) {
-  ensureEmailDelivery();
+  ensureEmailDelivery("reset");
   const normalizedEmail = normalizeEmail(email);
   const user = await findAuthUserByEmail(normalizedEmail);
 

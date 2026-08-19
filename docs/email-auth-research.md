@@ -48,3 +48,9 @@ O POST exato `http://localhost:3001/api/auth/request-password-reset` foi reprodu
 O Resend recusou o envio para destinatários de clientes porque a conta ainda está no modo de teste. Nesse modo, o destinatário precisa ser o e-mail autorizado da própria conta; o envio para clientes exige um domínio verificado e um remetente pertencente a esse domínio.
 
 O serviço `backend/email.js` agora converte essa resposta do provedor em uma mensagem localizada e acionável: o usuário é informado de que deve usar o e-mail autorizado para testes ou verificar um domínio para produção. O teste cobre o código `RESEND_TEST_RECIPIENT_RESTRICTED` sem expor o texto cru do provedor na interface.
+
+## Integração EmailJS para códigos de autenticação
+
+O envio será feito pelo endpoint oficial `POST https://api.emailjs.com/api/v1.0/email/send`, usando `service_id`, `template_id`, `user_id` como Public Key e `template_params`. O EmailJS documenta limite de uma requisição por segundo e permite `accessToken` como Private Key opcional para Node.js; a chave privada não será necessária no código inicial se a conta estiver configurada apenas com Public Key.
+
+Para o template de autenticação do AuraFinance, os parâmetros serão `to_email`, `to_name`, `verification_code` e `expires_in_minutes`. O código será gerado e validado no backend, armazenado somente como hash na tabela `auth_codes` e enviado ao template pelo EmailJS.

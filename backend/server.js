@@ -10,7 +10,7 @@ import {
 import { buildCsv, buildOfx, buildPdf } from "./statement-export.js";
 import { normalizeDescription, parseStatement, parseStatementPdf } from "./statement-import.js";
 import { enrichTransactionsWithOllama } from "./ollama.js";
-import { isResendConfigured } from "./email.js";
+import { isEmailDeliveryConfigured } from "./email.js";
 import {
   completePasswordReset,
   createEmailVerificationChallenge,
@@ -181,7 +181,7 @@ app.post("/api/register", asyncRoute(async (req, res) => {
   if (!name || name.length > 120) return res.status(400).json({ error: "Informe um nome de até 120 caracteres." });
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 320) return res.status(400).json({ error: "Informe um e-mail válido." });
   if (password.length < 8 || password.length > 128) return res.status(400).json({ error: "A senha deve ter entre 8 e 128 caracteres." });
-  if (!isResendConfigured()) return res.status(503).json({ error: "Configure API_KEY_RESEND para ativar a verificação por e-mail." });
+  if (!isEmailDeliveryConfigured()) return res.status(503).json({ error: "Configure EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY e os templates do EmailJS para ativar a verificação por e-mail." });
 
   const { data: created, error: creationError } = await getSupabaseAdmin().auth.admin.createUser({
     email,
@@ -220,7 +220,7 @@ app.post("/api/login", asyncRoute(async (req, res) => {
   }
 
   if (await isEmailVerificationDue(data.user.id)) {
-    if (!isResendConfigured()) return res.status(503).json({ error: "Configure API_KEY_RESEND para ativar a verificação periódica." });
+    if (!isEmailDeliveryConfigured()) return res.status(503).json({ error: "Configure EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY e os templates do EmailJS para ativar a verificação periódica." });
     const verification = await createEmailVerificationChallenge({
       userId: data.user.id,
       email,
@@ -296,8 +296,8 @@ app.get("/api/auth/verification-status", authenticate, asyncRoute(async (req, re
     return res.json({ required: false });
   }
 
-  if (!isResendConfigured()) {
-    return res.status(503).json({ error: "Configure API_KEY_RESEND para ativar a verificação periódica." });
+  if (!isEmailDeliveryConfigured()) {
+    return res.status(503).json({ error: "Configure EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY e os templates do EmailJS para ativar a verificação periódica." });
   }
 
   const verification = await createEmailVerificationChallenge({

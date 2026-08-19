@@ -1,24 +1,40 @@
-import { Resend } from "resend";
+const EMAILJS_ENDPOINT = "https://api.emailjs.com/api/v1.0/email/send";
+const DEFAULT_APP_URL = "http://localhost:5173";
 
-const DEFAULT_FROM_EMAIL = "onboarding@resend.dev";
+let lastEmailSentAt = 0;
+let emailQueue = Promise.resolve();
 
-let resendClient;
-let initializedApiKey = "";
+const TEMPLATE_ENV_KEYS = {
+  welcome: "EMAILJS_TEMPLATE_WELCOME_ID",
+  verification: "EMAILJS_TEMPLATE_VERIFICATION_ID",
+  reset: "EMAILJS_TEMPLATE_RESET_ID",
+};
 
-function getApiKey() {
-  return String(process.env.API_KEY_RESEND || process.env.RESEND_API_KEY || "").trim();
+function getEmailJsConfig(templateType) {
+  const serviceId = String(process.env.EMAILJS_SERVICE_ID || "").trim();
+  const publicKey = String(process.env.EMAILJS_PUBLIC_KEY || "").trim();
+  const privateKey = String(process.env.EMAILJS_PRIVATE_KEY || "").trim();
+  const templateEnvKey = TEMPLATE_ENV_KEYS[templateType];
+  const templateId = String(templateEnvKey ? process.env[templateEnvKey] || "" : "").trim();
+
+  return { serviceId, publicKey, privateKey, templateId, templateEnvKey };
 }
 
-function getResendClient() {
-  const apiKey = getApiKey();
-  if (!apiKey) return null;
+function getMissingConfigMessage(templateType, config) {
+  const missing = [];
+  if (!config.serviceId) missing.push("EMAILJS_SERVICE_ID");
+  if (!config.publicKey) missing.push("EMAILJS_PUBLIC_KEY");
+  if (!config.templateId) missing.push(TEMPLATE_ENV_KEYS[templateType] || "EMAILJS_TEMPLATE_ID");
+  return `Configure no .env: ${missing.join(", ")}.`;
+}
 
-  if (!resendClient || initializedApiKey !== apiKey) {
-    resendClient = new Resend(apiKey);
-    initializedApiKey = apiKey;
-  }
+export function isEmailDeliveryConfigured(templateType = "verification") {
+  const config = getEmailJsConfig(templateType);
+  return Boolean(config.serviceId && config.publicKey && config.templateId);
+}
 
-  return resendClient;
+export function isEmailJsConfigured(templateType = "verification") {
+  return isEmailDeliveryConfigured(templateType);
 }
 
 function escapeHtml(value) {
@@ -38,48 +54,6 @@ function normalizeRecipient(value) {
   return recipient;
 }
 
-function getEmailPayload({ to, subject, text, html }) {
-  const payload = {
-    from: String(process.env.RESEND_FROM_EMAIL || DEFAULT_FROM_EMAIL).trim(),
-    to: [normalizeRecipient(to)],
-    subject,
-    text,
-    html,
-  };
-
-  const replyTo = String(process.env.RESEND_REPLY_TO || "").trim();
-  if (replyTo) payload.replyTo = replyTo;
-
-  return payload;
-}
-
-function normalizeResendError(error) {
-  const providerMessage = String(error?.message || "");
-  const isTestRecipientRestriction = /only send testing emails to your own email address|verify a domain at resend\.com\/domains/i.test(providerMessage);
-
-  if (isTestRecipientRestriction) {
-    const friendlyError = new Error("O Resend está em modo de teste e só permite enviar para o e-mail autorizado da sua conta. Para enviar para clientes, verifique um domínio no Resend e use um remetente desse domínio.");
-    friendlyError.code = "RESEND_TEST_RECIPIENT_RESTRICTED";
-    friendlyError.cause = error;
-    return friendlyError;
-  }
-
-  const wrappedError = new Error(providerMessage || "O Resend recusou o envio do e-mail.");
-  wrappedError.code = error?.name || "RESEND_ERROR";
-  wrappedError.cause = error;
-  return wrappedError;
-}
-
-async function sendResendEmail({ to, subject, text, html }) {
-  const resend = getResendClient();
-  if (!resend) return { sent: false, skipped: true, reason: "API_KEY_RESEND não configurada." };
-
-  const { data, error } = await resend.emails.send(getEmailPayload({ to, subject, text, html }));
-  if (error) throw normalizeResendError(error);
-
-  return { sent: true, id: data?.id || null };
-}
-
 function emailFrame({ title, content }) {
   return `
     <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #17241e; max-width: 560px; margin: 0 auto;">
@@ -94,8 +68,99 @@ function emailFrame({ title, content }) {
   `.trim();
 }
 
-export function isResendConfigured() {
-  return Boolean(getApiKey());
+function buildTemplateParams({ to, name, subject, text, html, extra = {} }) {
+  const normalizedTo = normalizeRecipient(to);
+  const normalizedName = String(name || "usuário").trim();
+  return {
+    to_email: normalizedTo,
+    to_name: normalizedName,
+    email: normalizedTo,
+    name: normalizedName,
+    subject,
+    message: text,
+    message_html: html,
+    html,
+    app_url: String(process.env.PUBLIC_APP_URL || DEFAULT_APP_URL).trim(),
+    current_year: String(new Date().getFullYear()),
+    ...extra,
+  };
+}
+
+function wait(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function enqueueEmail(task) {
+  const next = emailQueue.then(async () => {
+    const elapsed = Date.now() - lastEmailSentAt;
+    const throttleMs = Math.max(0, Number(process.env.EMAILJS_RATE_LIMIT_MS || 1050));
+    const delay = Math.max(0, throttleMs - elapsed);
+    if (delay > 0) await wait(delay);
+    const result = await task();
+    lastEmailSentAt = Date.now();
+    return result;
+  });
+  emailQueue = next.catch(() => undefined);
+  return next;
+}
+
+function parseEmailJsError(status, body) {
+  let parsed;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    parsed = null;
+  }
+  const providerMessage = String(parsed?.text || parsed?.error || body || "").trim();
+  const error = new Error(providerMessage || `O EmailJS recusou o envio do e-mail (HTTP ${status}).`);
+  error.code = "EMAILJS_SEND_FAILED";
+  error.status = status;
+  return error;
+}
+
+async function sendEmailJsTemplate({ templateType, to, name, email, extra = {} }) {
+  const config = getEmailJsConfig(templateType);
+  if (!config.serviceId || !config.publicKey || !config.templateId) {
+    const error = new Error(getMissingConfigMessage(templateType, config));
+    error.code = "EMAILJS_NOT_CONFIGURED";
+    throw error;
+  }
+
+  const templateParams = buildTemplateParams({
+    to,
+    name,
+    subject: email.subject,
+    text: email.text,
+    html: email.html,
+    extra,
+  });
+  const payload = {
+    service_id: config.serviceId,
+    template_id: config.templateId,
+    user_id: config.publicKey,
+    template_params: templateParams,
+  };
+  if (config.privateKey) payload.accessToken = config.privateKey;
+
+  return enqueueEmail(async () => {
+    let response;
+    try {
+      response = await fetch(EMAILJS_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    } catch (requestError) {
+      const error = new Error(requestError.message || "Não foi possível conectar ao EmailJS.");
+      error.code = "EMAILJS_NETWORK_ERROR";
+      throw error;
+    }
+
+    const body = await response.text();
+    if (!response.ok) throw parseEmailJsError(response.status, body);
+
+    return { sent: true, id: body || null };
+  });
 }
 
 export function buildWelcomeEmail({ name }) {
@@ -112,7 +177,7 @@ export function buildWelcomeEmail({ name }) {
 
 export async function sendWelcomeEmail({ to, name }) {
   const email = buildWelcomeEmail({ name });
-  return sendResendEmail({ to, ...email });
+  return sendEmailJsTemplate({ templateType: "welcome", to, name, email });
 }
 
 export function buildVerificationCodeEmail({ name, code, expiresInMinutes = 15 }) {
@@ -130,7 +195,13 @@ export function buildVerificationCodeEmail({ name, code, expiresInMinutes = 15 }
 
 export async function sendVerificationCodeEmail({ to, name, code, expiresInMinutes }) {
   const email = buildVerificationCodeEmail({ name, code, expiresInMinutes });
-  return sendResendEmail({ to, ...email });
+  return sendEmailJsTemplate({
+    templateType: "verification",
+    to,
+    name,
+    email,
+    extra: { verification_code: code, expires_in_minutes: expiresInMinutes },
+  });
 }
 
 export function buildPasswordResetEmail({ name, resetUrl }) {
@@ -148,5 +219,11 @@ export function buildPasswordResetEmail({ name, resetUrl }) {
 
 export async function sendPasswordResetEmail({ to, name, resetUrl }) {
   const email = buildPasswordResetEmail({ name, resetUrl });
-  return sendResendEmail({ to, ...email });
+  return sendEmailJsTemplate({
+    templateType: "reset",
+    to,
+    name,
+    email,
+    extra: { reset_url: resetUrl },
+  });
 }

@@ -1,37 +1,35 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const sendMock = vi.hoisted(() => vi.fn());
-const resendMock = vi.hoisted(() => vi.fn(function MockResend() {
-  this.emails = { send: sendMock };
-}));
-
-vi.mock("resend", () => ({ Resend: resendMock }));
+const fetchMock = vi.hoisted(() => vi.fn());
+vi.stubGlobal("fetch", fetchMock);
 
 import {
   buildPasswordResetEmail,
   buildVerificationCodeEmail,
   buildWelcomeEmail,
-  isResendConfigured,
+  isEmailDeliveryConfigured,
+  sendVerificationCodeEmail,
   sendWelcomeEmail,
 } from "../backend/email.js";
 
-describe("Resend email service", () => {
+describe("EmailJS email service", () => {
   beforeEach(() => {
-    process.env.API_KEY_RESEND = "";
-    process.env.RESEND_API_KEY = "";
-    process.env.RESEND_FROM_EMAIL = "";
-    process.env.RESEND_REPLY_TO = "";
-    sendMock.mockReset();
-    resendMock.mockClear();
+    process.env.EMAILJS_SERVICE_ID = "";
+    process.env.EMAILJS_PUBLIC_KEY = "";
+    process.env.EMAILJS_PRIVATE_KEY = "";
+    process.env.EMAILJS_TEMPLATE_WELCOME_ID = "";
+    process.env.EMAILJS_TEMPLATE_VERIFICATION_ID = "";
+    process.env.EMAILJS_TEMPLATE_RESET_ID = "";
+    process.env.EMAILJS_RATE_LIMIT_MS = "0";
+    fetchMock.mockReset();
   });
 
-  it("skips sending when the API key is not configured", async () => {
-    expect(isResendConfigured()).toBe(false);
-    await expect(sendWelcomeEmail({ to: "cristian@example.com", name: "Cristian" })).resolves.toMatchObject({
-      sent: false,
-      skipped: true,
+  it("rejects sending when the EmailJS configuration is incomplete", async () => {
+    expect(isEmailDeliveryConfigured()).toBe(false);
+    await expect(sendWelcomeEmail({ to: "cristian@example.com", name: "Cristian" })).rejects.toMatchObject({
+      code: "EMAILJS_NOT_CONFIGURED",
     });
-    expect(resendMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("escapes user content in the welcome email HTML", () => {
@@ -54,46 +52,63 @@ describe("Resend email service", () => {
     expect(reset.html).toContain("Redefinir senha");
   });
 
-  it("sends a welcome email through Resend with backend configuration", async () => {
-    process.env.API_KEY_RESEND = "re_test_key";
-    process.env.RESEND_FROM_EMAIL = "AuraFinance <onboarding@resend.dev>";
-    process.env.RESEND_REPLY_TO = "suporte@example.com";
-    sendMock.mockResolvedValueOnce({ data: { id: "email_123" }, error: null });
+  it("sends a welcome email through the configured Gmail EmailJS service", async () => {
+    process.env.EMAILJS_SERVICE_ID = "service_u2uhkto";
+    process.env.EMAILJS_PUBLIC_KEY = "public_test_key";
+    process.env.EMAILJS_TEMPLATE_WELCOME_ID = "template_welcome";
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, text: async () => "OK" });
 
     await expect(sendWelcomeEmail({ to: "Cristian@Example.com", name: "Cristian" })).resolves.toEqual({
       sent: true,
-      id: "email_123",
+      id: "OK",
     });
 
-    expect(resendMock).toHaveBeenCalledWith("re_test_key");
-    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
-      from: "AuraFinance <onboarding@resend.dev>",
-      to: ["cristian@example.com"],
-      replyTo: "suporte@example.com",
-      subject: "Bem-vindo ao AuraFinance",
+    expect(fetchMock).toHaveBeenCalledWith("https://api.emailjs.com/api/v1.0/email/send", expect.objectContaining({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
     }));
-  });
 
-  it("propagates provider errors so callers can log them", async () => {
-    process.env.API_KEY_RESEND = "re_test_key";
-    sendMock.mockResolvedValueOnce({ data: null, error: { name: "validation_error", message: "Remetente inválido" } });
-
-    await expect(sendWelcomeEmail({ to: "cristian@example.com", name: "Cristian" })).rejects.toThrow("Remetente inválido");
-  });
-
-  it("explains the Resend testing-recipient restriction", async () => {
-    process.env.API_KEY_RESEND = "re_test_key";
-    sendMock.mockResolvedValueOnce({
-      data: null,
-      error: {
-        name: "validation_error",
-        message: "You can only send testing emails to your own email address (cristianfilho2008@outlook.com). To send emails to other recipients, please verify a domain at resend.com/domains.",
+    const payload = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(payload).toMatchObject({
+      service_id: "service_u2uhkto",
+      template_id: "template_welcome",
+      user_id: "public_test_key",
+      template_params: {
+        to_email: "cristian@example.com",
+        to_name: "Cristian",
+        email: "cristian@example.com",
+        name: "Cristian",
       },
     });
+  });
 
-    await expect(sendWelcomeEmail({ to: "cliente@example.com", name: "Cliente" })).rejects.toMatchObject({
-      code: "RESEND_TEST_RECIPIENT_RESTRICTED",
-      message: "O Resend está em modo de teste e só permite enviar para o e-mail autorizado da sua conta. Para enviar para clientes, verifique um domínio no Resend e use um remetente desse domínio.",
+  it("sends the five-digit code and expiration as EmailJS template parameters", async () => {
+    process.env.EMAILJS_SERVICE_ID = "service_u2uhkto";
+    process.env.EMAILJS_PUBLIC_KEY = "public_test_key";
+    process.env.EMAILJS_TEMPLATE_VERIFICATION_ID = "template_verification";
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, text: async () => "OK" });
+
+    await sendVerificationCodeEmail({ to: "cliente@example.com", name: "Cliente", code: "48291", expiresInMinutes: 15 });
+
+    const payload = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(payload.template_id).toBe("template_verification");
+    expect(payload.template_params).toMatchObject({
+      to_email: "cliente@example.com",
+      verification_code: "48291",
+      expires_in_minutes: 15,
+    });
+  });
+
+  it("returns the EmailJS provider error without hiding the failure", async () => {
+    process.env.EMAILJS_SERVICE_ID = "service_u2uhkto";
+    process.env.EMAILJS_PUBLIC_KEY = "public_test_key";
+    process.env.EMAILJS_TEMPLATE_WELCOME_ID = "template_welcome";
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 400, text: async () => "The template is invalid" });
+
+    await expect(sendWelcomeEmail({ to: "cristian@example.com", name: "Cristian" })).rejects.toMatchObject({
+      code: "EMAILJS_SEND_FAILED",
+      status: 400,
+      message: "The template is invalid",
     });
   });
 });

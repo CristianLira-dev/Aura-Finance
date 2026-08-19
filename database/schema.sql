@@ -205,7 +205,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.scheduled_transactions TO authent
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.investment_boxes TO authenticated;
 GRANT SELECT ON public.activity_logs TO authenticated;
 
-CREATE TABLE IF NOT EXISTS public.email_verification_challenges (
+CREATE TABLE IF NOT EXISTS public.auth_codes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   email VARCHAR(320) NOT NULL,
@@ -217,8 +217,8 @@ CREATE TABLE IF NOT EXISTS public.email_verification_challenges (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS email_verification_challenges_user_created_idx
-  ON public.email_verification_challenges (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS auth_codes_user_created_idx
+  ON public.auth_codes (user_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS public.email_verification_status (
   user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -236,17 +236,17 @@ CREATE TRIGGER email_verification_status_set_updated_at
 BEFORE UPDATE ON public.email_verification_status
 FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
-ALTER TABLE public.email_verification_challenges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.auth_codes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_verification_status ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON TABLE public.email_verification_challenges FROM anon, authenticated;
+REVOKE ALL ON TABLE public.auth_codes FROM anon, authenticated;
 REVOKE ALL ON TABLE public.email_verification_status FROM anon, authenticated;
-GRANT ALL ON TABLE public.email_verification_challenges TO service_role;
+GRANT ALL ON TABLE public.auth_codes TO service_role;
 GRANT ALL ON TABLE public.email_verification_status TO service_role;
 
-DROP POLICY IF EXISTS email_verification_challenges_service_role_access ON public.email_verification_challenges;
-CREATE POLICY email_verification_challenges_service_role_access
-ON public.email_verification_challenges
+DROP POLICY IF EXISTS auth_codes_service_role_access ON public.auth_codes;
+CREATE POLICY auth_codes_service_role_access
+ON public.auth_codes
 FOR ALL TO service_role
 USING (true)
 WITH CHECK (true);
