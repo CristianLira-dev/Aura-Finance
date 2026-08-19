@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { normalizeApiBase } from "../src/lib/apiBase";
+import { normalizeApiBase, PRODUCTION_API_BASE } from "../src/lib/apiBase";
 
 describe("origem da API", () => {
-  it("usa a API relativa quando localhost foi configurado em uma página publicada", () => {
-    expect(normalizeApiBase("http://localhost:3001", { hostname: "aura-finance.vercel.app" })).toBe("");
+  it("usa o backend Render quando a página publicada não tem VITE_API_URL", () => {
+    expect(normalizeApiBase("", { hostname: "aura-finance-system.vercel.app" })).toBe(PRODUCTION_API_BASE);
+  });
+
+  it("substitui uma URL localhost configurada quando a página está publicada", () => {
+    expect(normalizeApiBase("http://localhost:3001", { hostname: "aura-finance-system.vercel.app" })).toBe(PRODUCTION_API_BASE);
   });
 
   it("mantém localhost durante o desenvolvimento local", () => {
     expect(normalizeApiBase("http://localhost:3001", { hostname: "localhost" })).toBe("http://localhost:3001");
-  });
-
-  it("usa o backend local padrão quando VITE_API_URL não foi definido", () => {
-    expect(normalizeApiBase("", { hostname: "localhost" })).toBe("http://localhost:3001");
     expect(normalizeApiBase("", { hostname: "127.0.0.1" })).toBe("http://localhost:3001");
   });
 
-  it("remove barras e o sufixo /api de uma API remota", () => {
-    expect(normalizeApiBase("https://api.aura.finance/api/", { hostname: "aura-finance.vercel.app" })).toBe("https://api.aura.finance");
+  it("remove barras e o sufixo /api de uma API remota configurada", () => {
+    expect(normalizeApiBase("https://aura-finance-3js8.onrender.com/api/", { hostname: "aura-finance-system.vercel.app" })).toBe("https://aura-finance-3js8.onrender.com");
   });
 });

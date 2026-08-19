@@ -1,5 +1,5 @@
 const EMAILJS_ENDPOINT = "https://api.emailjs.com/api/v1.0/email/send";
-const DEFAULT_APP_URL = "http://localhost:5173";
+const DEFAULT_APP_URL = "https://aura-finance-system.vercel.app";
 
 let lastEmailSentAt = 0;
 let emailQueue = Promise.resolve();

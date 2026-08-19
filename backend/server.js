@@ -26,12 +26,20 @@ validateSupabaseEnvironment();
 const app = express();
 const port = Number(process.env.PORT || 3001);
 
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
-  : true;
-const publicAppUrl = String(process.env.PUBLIC_APP_URL || (Array.isArray(allowedOrigins) ? allowedOrigins[0] : "http://localhost:5173")).replace(/\/$/, "");
+const LOCAL_APP_URL = "http://localhost:5173";
+const PRODUCTION_APP_URL = "https://aura-finance-system.vercel.app";
+const DEFAULT_CORS_ORIGINS = [LOCAL_APP_URL, "http://127.0.0.1:5173", PRODUCTION_APP_URL];
+const configuredCorsOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean)
+  : [];
+const allowedOrigins = [...new Set([...DEFAULT_CORS_ORIGINS, ...configuredCorsOrigins])];
+const configuredPublicOrigin = allowedOrigins.find((origin) => /^https?:\/\//i.test(origin) && !/localhost|127\.0\.0\.1/i.test(origin));
+const publicAppUrl = String(process.env.PUBLIC_APP_URL || configuredPublicOrigin || LOCAL_APP_URL).replace(/\/$/, "");
 
-app.use(cors({ origin: allowedOrigins }));
+app.use(cors({
+  origin: allowedOrigins,
+  credentials: true,
+}));
 const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;
 
 app.use(express.json({ limit: "4mb" }));
