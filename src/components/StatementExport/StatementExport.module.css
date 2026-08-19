@@ -1,0 +1,182 @@
+.content {
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  padding: 40px 36px 56px;
+}
+
+.heading {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.heading p,
+.eyebrow {
+  margin: 0;
+  color: var(--color-blue);
+  font: 600 0.75rem/1 var(--font-code);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.heading h1 {
+  margin: 0;
+  color: var(--color-text);
+  font: 700 clamp(1.85rem, 3vw, 2.65rem)/1.1 var(--font-display);
+}
+
+.heading span,
+.helper,
+.formatCopy p {
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.card,
+.formatCard {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-inset);
+}
+
+.card {
+  padding: 24px;
+  margin-bottom: 18px;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.cardHeader h2 {
+  margin: 8px 0 0;
+  color: var(--color-text);
+  font: 700 1.15rem/1.2 var(--font-display);
+}
+
+.readOnlyBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(72, 201, 138, 0.25);
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: var(--color-success);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dateGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dateGrid label {
+  display: grid;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.helper {
+  margin: 18px 0 0;
+  max-width: 760px;
+}
+
+.formatGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.formatCard {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 16px;
+  padding: 20px;
+}
+
+.formatIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  color: var(--color-white);
+  background: var(--color-blue);
+  font-size: 1.1rem;
+}
+
+.formatIcon[data-format="csv"] {
+  background: #16794f;
+}
+
+.formatIcon[data-format="ofx"] {
+  background: #7c3aed;
+}
+
+.formatCopy h2 {
+  margin: 1px 0 7px;
+  color: var(--color-text);
+  font: 700 1rem/1.2 var(--font-display);
+}
+
+.formatCopy p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.formatCard button {
+  grid-column: 1 / -1;
+  min-height: 40px;
+  border: 1px solid var(--color-blue);
+  border-radius: var(--radius-md);
+  color: var(--color-white);
+  background: var(--color-blue);
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.formatCard button:hover:not(:disabled) {
+  background: var(--color-blue-strong);
+}
+
+.formatCard button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.formatCard button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+@media (max-width: 860px) {
+  .content {
+    padding: 28px 20px 40px;
+  }
+
+  .formatGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .cardHeader {
+    flex-direction: column;
+  }
+
+  .dateGrid {
+    grid-template-columns: 1fr;
+  }
+}

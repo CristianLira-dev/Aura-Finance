@@ -1,0 +1,401 @@
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 270px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 28px 16px 24px;
+  border-right: 1px solid var(--color-border);
+  color: var(--color-text);
+  background: var(--color-sidebar);
+  overflow: hidden;
+  transition: width 220ms ease, padding 220ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 0 10px 31px;
+    color: var(--color-white);
+  }
+
+.logo h2 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.logo h2::after {
+  color: var(--color-blue);
+  content: "Finance";
+}
+
+
+.collapseButton {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background: transparent;
+  font-size: 0.72rem;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.collapseButton:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-blue);
+  background: var(--color-surface-hover);
+}
+
+.collapseButton:active {
+  transform: scale(0.94);
+}
+
+.menu {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  cursor: pointer;
+}
+
+.menu li:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+  transform: translateX(2px);
+}
+
+.menu .active {
+  border-color: rgba(62, 207, 142, 0.36);
+  color: var(--color-blue);
+  background: rgba(62, 207, 142, 0.11);
+  box-shadow: inset 3px 0 0 var(--color-blue), var(--shadow-inset);
+}
+
+.icon {
+  display: grid;
+  flex: 0 0 17px;
+  min-width: 17px;
+  place-items: center;
+  color: currentColor;
+  font-size: 0.94rem;
+}
+
+.sectionControlsProfile{
+  margin-top: auto;
+}
+
+.sidebarControls {
+  display: grid;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.logoutButton,
+.privacyToggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: left;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.logoutButton {
+  border-color: rgba(230, 120, 114, 0.25);
+}
+
+.logoutButton:hover {
+  border-color: rgba(230, 120, 114, 0.52);
+  color: var(--color-danger);
+  background: rgba(230, 120, 114, 0.08);
+}
+
+.logoutButton > svg {
+  flex: 0 0 17px;
+  font-size: 0.94rem;
+}
+
+.logoutButton:active,
+.privacyToggle:active {
+  transform: scale(0.98);
+}
+
+.privacyToggle:hover {
+  border-color: rgba(62, 207, 142, 0.45);
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.privacyToggle[aria-pressed="true"] {
+  border-color: rgba(62, 207, 142, 0.52);
+  color: var(--color-blue);
+  background: rgba(62, 207, 142, 0.1);
+}
+
+.collapsed {
+  width: 78px;
+  padding-right: 12px;
+  padding-left: 12px;
+}
+
+.collapsed .logo {
+  justify-content: center;
+  gap: 9px;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.collapsed .logo h2,
+.collapsed .menu li > span:last-child,
+.collapsed .logoutButton > span:last-child {
+  display: none;
+}
+
+.collapsed .collapseButton {
+  margin-left: 0;
+}
+
+.collapsed .menu li {
+  justify-content: center;
+  gap: 0;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.collapsed .menu li:hover {
+  transform: translateX(0);
+}
+
+.collapsed .menu .active {
+  box-shadow: var(--shadow-inset);
+}
+
+.collapsed .icon {
+  flex-basis: auto;
+  min-width: 0;
+}
+
+.collapsed .sidebarControls {
+  align-items: center;
+}
+
+.collapsed .logoutButton {
+  justify-content: center;
+  width: 34px;
+  min-height: 34px;
+  padding: 7px;
+}
+
+.collapsed .logoutButton:hover {
+  transform: translateX(0);
+}
+
+@media (max-width: 760px) {
+  .sidebar,
+  .sidebar.collapsed {
+    position: relative;
+    top: auto;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+    height: auto;
+    min-height: auto;
+    max-height: none;
+    padding: 16px;
+    border-top: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+    border-left: 0;
+    overflow: visible;
+  }
+
+  .logo,
+  .collapsed .logo {
+    justify-content: flex-start;
+    padding: 0 4px 16px;
+  }
+
+  .menu {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+
+  .menu li,
+  .collapsed .menu li {
+    justify-content: center;
+    gap: 0;
+    min-height: 42px;
+    padding: 9px 4px;
+  }
+
+  .menu li > span:last-child,
+  .collapsed .menu li > span:last-child,
+  .logoutButton > span:last-child,
+  .collapsed .logoutButton > span:last-child {
+    display: none;
+  }
+
+  .sidebarControls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 100px;
+    margin-top: 13px;
+  }
+
+  .privacyToggle,
+  .logoutButton,
+  .collapsed .logoutButton {
+    justify-content: center;
+    width: 34px;
+    padding: 7px;
+  }
+
+  .collapsed .logo h2 {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .menu {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+
+.mobileNav {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .sidebar,
+  .sidebar.collapsed {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: block;
+    width: 100%;
+    height: calc(70px + env(safe-area-inset-bottom));
+    min-height: 70px;
+    padding: 6px 10px env(safe-area-inset-bottom);
+    border-top: 1px solid var(--color-border);
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    background: var(--color-sidebar);
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.12);
+    overflow: visible;
+  }
+
+  .sidebar .logo,
+  .sidebar .menu,
+  .sidebar .sectionControlsProfile {
+    display: none;
+  }
+
+  .mobileNav {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .mobileNavItem,
+  .mobileNavItemActive {
+    display: grid;
+    min-width: 0;
+    min-height: 56px;
+    place-items: center;
+    align-content: center;
+    gap: 4px;
+    padding: 6px 3px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--color-text-subtle);
+    background: transparent;
+    font-size: 0.58rem;
+    font-weight: 700;
+    line-height: 1.05;
+    transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
+  }
+
+  .mobileNavItem:hover {
+    color: var(--color-text);
+    background: var(--color-surface-hover);
+  }
+
+  .mobileNavItem:active,
+  .mobileNavItemActive:active {
+    transform: scale(0.96);
+  }
+
+  .mobileNavItemActive {
+    border-color: rgba(62, 207, 142, 0.22);
+    color: var(--color-blue);
+    background: rgba(62, 207, 142, 0.09);
+  }
+
+  .mobileNavIcon {
+    display: grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobileNavItem,
+  .mobileNavItemActive {
+    transition: none;
+  }
+}

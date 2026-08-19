@@ -1,0 +1,381 @@
+.formIntro {
+  margin-bottom: calc(30px * var(--auth-density, 1));
+}
+
+.formEyebrow {
+  margin: 0 0 calc(13px * var(--auth-density, 1));
+  color: #16845a;
+  font-family: var(--font-code);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+:global(:root[data-theme="dark"]) .formEyebrow {
+  color: #3ecf8e;
+}
+
+.title {
+  margin: 0;
+  color: #17241e;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.08em;
+  line-height: 0.98;
+}
+
+:global(:root[data-theme="dark"]) .title {
+  color: var(--color-white);
+}
+
+.description {
+  max-width: 420px;
+  margin: calc(15px * var(--auth-density, 1)) 0 0;
+  color: #68756d;
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+:global(:root[data-theme="dark"]) .description {
+  color: var(--color-text-muted);
+}
+
+.form {
+  display: grid;
+  gap: calc(16px * var(--auth-density, 1));
+}
+
+.field {
+  display: grid;
+  gap: calc(8px * var(--auth-density, 1));
+  color: #45564c;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+:global(:root[data-theme="dark"]) .field {
+  color: var(--color-text-muted);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  min-height: calc(48px * var(--auth-density, 1));
+  padding: calc(12px * var(--auth-density, 1)) calc(14px * var(--auth-density, 1));
+  border: 1px solid rgba(23, 36, 30, 0.16);
+  border-radius: 10px;
+  color: #17241e;
+  background: #ffffff;
+  outline: 0;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+:global(:root[data-theme="dark"]) .field input,
+:global(:root[data-theme="dark"]) .field textarea {
+  border-color: var(--color-border);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: #9aa79f;
+}
+
+.field input:hover,
+.field textarea:hover {
+  border-color: rgba(22, 132, 90, 0.42);
+  background: #fbfefc;
+}
+
+:global(:root[data-theme="dark"]) .field input:hover,
+:global(:root[data-theme="dark"]) .field textarea:hover {
+  background: var(--color-surface-hover);
+}
+
+.field input:focus,
+.field textarea:focus {
+  border-color: #16845a;
+  box-shadow: 0 0 0 3px rgba(22, 132, 90, 0.12);
+}
+
+.passwordShell {
+  position: relative;
+  display: block;
+}
+
+.passwordShell input {
+  padding-right: 48px;
+}
+
+.passwordToggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: grid;
+  width: calc(30px * var(--auth-density, 1));
+  height: calc(30px * var(--auth-density, 1));
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  color: #69776e;
+  background: transparent;
+  transform: translateY(-50%);
+}
+
+.passwordToggle:hover {
+  color: #16845a;
+  background: rgba(22, 132, 90, 0.08);
+}
+
+.formMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -2px;
+}
+
+.secureHint {
+  color: #8a968e;
+  font-size: 0.68rem;
+}
+
+.textAction {
+  padding: 0;
+  border: 0;
+  color: #16845a;
+  background: transparent;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.textAction:hover {
+  color: #0f6d49;
+  text-decoration: underline;
+}
+
+.error {
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(187, 81, 75, 0.28);
+  border-radius: 10px;
+  color: #a8443e;
+  background: rgba(230, 120, 114, 0.08);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+:global(:root[data-theme="dark"]) .error {
+  color: #f2a19b;
+  background: rgba(230, 120, 114, 0.09);
+}
+
+.submit {
+  width: 100%;
+  min-height: calc(50px * var(--auth-density, 1));
+  margin-top: 4px;
+  border: 1px solid #16845a;
+  border-radius: 10px;
+  color: #f4fff8;
+  background: #16845a;
+  font-size: 0.82rem;
+  font-weight: 800;
+  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.submit:hover:not(:disabled) {
+  border-color: #0f6d49;
+  background: #0f6d49;
+  box-shadow: 0 8px 22px rgba(22, 132, 90, 0.18);
+  transform: translateY(-1px);
+}
+
+.submit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.submit:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.footer {
+  margin: calc(23px * var(--auth-density, 1)) 0 0;
+  color: #7d8981;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.footer a {
+  color: #16845a;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+  .title {
+    font-size: clamp(2rem, 11vw, 3rem);
+  }
+
+  .formMeta {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+}
+
+
+.recordForm {
+  gap: 14px;
+}
+
+.typeToggle {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 2px;
+  padding: 4px;
+  border: 1px solid rgba(23, 36, 30, 0.12);
+  border-radius: 11px;
+  background: #eaf1ed;
+}
+
+:global(:root[data-theme="dark"]) .typeToggle {
+  border-color: var(--color-border);
+  background: var(--color-surface-raised);
+}
+
+.typeButton,
+.typeButtonActive {
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  color: #68756d;
+  background: transparent;
+  font-size: 0.7rem;
+  font-weight: 800;
+  transition: color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.typeButton:hover {
+  color: #16845a;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.typeButtonActive {
+  color: #126e4b;
+  background: #ffffff;
+  box-shadow: 0 3px 9px rgba(23, 36, 30, 0.09);
+}
+
+:global(:root[data-theme="dark"]) .typeButton,
+:global(:root[data-theme="dark"]) .typeButtonActive {
+  color: var(--color-text-muted);
+}
+
+:global(:root[data-theme="dark"]) .typeButton:hover {
+  color: var(--color-blue);
+  background: var(--color-surface-hover);
+}
+
+:global(:root[data-theme="dark"]) .typeButtonActive {
+  color: #0a2015;
+  background: var(--color-blue);
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 12px;
+}
+
+.field em {
+  color: #9aa79f;
+  font-size: 0.66rem;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.recordForm :global(.currencyInput),
+.recordForm :global(.datePicker) {
+  width: 100%;
+}
+
+@media (max-width: 560px) {
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .typeButton,
+  .typeButtonActive {
+    font-size: 0.64rem;
+  }
+}
+
+.codeField input {
+  font-family: var(--font-code);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-align: center;
+}
+
+.success {
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(22, 132, 90, 0.28);
+  border-radius: 10px;
+  color: #126e4b;
+  background: rgba(22, 132, 90, 0.09);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+:global(:root[data-theme="dark"]) .success {
+  color: #8be0b5;
+  background: rgba(62, 207, 142, 0.1);
+}
+
+.secondarySubmit {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid rgba(22, 132, 90, 0.24);
+  border-radius: 10px;
+  color: #16845a;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 800;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.secondarySubmit:hover:not(:disabled) {
+  border-color: #16845a;
+  background: rgba(22, 132, 90, 0.08);
+  transform: translateY(-1px);
+}
+
+.secondarySubmit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+:global(:root[data-theme="dark"]) .secondarySubmit {
+  border-color: var(--color-border);
+  color: var(--color-blue);
+}
+
+:global(:root[data-theme="dark"]) .secondarySubmit:hover:not(:disabled) {
+  border-color: var(--color-blue);
+  background: var(--color-surface-hover);
+}
+
+.secondarySubmit:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}

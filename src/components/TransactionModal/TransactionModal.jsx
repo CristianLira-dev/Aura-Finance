@@ -1,0 +1,409 @@
+import { useEffect, useState } from "react";
+import { MdClose } from "react-icons/md";
+import styles from "./TransactionModal.module.css";
+import { useFeedback } from "../Feedback/FeedbackContext";
+import CustomSelect from "../CustomSelect/CustomSelect";
+import CurrencyInput from "../CurrencyInput/CurrencyInput";
+import CategoryCombobox from "../CategoryCombobox/CategoryCombobox";
+import { getApiBase } from "../../lib/apiBase";
+import DatePicker from "../DatePicker/DatePicker";
+
+const getToday = () => new Date().toISOString().split("T")[0];
+
+const transactionTypeOptions = [
+  { value: "expense", label: "Despesa" },
+  { value: "income", label: "Receita" },
+  { value: "investment", label: "Investimento" },
+];
+
+const scheduleTypeOptions = [
+  { value: "none", label: "Registrar agora" },
+  { value: "scheduled", label: "Programar lançamento" },
+];
+
+const recurrenceOptions = [
+  { value: "one-time", label: "Uma vez" },
+  { value: "monthly", label: "Mensal" },
+];
+
+function TransactionModal({
+  isOpen,
+  onClose,
+  onAddTransaction,
+  onAddScheduledTransaction,
+  onUpdateTransaction,
+  onUpdateScheduledTransaction,
+  transaction = null,
+}) {
+  const { notify } = useFeedback();
+  const [mode, setMode] = useState("manual");
+  const [type, setType] = useState("expense");
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("");
+  const [notes, setNotes] = useState("");
+  const [date, setDate] = useState(getToday());
+  const [scheduleType, setScheduleType] = useState("none");
+  const [nextDate, setNextDate] = useState(getToday());
+  const [recurrence, setRecurrence] = useState("one-time");
+  const [aiDescription, setAiDescription] = useState("");
+  const [isLoadingAi, setIsLoadingAi] = useState(false);
+  const [aiError, setAiError] = useState("");
+
+  const isEditing = Boolean(transaction);
+  const isEditingScheduled = isEditing && Boolean(transaction?.nextDate);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (transaction) {
+      setType(transaction.type || "expense");
+      setAmount(transaction.amount ?? "");
+      setDescription(transaction.description || "");
+      setCategory(transaction.category || "");
+      setNotes(transaction.notes || "");
+      setDate(transaction.date || transaction.nextDate || getToday());
+      setScheduleType(transaction.nextDate ? "scheduled" : "none");
+      setNextDate(transaction.nextDate || getToday());
+      setRecurrence(transaction.recurrence || "one-time");
+      setMode("manual");
+      return;
+    }
+
+    resetForm();
+  }, [isOpen, transaction]);
+
+  const resetForm = () => {
+    setType("expense");
+    setAmount("");
+    setDescription("");
+    setCategory("");
+    setNotes("");
+    setDate(getToday());
+    setScheduleType("none");
+    setNextDate(getToday());
+    setRecurrence("one-time");
+    setAiDescription("");
+    setAiError("");
+  };
+
+  useEffect(() => {
+    if (type === "investment") setScheduleType("none");
+  }, [type]);
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
+  const handleAiSubmit = async (event) => {
+    event.preventDefault();
+    if (!aiDescription.trim()) {
+      setAiError("Descreva a transação para a IA.");
+      return;
+    }
+
+    setIsLoadingAi(true);
+    setAiError("");
+
+    try {
+      const API_BASE = getApiBase();
+      const token = localStorage.getItem("authToken");
+      const response = await fetch(API_BASE + "/api/transactions/parse", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ description: aiDescription }),
+      });
+      const transaction = await response.json();
+
+      if (!response.ok) throw new Error(transaction.error);
+
+      setType(transaction.type);
+      setAmount(Number(transaction.amount));
+      setDescription(transaction.description);
+      setCategory(transaction.category);
+      setDate(transaction.date);
+      setMode("manual");
+    } catch (error) {
+      setAiError(error.message || "Não foi possível usar a IA agora.");
+    } finally {
+      setIsLoadingAi(false);
+    }
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!amount || !category) {
+      notify({
+        title: "Campos obrigatórios",
+        message: "Informe o valor e a categoria para continuar.",
+        variant: "warning",
+      });
+      return;
+    }
+
+    const effectiveDescription = description || category || (type === "expense" ? "Despesa" : type === "investment" ? "Investimento" : "Receita");
+
+    if (isEditing) {
+      try {
+        if (isEditingScheduled) {
+          await onUpdateScheduledTransaction?.(transaction.id, {
+            type,
+            amount: Number(amount),
+            description: effectiveDescription,
+            category,
+            nextDate,
+            recurrence,
+          });
+          notify({
+            title: "Agendamento atualizado",
+            message: "O pagamento programado foi salvo com sucesso.",
+            variant: "success",
+          });
+        } else {
+          await onUpdateTransaction?.(transaction.id, {
+            type,
+            amount: Number(amount),
+            description: effectiveDescription,
+            category,
+            notes,
+            date,
+          });
+          notify({
+            title: "Transação atualizada",
+            message: "As alterações foram salvas com sucesso.",
+            variant: "success",
+          });
+        }
+        handleClose();
+      } catch (error) {
+        notify({
+          title: "Não foi possível atualizar",
+          message: error.message || "Tente atualizar novamente.",
+          variant: "error",
+        });
+      }
+      return;
+    }
+
+    if (scheduleType === "none") {
+      try {
+        await onAddTransaction({
+          type,
+          amount: Number(amount),
+          description: effectiveDescription,
+          category,
+          notes,
+          date,
+        });
+        notify({
+          title: "Transação salva",
+          message: "O lançamento foi adicionado à sua lista.",
+          variant: "success",
+        });
+        handleClose();
+      } catch (error) {
+        notify({
+          title: "Não foi possível salvar",
+          message: error.message || "Tente adicionar a transação novamente.",
+          variant: "error",
+        });
+      }
+      return;
+    }
+
+    if (!nextDate) {
+      notify({
+        title: "Data necessária",
+        message: "Escolha uma data para o agendamento.",
+        variant: "warning",
+      });
+      return;
+    }
+
+    try {
+      await onAddScheduledTransaction?.({
+        type,
+        amount: Number(amount),
+        description: effectiveDescription,
+        category,
+        nextDate,
+        recurrence,
+      });
+      notify({
+        title: "Agendamento salvo",
+        message: "O lançamento recorrente foi adicionado à sua agenda.",
+        variant: "success",
+      });
+      handleClose();
+    } catch (error) {
+      notify({
+        title: "Não foi possível agendar",
+        message: error.message || "Tente salvar o agendamento novamente.",
+        variant: "error",
+      });
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className={styles.overlay} role="presentation">
+      <div
+        className={styles.content}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="transaction-title"
+      >
+        <div className={styles.header}>
+          <h3 id="transaction-title">{isEditing ? "Editar transação" : "Nova transação"}</h3>
+          <button
+            className={styles.closeButton}
+            onClick={handleClose}
+            aria-label="Fechar"
+          >
+            <MdClose />
+          </button>
+        </div>
+
+        {!isEditing && (
+          <div className={styles.modeSelector}>
+            <button
+              className={mode === "manual" ? styles.activeMode : ""}
+              type="button"
+              onClick={() => setMode("manual")}
+            >
+              Manual
+            </button>
+            <button
+              className={mode === "ai" ? styles.activeMode : ""}
+              type="button"
+              onClick={() => setMode("ai")}
+            >
+              Adicionar com IA
+            </button>
+          </div>
+        )}
+
+        {mode === "ai" && !isEditing ? (
+          <form onSubmit={handleAiSubmit}>
+            <div className={styles.formGroup}>
+              <label htmlFor="ai-description">Descreva o lançamento</label>
+              <textarea
+                id="ai-description"
+                value={aiDescription}
+                onChange={(event) => setAiDescription(event.target.value)}
+                placeholder="Ex.: Recebi R$ 2.500 de salário hoje"
+                rows="4"
+              />
+            </div>
+            {aiError && <p className={styles.error}>{aiError}</p>}
+            <button
+              type="submit"
+              className={styles.submitButton}
+              disabled={isLoadingAi}
+            >
+              {isLoadingAi ? "Interpretando..." : "Preencher com IA"}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            <div className={styles.formGroup}>
+              <label id="transaction-type-label">Tipo</label>
+              <CustomSelect
+                id="transaction-type"
+                ariaLabelledBy="transaction-type-label"
+                value={type}
+                onChange={setType}
+                options={transactionTypeOptions}
+              />
+            </div>
+            <div className={styles.formGroup}>
+              <label htmlFor="transaction-amount">Valor (R$)</label>
+              <CurrencyInput
+                id="transaction-amount"
+                value={amount}
+                onValueChange={setAmount}
+                placeholder="R$ 0,00"
+              />
+            </div>
+            <div className={styles.formGroup}>
+              <label id="transaction-category-label" htmlFor="transaction-category">Categoria</label>
+              <CategoryCombobox
+                id="transaction-category"
+                ariaLabelledBy="transaction-category-label"
+                type={type}
+                value={category}
+                onChange={setCategory}
+              />
+            </div>
+            {!isEditing && (
+              <div className={styles.formGroup}>
+                <label id="transaction-schedule-label">Agendamento</label>
+                <CustomSelect
+                  id="transaction-schedule"
+                  ariaLabelledBy="transaction-schedule-label"
+                  value={scheduleType}
+                  onChange={setScheduleType}
+                  options={type === "investment" ? [scheduleTypeOptions[0]] : scheduleTypeOptions}
+                />
+              </div>
+            )}
+            {(isEditingScheduled || (!isEditing && scheduleType === "scheduled")) ? (
+              <>
+                <div className={styles.formGroup}>
+                  <label id="transaction-next-date-label" htmlFor="transaction-next-date">Próxima data</label>
+                  <DatePicker
+                    id="transaction-next-date"
+                    value={nextDate}
+                    onChange={setNextDate}
+                    ariaLabelledBy="transaction-next-date-label"
+                  />
+                </div>
+                <div className={styles.formGroup}>
+                  <label id="transaction-recurrence-label">Recorrência</label>
+                  <CustomSelect
+                    id="transaction-recurrence"
+                    ariaLabelledBy="transaction-recurrence-label"
+                    value={recurrence}
+                    onChange={setRecurrence}
+                    options={recurrenceOptions}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className={styles.formGroup}>
+                  <label id="transaction-date-label" htmlFor="transaction-date">Data</label>
+                  <DatePicker
+                    id="transaction-date"
+                    value={date}
+                    onChange={setDate}
+                    ariaLabelledBy="transaction-date-label"
+                  />
+              </div>
+            )}
+            <div className={styles.formGroup}>
+              <label htmlFor="transaction-notes">Observações (opcional)</label>
+              <textarea
+                id="transaction-notes"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Adicione um contexto para lembrar depois"
+                maxLength={500}
+                rows="3"
+              />
+            </div>
+            <button type="submit" className={styles.submitButton}>
+              {isEditing ? "Salvar alterações" : "Adicionar"}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default TransactionModal;

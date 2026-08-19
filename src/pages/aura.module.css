@@ -1,0 +1,73 @@
+:global(:root) {
+  --aura-sidebar-width: 270px;
+}
+
+.app {
+  --sidebar-width: var(--aura-sidebar-width);
+  display: block;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100vh;
+  color: var(--color-text);
+  background: var(--color-page);
+  overflow: hidden;
+}
+
+.sidebarCollapsed {
+  --sidebar-width: 78px;
+}
+
+.mainContent {
+  box-sizing: border-box;
+  width: calc(100% - var(--sidebar-width));
+  height: 100vh;
+  height: 100dvh;
+  margin-left: var(--sidebar-width);
+  padding: 44px 48px 72px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-width: thin;
+  transition: width 220ms ease, margin-left 220ms ease;
+}
+
+.mainContent::-webkit-scrollbar {
+  width: 10px;
+}
+
+.mainContent::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mainContent::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--color-border-strong);
+  background-clip: padding-box;
+}
+
+@media (max-width: 1100px) {
+  .mainContent {
+    padding: 36px 32px 60px;
+  }
+}
+
+@media (max-width: 760px) {
+  .app,
+  .sidebarCollapsed {
+    display: block;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .mainContent {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    margin-left: 0;
+    padding: 20px 14px calc(118px + env(safe-area-inset-bottom));
+    overflow: visible;
+  }
+}

@@ -1,0 +1,447 @@
+.visualPanel {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 34px 42px 30px;
+  color: #f4f7f5;
+  background: #0b1110;
+}
+
+.visualPanel::before,
+.visualPanel::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+}
+
+.visualPanel::before {
+  top: 19%;
+  left: -16%;
+  width: 68%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(62, 207, 142, 0.15);
+  border-radius: 50%;
+  box-shadow: 0 0 0 34px rgba(62, 207, 142, 0.035), 0 0 0 68px rgba(62, 207, 142, 0.018);
+}
+
+.visualPanel::after {
+  right: 9%;
+  bottom: 20%;
+  width: 20%;
+  height: 1px;
+  background: rgba(117, 170, 249, 0.55);
+  box-shadow: 0 -11px 0 rgba(117, 170, 249, 0.18), 0 11px 0 rgba(117, 170, 249, 0.18);
+}
+
+.visualOrb {
+  position: absolute;
+  top: 9%;
+  right: -15%;
+  width: 42%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(62, 207, 142, 0.17);
+  border-radius: 50%;
+  box-shadow: 0 0 70px rgba(62, 207, 142, 0.08);
+  pointer-events: none;
+}
+
+.visualHeader,
+.visualContent,
+.visualDashboard,
+.visualFooter {
+  position: relative;
+  z-index: 1;
+}
+
+.visualHeader,
+.visualFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.visualBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.visualMark {
+  width: 27px;
+  height: 27px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #9ca7a2;
+  font-family: var(--font-code);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.status span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3ecf8e;
+  box-shadow: 0 0 0 4px rgba(62, 207, 142, 0.1);
+}
+
+.visualContent {
+  width: min(100%, 480px);
+  margin-top: clamp(58px, 10vh, 110px);
+}
+
+.eyebrow {
+  margin: 0 0 18px;
+  color: #3ecf8e;
+  font-family: var(--font-code);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.visualContent h1 {
+  max-width: 460px;
+  margin: 0;
+  color: #f4f7f5;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 5vw, 4.7rem);
+  font-weight: 700;
+  letter-spacing: -0.08em;
+  line-height: 0.96;
+}
+
+.visualContent h1 span {
+  display: block;
+}
+
+.description {
+  max-width: 380px;
+  margin: 22px 0 0;
+  color: #9ca7a2;
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.visualDashboard {
+  width: min(100%, 520px);
+  margin-top: clamp(38px, 7vh, 72px);
+  padding: 19px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 15px;
+  background: rgba(17, 24, 22, 0.92);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.dashboardTopline,
+.dashboardBottom,
+.miniMetric span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dashboardLabel,
+.miniMetric span {
+  color: #82918a;
+  font-family: var(--font-code);
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.dashboardTopline strong {
+  display: block;
+  margin-top: 5px;
+  color: #f4f7f5;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  letter-spacing: -0.06em;
+}
+
+.positive {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #3ecf8e;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.chartArea {
+  margin-top: 20px;
+}
+
+.chartArea svg {
+  display: block;
+  width: 100%;
+  height: 126px;
+  overflow: visible;
+}
+
+.chartLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+  color: #69746e;
+  font-family: var(--font-code);
+  font-size: 0.58rem;
+}
+
+.dashboardBottom {
+  align-items: stretch;
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.miniMetric {
+  flex: 1;
+  min-width: 0;
+}
+
+.miniMetric span {
+  justify-content: flex-start;
+  gap: 5px;
+  text-transform: none;
+}
+
+.miniMetric strong {
+  display: block;
+  margin-top: 8px;
+  color: #dbe9e2;
+  font-size: 0.76rem;
+}
+
+.visualFooter {
+  margin-top: auto;
+  padding-top: 38px;
+  color: #69746e;
+  font-family: var(--font-code);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 980px) {
+  .visualPanel {
+    min-height: 440px;
+    padding: 28px 32px 24px;
+  }
+
+  .visualContent {
+    margin-top: 46px;
+  }
+
+  .visualDashboard {
+    margin-top: 34px;
+  }
+}
+
+@media (max-width: 560px) {
+  .visualPanel {
+    min-height: 430px;
+    padding: 23px 20px 22px;
+  }
+
+  .status {
+    display: none;
+  }
+
+  .visualContent {
+    margin-top: 52px;
+  }
+
+  .visualContent h1 {
+    font-size: clamp(2.25rem, 12vw, 3.5rem);
+  }
+
+  .description {
+    max-width: 310px;
+    margin-top: 16px;
+    font-size: 0.78rem;
+  }
+
+  .visualDashboard {
+    margin-top: 28px;
+    padding: 14px;
+  }
+
+  .dashboardTopline strong {
+    font-size: 1.25rem;
+  }
+
+  .miniMetric:nth-child(3) {
+    display: none;
+  }
+
+  .visualFooter {
+    padding-top: 24px;
+  }
+}
+
+
+.visualPanel {
+  align-items: center;
+}
+
+.visualHeader,
+.visualContent,
+.visualDashboard,
+.visualFooter {
+  width: min(100%, 520px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.visualHeader,
+.visualFooter {
+  justify-content: center;
+}
+
+.visualContent {
+  text-align: center;
+}
+
+.visualContent h1,
+.description {
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.visualDashboard {
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.visualFooter {
+  margin-top: auto;
+}
+
+:global(:root[data-theme="light"]) .visualPanel {
+  color: #10231a;
+  background: #edf6f1;
+}
+
+:global(:root[data-theme="light"]) .visualPanel::before {
+  border-color: rgba(22, 132, 90, 0.18);
+  background: #dceee4;
+  box-shadow: 0 0 0 34px rgba(22, 132, 90, 0.05), 0 0 0 68px rgba(22, 132, 90, 0.025);
+}
+
+:global(:root[data-theme="light"]) .visualPanel::after {
+  background: #16845a;
+  box-shadow: 0 -11px 0 rgba(22, 132, 90, 0.16), 0 11px 0 rgba(22, 132, 90, 0.16);
+}
+
+:global(:root[data-theme="light"]) .visualOrb {
+  border-color: rgba(22, 132, 90, 0.2);
+  background: #e0f1e8;
+  box-shadow: 0 0 70px rgba(22, 132, 90, 0.12);
+}
+
+:global(:root[data-theme="light"]) .visualContent h1 {
+  color: #10251b;
+}
+
+:global(:root[data-theme="light"]) .description {
+  color: #536b5e;
+}
+
+:global(:root[data-theme="light"]) .status {
+  color: #5b7465;
+}
+
+:global(:root[data-theme="light"]) .visualDashboard {
+  border-color: rgba(22, 132, 90, 0.2);
+  background: #ffffff;
+  box-shadow: 0 24px 50px rgba(23, 67, 45, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+:global(:root[data-theme="light"]) .dashboardLabel,
+:global(:root[data-theme="light"]) .miniMetric span {
+  color: #5f7668;
+}
+
+:global(:root[data-theme="light"]) .dashboardTopline strong {
+  color: #123b28;
+}
+
+:global(:root[data-theme="light"]) .chartLabels {
+  color: #6c8275;
+}
+
+:global(:root[data-theme="light"]) .dashboardBottom {
+  border-top-color: rgba(22, 132, 90, 0.14);
+}
+
+:global(:root[data-theme="light"]) .miniMetric strong {
+  color: #1c4932;
+}
+
+:global(:root[data-theme="light"]) .visualFooter {
+  color: #5d7767;
+}
+
+@media (max-width: 560px) {
+  .visualHeader,
+  .visualContent,
+  .visualDashboard,
+  .visualFooter {
+    width: 100%;
+  }
+}
+
+@media (min-width: 981px) {
+  .compactVisualPanel {
+    padding: 24px 34px 20px;
+  }
+
+  .compactVisualPanel .visualContent {
+    margin-top: clamp(32px, 5vh, 58px);
+  }
+
+  .compactVisualPanel .visualContent h1 {
+    font-size: clamp(2.2rem, 4.2vw, 3.8rem);
+  }
+
+  .compactVisualPanel .description {
+    margin-top: 14px;
+    line-height: 1.5;
+  }
+
+  .compactVisualPanel .visualDashboard {
+    margin-top: clamp(22px, 4vh, 44px);
+    padding: 15px;
+  }
+
+  .compactVisualPanel .chartArea {
+    margin-top: 14px;
+  }
+
+  .compactVisualPanel .chartArea svg {
+    height: 100px;
+  }
+
+  .compactVisualPanel .dashboardBottom {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .compactVisualPanel .visualFooter {
+    padding-top: 22px;
+  }
+}

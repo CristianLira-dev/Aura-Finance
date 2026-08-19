@@ -1,0 +1,256 @@
+.container {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+}
+
+.inputShell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.inputShell:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-hover);
+}
+
+.inputShellOpen {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 3px rgba(62, 207, 142, 0.13);
+}
+
+.inputShellError {
+  border-color: var(--color-danger);
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 42px 10px 12px;
+  border: 0;
+  outline: 0;
+  color: var(--color-text);
+  background: transparent;
+  font: inherit;
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.input:focus {
+  outline: 0;
+}
+
+.inputIcon {
+  position: absolute;
+  right: 13px;
+  color: var(--color-blue);
+  pointer-events: none;
+}
+
+.error {
+  margin: 5px 0 0;
+  color: var(--color-danger);
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.calendar {
+  position: fixed;
+  z-index: 1500;
+  min-width: 0;
+  max-width: calc(100vw - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+  pointer-events: auto;
+  touch-action: manipulation;
+  animation: calendarIn 160ms var(--ease-out, ease-out);
+}
+
+.calendarHeader,
+.calendarToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.calendarHeader {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.monthLabel {
+  flex: 1;
+  color: var(--color-text);
+  font: 700 0.92rem/1.2 var(--font-display);
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.navButton,
+.todayButton {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  background: transparent;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.navButton {
+  width: 31px;
+  height: 31px;
+  border-radius: var(--radius-sm);
+}
+
+.todayButton {
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  color: var(--color-blue);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.navButton:hover:not(:disabled),
+.todayButton:hover:not(:disabled) {
+  border-color: var(--color-blue);
+  color: var(--color-blue);
+  background: var(--color-surface-hover);
+}
+
+.navButton:active:not(:disabled),
+.todayButton:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.navButton:focus-visible,
+.todayButton:focus-visible,
+.dayButton:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+.calendarToolbar {
+  padding: 11px 2px 9px;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.weekdays,
+.daysGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.weekdays {
+  margin-bottom: 4px;
+  color: var(--color-text-muted);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.dayButton {
+  position: relative;
+  display: grid;
+  min-height: 34px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background: transparent;
+  font-size: 0.78rem;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.dayButton:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-hover);
+}
+
+.dayButton:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.dayButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.28;
+}
+
+.outsideMonth {
+  color: var(--color-text-muted);
+  opacity: 0.55;
+}
+
+.selectedDay {
+  border-color: var(--color-blue);
+  color: #06120b;
+  background: var(--color-blue);
+  font-weight: 800;
+}
+
+.selectedDay:hover:not(:disabled) {
+  color: #06120b;
+  background: var(--color-blue-strong);
+}
+
+.today:not(.selectedDay)::after {
+  position: absolute;
+  right: 5px;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-blue);
+  content: "";
+}
+
+@keyframes calendarIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 420px) {
+  .calendar {
+    padding: 9px;
+  }
+
+  .dayButton {
+    min-height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar,
+  .inputShell,
+  .navButton,
+  .todayButton,
+  .dayButton {
+    animation: none;
+    transition: none;
+  }
+}

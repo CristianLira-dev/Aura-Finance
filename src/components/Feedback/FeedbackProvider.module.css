@@ -1,0 +1,216 @@
+.toastViewport {
+  position: fixed;
+  z-index: 40;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  width: min(392px, calc(100vw - 32px));
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-inset);
+  pointer-events: auto;
+  animation: toast-enter 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.toastIcon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--color-white);
+  background: var(--color-blue);
+  font-size: 0.85rem;
+}
+
+.toast.success .toastIcon {
+  background: var(--color-success);
+}
+
+.toast.warning .toastIcon {
+  background: #718096;
+}
+
+.toast.error .toastIcon {
+  background: var(--color-danger);
+}
+
+.toastContent {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.toastContent strong {
+  display: block;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.toastContent p {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.dismissButton {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background: transparent;
+}
+
+.dismissButton:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.modalOverlay {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.modal {
+  width: min(100%, 430px);
+  padding: 28px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-inset);
+  outline: none;
+  animation: modal-enter 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.modalIcon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  margin-bottom: 20px;
+  border: 1px solid rgba(114, 130, 154, 0.48);
+  border-radius: var(--radius-md);
+  color: #cbd5e1;
+  background: rgba(114, 130, 154, 0.16);
+}
+
+.modalEyebrow {
+  margin: 0 0 8px;
+  color: var(--color-blue-soft);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.modal h2 {
+  margin: 0;
+  color: var(--color-white);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.modal > div > p:last-child {
+  margin: 10px 0 0;
+  color: var(--color-text-muted);
+  line-height: 1.55;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.secondaryButton,
+.dangerButton {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+}
+
+.secondaryButton {
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  background: transparent;
+}
+
+.secondaryButton:hover {
+  background: var(--color-surface-hover);
+}
+
+.dangerButton {
+  border: 1px solid var(--color-danger);
+  color: var(--color-white);
+  background: var(--color-danger);
+}
+
+.dangerButton:hover {
+  background: #db5d78;
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 600px) {
+  .toastViewport {
+    top: 14px;
+    right: 16px;
+  }
+
+  .modal {
+    padding: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .modal {
+    animation: none;
+  }
+}
