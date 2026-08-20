@@ -240,6 +240,8 @@ app.post("/api/login", asyncRoute(async (req, res) => {
       requiresEmailVerification: true,
       verificationEmail: verification.email,
       verificationExpiresAt: verification.expiresAt,
+      pendingToken: data.session.access_token,
+      name: data.user.user_metadata?.name || data.user.email,
     });
   }
 

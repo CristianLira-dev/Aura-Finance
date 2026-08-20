@@ -28,6 +28,14 @@ function Login() {
       const data = await response.json();
 
       if (response.status === 428 && data.requiresEmailVerification) {
+        try {
+          if (data.pendingToken) sessionStorage.setItem("authPendingVerificationToken", data.pendingToken);
+          sessionStorage.setItem("authPendingVerificationName", data.name || email);
+          sessionStorage.setItem("authPendingVerificationEmail", email);
+        } catch {
+          // O fluxo continua disponível; o usuário poderá repetir o login se o armazenamento estiver bloqueado.
+        }
+        localStorage.setItem("authEmail", email);
         navigate(`/verify-email?email_client=${encodeURIComponent(email)}&purpose=periodic&return_to=/aura`, { replace: true });
         return;
       }
