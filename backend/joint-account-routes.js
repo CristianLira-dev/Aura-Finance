@@ -242,12 +242,26 @@ export function registerJointAccountRoutes(app, { authenticate, asyncRoute }) {
 
   app.get("/api/joint-accounts/:id/members", authenticate, asyncRoute(async (req, res) => {
     await requireJointAccountMember(req.params.id, req.user.id);
-    const [account, members, invitations] = await Promise.all([
+    const [accountResult, membersResult, invitationsResult] = await Promise.allSettled([
       getAccount(req.params.id),
       getMembers(req.params.id),
       getInvitationsForAccount(req.params.id, req.user.id),
     ]);
-    res.json({ account, members, invitations });
+
+    if (accountResult.status === "rejected") throw accountResult.reason;
+    if (membersResult.status === "rejected") throw membersResult.reason;
+
+    const invitations = invitationsResult.status === "fulfilled" ? invitationsResult.value : [];
+    if (invitationsResult.status === "rejected") {
+      console.warn("[joint-account] Convites indisponíveis na rota de membros:", invitationsResult.reason?.message || invitationsResult.reason);
+    }
+
+    res.json({
+      account: accountResult.value,
+      members: membersResult.value,
+      invitations,
+      invitationsAvailable: invitationsResult.status === "fulfilled",
+    });
   }));
 
   app.get("/api/joint-accounts/:id", authenticate, asyncRoute(async (req, res) => {
