@@ -140,6 +140,23 @@ async function getInvitationsForUser(userId) {
   }));
 }
 
+async function getInvitationsForAccount(accountId, userId) {
+  const { data, error } = await getSupabaseAdmin()
+    .from("joint_account_invitations")
+    .select("id, joint_account_id, invited_by, invited_user_id, email, status, created_at, expires_at, accepted_at")
+    .eq("joint_account_id", accountId)
+    .or(`invited_user_id.eq.${userId},invited_by.eq.${userId}`)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw databaseError(error);
+  const account = await getAccount(accountId);
+  return (data || []).map((row) => ({
+    ...serializeJointInvitation({ ...row, joint_account: account }),
+    isRecipient: row.invited_user_id === userId,
+    isSender: row.invited_by === userId,
+  }));
+}
+
 export function registerJointAccountRoutes(app, { authenticate, asyncRoute }) {
   app.get("/api/joint-accounts/search-users", authenticate, asyncRoute(async (req, res) => {
     const users = await findUsersForJointSearch(req.query.q);
@@ -221,6 +238,16 @@ export function registerJointAccountRoutes(app, { authenticate, asyncRoute }) {
     });
 
     res.status(201).json({ ...account, role: "owner", memberCount: 1 });
+  }));
+
+  app.get("/api/joint-accounts/:id/members", authenticate, asyncRoute(async (req, res) => {
+    await requireJointAccountMember(req.params.id, req.user.id);
+    const [account, members, invitations] = await Promise.all([
+      getAccount(req.params.id),
+      getMembers(req.params.id),
+      getInvitationsForAccount(req.params.id, req.user.id),
+    ]);
+    res.json({ account, members, invitations });
   }));
 
   app.get("/api/joint-accounts/:id", authenticate, asyncRoute(async (req, res) => {

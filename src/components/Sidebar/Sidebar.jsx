@@ -88,11 +88,13 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
           const hasChildren = item.children?.length > 0;
           return (
             <li key={item.id} className={active ? styles.active : ""}>
-              <button type="button" className={styles.menuItemButton} onClick={() => { handleNavigate(item.path); if (hasChildren) setJointMenuOpen(true); }} aria-current={location.pathname === item.path ? "page" : undefined}>
-                <span className={styles.icon}>{item.icon}</span>
-                <span>{item.label}</span>
-                {hasChildren && !isCollapsed ? <FaChevronDown className={`${styles.submenuChevron} ${jointMenuOpen ? styles.submenuChevronOpen : ""}`} aria-hidden="true" /> : null}
-              </button>
+              <div className={styles.menuItemRow}>
+                <button type="button" className={styles.menuItemButton} onClick={() => handleNavigate(item.path)} aria-current={location.pathname === item.path ? "page" : undefined}>
+                  <span className={styles.icon}>{item.icon}</span>
+                  <span>{item.label}</span>
+                </button>
+                {hasChildren && !isCollapsed ? <button type="button" className={styles.submenuToggle} onClick={(event) => { event.stopPropagation(); setJointMenuOpen((open) => !open); }} aria-expanded={jointMenuOpen} aria-label={jointMenuOpen ? "Recolher opções de Conta conjunta" : "Expandir opções de Conta conjunta"} title={jointMenuOpen ? "Recolher opções" : "Expandir opções"}><FaChevronDown className={`${styles.submenuChevron} ${jointMenuOpen ? styles.submenuChevronOpen : ""}`} aria-hidden="true" /></button> : null}
+              </div>
               {hasChildren && jointMenuOpen && !isCollapsed ? <ul className={styles.subMenu}>{item.children.map((child) => <li key={child.id} className={location.pathname === child.path ? styles.subMenuActive : ""}><button type="button" onClick={() => handleNavigate(child.path)}>{child.label}</button></li>)}</ul> : null}
             </li>
           );

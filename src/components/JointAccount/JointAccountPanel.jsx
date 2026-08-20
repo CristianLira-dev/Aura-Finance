@@ -124,7 +124,8 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
     setIsDetailsLoading(true);
     setDetailsError("");
     try {
-      const response = await authFetch(`/api/joint-accounts/${accountId}`);
+      const endpoint = initialSection === "members" ? `/api/joint-accounts/${accountId}/members` : `/api/joint-accounts/${accountId}`;
+      const response = await authFetch(endpoint);
       if (response.status === 304) {
         setDetailsError("");
         return;
@@ -178,7 +179,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
     if (!selectedAccountId) return;
     fetchDetails(selectedAccountId).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedAccountId]);
+  }, [selectedAccountId, initialSection]);
 
   useEffect(() => {
     const query = userQuery.trim();

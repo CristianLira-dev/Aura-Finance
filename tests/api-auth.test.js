@@ -29,6 +29,7 @@ describe("API de dados financeiros", () => {
     ["get", "/api/joint-accounts/search-users?q=cr"],
     ["get", "/api/joint-accounts/invitations"],
     ["get", "/api/joint-accounts/00000000-0000-0000-0000-000000000000"],
+    ["get", "/api/joint-accounts/00000000-0000-0000-0000-000000000000/members"],
     ["post", "/api/joint-accounts"],
     ["post", "/api/joint-accounts/00000000-0000-0000-0000-000000000000/invitations"],
     ["post", "/api/joint-invitations/00000000-0000-0000-0000-000000000000/accept"],
