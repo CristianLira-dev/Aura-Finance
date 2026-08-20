@@ -131,10 +131,15 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
         return;
       }
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || FRIENDLY_MEMBER_ERROR);
-      setDetails(normalizeJointDetails(data));
+      if (!response.ok) {
+        console.error("[joint-account] Resposta da API com erro:", response.status, data);
+        throw new Error(data.error || FRIENDLY_MEMBER_ERROR);
+      }
+      const normalized = normalizeJointDetails(data);
+      console.log("[joint-account] Dados carregados com sucesso:", { section: initialSection, members: normalized.members.length, invitations: normalized.invitations.length });
+      setDetails(normalized);
     } catch (requestError) {
-      console.error("[joint-account] Falha ao carregar os dados da conta conjunta:", requestError);
+      console.error("[joint-account] Falha ao carregar os dados da conta conjunta:", requestError.message, requestError);
       setDetailsError(FRIENDLY_MEMBER_ERROR);
       throw requestError;
     } finally {
