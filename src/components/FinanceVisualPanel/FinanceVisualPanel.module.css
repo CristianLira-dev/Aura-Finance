@@ -253,8 +253,7 @@
 
 @media (max-width: 560px) {
   .visualPanel {
-    min-height: 430px;
-    padding: 23px 20px 22px;
+    display: none;
   }
 
   .status {
