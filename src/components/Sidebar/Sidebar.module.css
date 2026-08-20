@@ -101,6 +101,7 @@
 }
 
 .menu > li {
+  display: block;
   padding: 0;
 }
 
@@ -148,6 +149,7 @@
 
 .subMenu {
   display: grid;
+  width: calc(100% - 30px);
   gap: 2px;
   margin: 2px 0 5px 30px;
   padding: 0 0 0 12px;
