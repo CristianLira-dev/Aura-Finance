@@ -7,6 +7,19 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Records from "./pages/Records";
 import LandingPage from "./components/LandingPage/LandingPage";
+import {
+  AuraBoxInvestPage,
+  AuraCategoriesPage,
+  AuraDashboardPage,
+  AuraExpensesPage,
+  AuraEvolutionPage,
+  AuraImportPage,
+  AuraIncomePage,
+  AuraInvestPage,
+  AuraJointAccountPage,
+  AuraRecordsPage,
+  AuraStatementPage,
+} from "./pages/AuraRoutePages";
 import { FeedbackProvider } from "./components/Feedback/FeedbackProvider";
 import { PrivacyProvider } from "./components/Privacy/PrivacyProvider";
 import { ThemeProvider } from "./components/Theme/ThemeProvider";
@@ -49,15 +62,23 @@ function App() {
                   <Aura />
                 </RequireAuth>
               }
-            />
-            <Route
-              path="/aura/editar/:recordType/:id"
-              element={
-                <RequireAuth>
-                  <Aura />
-                </RequireAuth>
-              }
-            />
+            >
+              <Route index element={<AuraDashboardPage />} />
+              <Route path="registros" element={<AuraRecordsPage />} />
+              <Route path="receitas" element={<AuraIncomePage />} />
+              <Route path="despesas" element={<AuraExpensesPage />} />
+              <Route path="evolucao" element={<AuraEvolutionPage />} />
+              <Route path="categorias" element={<AuraCategoriesPage />} />
+              <Route path="extrato" element={<AuraStatementPage />} />
+              <Route path="importar-extrato" element={<AuraImportPage />} />
+              <Route path="invest" element={<AuraInvestPage />} />
+              <Route path="boxinvest" element={<AuraBoxInvestPage />} />
+              <Route path="contaconjunta" element={<AuraJointAccountPage section="overview" />} />
+              <Route path="contaconjunta/membros" element={<AuraJointAccountPage section="members" />} />
+              <Route path="contaconjunta/movimentacoes" element={<AuraJointAccountPage section="transactions" />} />
+              <Route path="contaconjunta/investimentos" element={<AuraJointAccountPage section="investments" />} />
+              <Route path="editar/:recordType/:id" element={<AuraDashboardPage />} />
+            </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               <CookieConsent />

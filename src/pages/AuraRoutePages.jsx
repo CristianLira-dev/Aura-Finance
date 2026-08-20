@@ -1,0 +1,112 @@
+import { useMemo, useState } from "react";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { FaArrowUp, FaCalendarAlt, FaChartLine, FaFileAlt, FaPlus, FaShieldAlt } from "react-icons/fa";
+import Dashboard from "../components/Dashboard/Dashboard";
+import ExpensesChart from "../components/ExpensesChart/ExpensesChart";
+import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
+import IncomeChart from "../components/IncomeChart/IncomeChart";
+import InvestmentBoxes from "../components/InvestmentBoxes/InvestmentBoxes";
+import JointAccountPanel from "../components/JointAccount/JointAccountPanel";
+import StatementExport from "../components/StatementExport/StatementExport";
+import StatementImport from "../components/StatementImport/StatementImport";
+import styles from "./auraRoutes.module.css";
+
+const formatCurrency = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
+const formatDate = (value) => value ? new Intl.DateTimeFormat("pt-BR").format(new Date(`${value}T00:00:00`)) : "—";
+
+function useAuraContext() {
+  return useOutletContext();
+}
+
+function RouteHeader({ eyebrow, title, description, action }) {
+  return (
+    <header className={styles.routeHeader}>
+      <div>
+        <p className={styles.eyebrow}>{eyebrow}</p>
+        <h1>{title}</h1>
+        {description ? <p className={styles.description}>{description}</p> : null}
+      </div>
+      {action}
+    </header>
+  );
+}
+
+export function AuraDashboardPage() {
+  const context = useAuraContext();
+  return <Dashboard {...context.dashboardProps} />;
+}
+
+export function AuraRecordsPage() {
+  const { transactions, scheduledTransactions, onEditTransaction, onDeleteTransaction, openTransactionModal } = useAuraContext();
+  const [filter, setFilter] = useState("all");
+  const records = useMemo(() => transactions.filter((transaction) => filter === "all" || transaction.type === filter), [transactions, filter]);
+
+  return (
+    <section className={styles.routePage}>
+      <RouteHeader
+        eyebrow="HISTÓRICO FINANCEIRO"
+        title="Registros"
+        description="Consulte e organize suas movimentações em um espaço dedicado."
+        action={<button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Novo registro</button>}
+      />
+      <div className={styles.filterBar} role="tablist" aria-label="Filtrar registros">
+        {[{ id: "all", label: "Todos" }, { id: "income", label: "Receitas" }, { id: "expense", label: "Despesas" }, { id: "investment", label: "Investimentos" }].map((item) => <button key={item.id} type="button" className={filter === item.id ? styles.filterActive : styles.filterButton} onClick={() => setFilter(item.id)}>{item.label}</button>)}
+      </div>
+      <section className={styles.tableCard}>
+        <div className={styles.cardHeading}><div><p className={styles.eyebrow}>MOVIMENTAÇÕES</p><h2>Registros financeiros</h2></div><span className={styles.counter}>{records.length} registros</span></div>
+        {records.length ? <div className={styles.tableWrap}><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Tipo</th><th>Valor</th><th>Ações</th></tr></thead><tbody>{records.map((transaction) => <tr key={transaction.id}><td><strong>{transaction.description || "Movimentação"}</strong></td><td>{transaction.category || "Sem categoria"}</td><td>{formatDate(transaction.date)}</td><td><span className={`${styles.typeBadge} ${styles[transaction.type]}`}>{transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}</span></td><td className={styles.amount}>{transaction.type === "expense" ? "−" : "+"}{formatCurrency(transaction.amount)}</td><td><div className={styles.rowActions}><button type="button" className={styles.textAction} onClick={() => onEditTransaction(transaction, "transacao")}>Editar</button><button type="button" className={styles.deleteAction} onClick={() => onDeleteTransaction(transaction.id)}>Excluir</button></div></td></tr>)}</tbody></table></div> : <div className={styles.emptyState}><FaFileAlt /><strong>Nenhum registro encontrado</strong><p>Crie seu primeiro lançamento para começar a acompanhar sua vida financeira.</p><button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Adicionar registro</button></div>}
+      </section>
+      {scheduledTransactions.length ? <section className={styles.infoCard}><FaCalendarAlt /><div><strong>{scheduledTransactions.length} lançamento(s) programado(s)</strong><p>Os agendamentos continuam disponíveis no dashboard e no fluxo de edição.</p></div></section> : null}
+    </section>
+  );
+}
+
+export function AuraIncomePage() {
+  const { transactions } = useAuraContext();
+  return <section className={styles.routePage}><RouteHeader eyebrow="ENTRADAS" title="Receitas" description="Acompanhe suas fontes de renda e a evolução das entradas." /><IncomeChart transactions={transactions} /></section>;
+}
+
+export function AuraExpensesPage() {
+  const { transactions } = useAuraContext();
+  return <section className={styles.routePage}><RouteHeader eyebrow="SAÍDAS" title="Despesas" description="Visualize a distribuição dos seus gastos e identifique oportunidades de organização." /><ExpensesChart transactions={transactions} /></section>;
+}
+
+export function AuraEvolutionPage() {
+  const { transactions } = useAuraContext();
+  return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Evolução financeira" description="Observe como receitas, despesas e saldo acumulado se comportam ao longo do tempo." /><EvolutionChart transactions={transactions} /></section>;
+}
+
+export function AuraCategoriesPage() {
+  const { transactions } = useAuraContext();
+  return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Categorias" description="Entenda quais categorias concentram seus gastos." /><ExpensesChart transactions={transactions} /></section>;
+}
+
+export function AuraInvestPage() {
+  const { transactions } = useAuraContext();
+  const investments = transactions.filter((transaction) => transaction.type === "investment");
+  const total = investments.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
+  return <section className={styles.routePage}><RouteHeader eyebrow="INVESTIMENTOS" title="Visão de investimentos" description="Acompanhe a evolução das aplicações e o total direcionado para investimentos." /><div className={styles.metricGrid}><article><FaChartLine /><span>Total investido</span><strong>{formatCurrency(total)}</strong></article><article><FaArrowUp /><span>Movimentações</span><strong>{investments.length}</strong></article><article><FaShieldAlt /><span>Estratégia</span><strong>Diversificação</strong></article></div><EvolutionChart transactions={investments} /></section>;
+}
+
+export function AuraBoxInvestPage() {
+  const { investmentBoxes, availableBalance, onCreateBox, onTransfer } = useAuraContext();
+  return <section className={styles.routePage}><RouteHeader eyebrow="BOXINVEST" title="Carteira de investimentos" description="Gerencie suas caixinhas e acompanhe o planejamento do seu patrimônio." /><InvestmentBoxes boxes={investmentBoxes} availableBalance={availableBalance} onCreateBox={onCreateBox} onTransfer={onTransfer} /></section>;
+}
+
+export function AuraStatementPage() {
+  const { onExportStatement } = useAuraContext();
+  return <section className={styles.routePage}><RouteHeader eyebrow="DOCUMENTOS" title="Extrato" description="Exporte seu histórico financeiro em PDF, CSV ou OFX." /><StatementExport onExport={onExportStatement} /></section>;
+}
+
+export function AuraImportPage() {
+  const { onImportPreview, onImportConfirm } = useAuraContext();
+  return <section className={styles.routePage}><RouteHeader eyebrow="IMPORTAÇÃO" title="Importar extrato" description="Analise um arquivo bancário, revise os lançamentos e confirme a importação." /><StatementImport onPreview={onImportPreview} onConfirm={onImportConfirm} /></section>;
+}
+
+export function AuraJointAccountPage({ section = "overview" }) {
+  const { authFetch } = useAuraContext();
+  const navigate = useNavigate();
+  const basePath = "/aura/contaconjunta";
+  const sectionPath = section === "overview" ? basePath : `${basePath}/${section === "members" ? "membros" : section === "transactions" ? "movimentacoes" : "investimentos"}`;
+  return <JointAccountPanel authFetch={authFetch} initialSection={section} onSectionChange={(nextSection) => navigate(nextSection === "overview" ? basePath : `${basePath}/${nextSection === "members" ? "membros" : nextSection === "transactions" ? "movimentacoes" : "investimentos"}`)} routePath={sectionPath} />;
+}

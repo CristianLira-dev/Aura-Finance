@@ -54,13 +54,13 @@ function ErrorState({ message = FRIENDLY_MEMBER_ERROR, onRetry }) {
   );
 }
 
-function JointAccountPanelContent({ authFetch }) {
+function JointAccountPanelContent({ authFetch, initialSection = "overview", onSectionChange }) {
   const { confirm, notify } = useFeedback();
   const [accounts, setAccounts] = useState([]);
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [details, setDetails] = useState(null);
   const [invitations, setInvitations] = useState([]);
-  const [activeSection, setActiveSection] = useState("overview");
+  const [activeSection, setActiveSectionState] = useState(initialSection);
   const [isLoading, setIsLoading] = useState(true);
   const [isDetailsLoading, setIsDetailsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -77,6 +77,11 @@ function JointAccountPanelContent({ authFetch }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
+
+  const changeSection = (nextSection) => {
+    setActiveSectionState(nextSection);
+    onSectionChange?.(nextSection);
+  };
 
   const selectedAccount = accounts.find((account) => account.id === selectedAccountId) || null;
   const pendingReceivedInvitations = invitations.filter((invitation) => invitation.isRecipient && invitation.status === "pending");
@@ -154,6 +159,10 @@ function JointAccountPanelContent({ authFetch }) {
     }
     setIsLoading(false);
   };
+
+  useEffect(() => {
+    setActiveSectionState(initialSection);
+  }, [initialSection]);
 
   useEffect(() => {
     let active = true;
@@ -419,7 +428,7 @@ function JointAccountPanelContent({ authFetch }) {
           </section>
 
           <nav className={styles.sectionTabs} aria-label="Seções da conta conjunta">
-            {[{ id: "overview", label: "Visão geral" }, { id: "transactions", label: "Movimentações" }, { id: "members", label: "Membros" }, { id: "activity", label: "Atividade" }].map((tab) => <button key={tab.id} type="button" className={activeSection === tab.id ? styles.tabActive : styles.tab} onClick={() => setActiveSection(tab.id)}>{tab.label}</button>)}
+            {[{ id: "overview", label: "Visão geral" }, { id: "transactions", label: "Movimentações" }, { id: "members", label: "Membros" }, { id: "investments", label: "Investimentos" }, { id: "activity", label: "Atividade" }].map((tab) => <button key={tab.id} type="button" className={activeSection === tab.id ? styles.tabActive : styles.tab} onClick={() => changeSection(tab.id)}>{tab.label}</button>)}
           </nav>
 
           {detailsError ? <ErrorState onRetry={() => fetchDetails(selectedAccountId).catch(() => undefined)} /> : isDetailsLoading ? <div className={styles.loadingState}>Atualizando conta conjunta…</div> : (
@@ -433,8 +442,8 @@ function JointAccountPanelContent({ authFetch }) {
                     <StatCard label="Investimentos" value={formatCurrency(summary.investment)} tone="investment" icon={<FaShieldHalved />} />
                   </div>
                   <div className={styles.overviewGrid}>
-                    <section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>ÚLTIMAS MOVIMENTAÇÕES</p><h3>Atividade financeira</h3></div><button type="button" className={styles.textButton} onClick={() => setActiveSection("transactions")}>Ver todas</button></div>{transactions.slice(0, 5).length ? <TransactionList transactions={transactions.slice(0, 5)} onEdit={setEditingTransaction} onDelete={handleDeleteTransaction} /> : <EmptyState title="Nenhuma movimentação ainda" message="Adicione o primeiro lançamento compartilhado." />}</section>
-                    <section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>PESSOAS</p><h3>Membros ativos</h3></div><button type="button" className={styles.textButton} onClick={() => setActiveSection("members")}>Gerenciar</button></div><div className={styles.memberPreview}>{members.slice(0, 4).map((member) => <MemberRow key={member.id} member={member} />)}</div></section>
+                    <section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>ÚLTIMAS MOVIMENTAÇÕES</p><h3>Atividade financeira</h3></div><button type="button" className={styles.textButton} onClick={() => changeSection("transactions")}>Ver todas</button></div>{transactions.slice(0, 5).length ? <TransactionList transactions={transactions.slice(0, 5)} onEdit={setEditingTransaction} onDelete={handleDeleteTransaction} /> : <EmptyState title="Nenhuma movimentação ainda" message="Adicione o primeiro lançamento compartilhado." />}</section>
+                    <section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>PESSOAS</p><h3>Membros ativos</h3></div><button type="button" className={styles.textButton} onClick={() => changeSection("members")}>Gerenciar</button></div><div className={styles.memberPreview}>{members.slice(0, 4).map((member) => <MemberRow key={member.id} member={member} />)}</div></section>
                   </div>
                 </div>
               )}
@@ -447,6 +456,13 @@ function JointAccountPanelContent({ authFetch }) {
                 <div className={styles.contentStack}>
                   <section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>COLABORAÇÃO</p><h3>Membros da conta</h3></div>{selectedAccount.role === "owner" && <button type="button" className={styles.primaryButton} onClick={() => setIsInviteFormOpen((open) => !open)}><FaUserPlus /> Convidar pessoa</button>}</div>{isInviteFormOpen && selectedAccount.role === "owner" && <form className={styles.inviteForm} onSubmit={handleInvite}><label>Pesquisar por nome ou e-mail<input value={userQuery} onChange={(event) => { setUserQuery(event.target.value); setSelectedUser(null); }} placeholder="Digite pelo menos 2 caracteres" autoFocus /></label>{isSearchingUsers && <span className={styles.searchHint}>Pesquisando…</span>}{userResults.length > 0 && <div className={styles.searchResults}>{userResults.map((user) => <button key={user.id} type="button" className={selectedUser?.id === user.id ? styles.searchResultActive : ""} onClick={() => setSelectedUser(user)}><span className={styles.avatar}>{safeDisplayName(user.name).slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button>)}</div>}{selectedUser && <div className={styles.selectedUser}><span>Selecionado: <strong>{selectedUser.name}</strong> · {selectedUser.email}</span><button type="submit" className={styles.acceptButton} disabled={isSubmitting}><FaUserPlus /> Enviar convite</button></div>}</form>}{members.map((member) => <MemberRow key={member.id} member={member} canRemove={selectedAccount.role === "owner" && member.role !== "owner"} onRemove={handleRemoveMember} />)}</section><section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>CONVITES</p><h3>Acompanhamento</h3></div></div>{invitationsError ? <div className={styles.inlineError} role="alert"><p>{invitationsError}</p><button type="button" className={styles.ghostButton} onClick={() => fetchInvitations().then(() => setInvitationsError("")).catch(() => undefined)}>Tentar novamente</button></div> : pendingSentInvitations.length ? pendingSentInvitations.map((invitation) => <div key={invitation.id} className={styles.sentInvitation}><FaClock /><span>Convite pendente para {invitation.email}</span><small>Expira em {formatDate(invitation.expiresAt)}</small></div>) : <p className={styles.muted}>Nenhum convite pendente enviado.</p>}</section>
                 </div>
+              )}
+
+              {activeSection === "investments" && (
+                <section className={styles.panelCard}>
+                  <div className={styles.panelHeading}><div><p className={styles.eyebrow}>CARTEIRA COMPARTILHADA</p><h3>Investimentos da conta</h3></div><button type="button" className={styles.primaryButton} onClick={() => { setEditingTransaction(null); setIsTransactionModalOpen(true); }}><FaPlus /> Novo investimento</button></div>
+                  {transactions.filter((transaction) => transaction.type === "investment").length ? <TransactionTable transactions={transactions.filter((transaction) => transaction.type === "investment")} onEdit={setEditingTransaction} onDelete={handleDeleteTransaction} /> : <EmptyState title="Nenhum investimento compartilhado" message="Adicione o primeiro investimento para acompanhar a carteira conjunta." />}
+                </section>
               )}
 
               {activeSection === "activity" && <section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>TRANSPARÊNCIA</p><h3>Atividade da conta</h3></div></div>{activity.length ? <div className={styles.activityList}>{activity.map((entry) => <article key={entry.id} className={styles.activityItem}><span className={styles.activityIcon}><FaCircleInfo /></span><div><strong>{entry.actor}</strong><p>{entry.action} · {entry.entity_type}</p><small>{new Date(entry.created_at).toLocaleString("pt-BR")}</small></div></article>)}</div> : <EmptyState title="Ainda não há alterações" message="As ações de membros e movimentações aparecerão aqui." />}</section>}

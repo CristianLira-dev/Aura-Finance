@@ -100,6 +100,88 @@
   transform: translateX(2px);
 }
 
+.menu > li {
+  padding: 0;
+}
+
+.menuItemButton {
+  display: flex;
+  width: 100%;
+  min-height: 43px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.menuItemButton:hover {
+  color: var(--color-text);
+  background: transparent;
+}
+
+.menuItemButton:focus-visible {
+  outline: 2px solid rgba(62, 207, 142, 0.45);
+  outline-offset: -2px;
+}
+
+.menu .active .menuItemButton {
+  color: var(--color-blue);
+}
+
+.submenuChevron {
+  margin-left: auto;
+  color: var(--color-text-subtle);
+  font-size: 0.65rem;
+  transition: transform 160ms ease;
+}
+
+.submenuChevronOpen {
+  transform: rotate(180deg);
+}
+
+.subMenu {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 5px 30px;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.subMenu li {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+
+.subMenu button {
+  display: block;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-subtle);
+  background: transparent;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.subMenu button:hover,
+.subMenuActive button {
+  color: var(--color-blue);
+  background: var(--color-surface-hover);
+}
+
 .menu .active {
   border-color: rgba(62, 207, 142, 0.36);
   color: var(--color-blue);
@@ -192,6 +274,8 @@
 
 .collapsed .logo h2,
 .collapsed .menu li > span:last-child,
+.collapsed .menuItemButton > span:not(.icon),
+.collapsed .menuItemButton .submenuChevron,
 .collapsed .logoutButton > span:last-child {
   display: none;
 }
@@ -205,6 +289,17 @@
   gap: 0;
   padding-right: 0;
   padding-left: 0;
+}
+
+.collapsed .menuItemButton {
+  justify-content: center;
+  gap: 0;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.collapsed .subMenu {
+  display: none;
 }
 
 .collapsed .menu li:hover {
@@ -269,6 +364,13 @@
   .collapsed .menu li {
     justify-content: center;
     gap: 0;
+    min-height: 42px;
+    padding: 9px 4px;
+  }
+
+  .menuItemButton,
+  .collapsed .menuItemButton {
+    justify-content: center;
     min-height: 42px;
     padding: 9px 4px;
   }

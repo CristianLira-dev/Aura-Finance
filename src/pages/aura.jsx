@@ -1,16 +1,8 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Outlet, useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar/Sidebar";
 import FloatingButton from "../components/FloatingButton/FloatingButton";
 import TransactionModal from "../components/TransactionModal/TransactionModal";
-import Dashboard from "../components/Dashboard/Dashboard";
-import ExpensesChart from "../components/ExpensesChart/ExpensesChart";
-import IncomeChart from "../components/IncomeChart/IncomeChart";
-import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
-import InvestmentBoxes from "../components/InvestmentBoxes/InvestmentBoxes";
-import StatementExport from "../components/StatementExport/StatementExport";
-import StatementImport from "../components/StatementImport/StatementImport";
-import JointAccountPanel from "../components/JointAccount/JointAccountPanel";
 import { useFeedback } from "../components/Feedback/FeedbackContext";
 import styles from "./aura.module.css";
 import { getApiBase } from "../lib/apiBase";
@@ -19,7 +11,6 @@ function Aura() {
   const navigate = useNavigate();
   const { confirm, notify } = useFeedback();
   const { recordType, id } = useParams();
-  const [activeTab, setActiveTab] = useState("dashboard");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => localStorage.getItem("auraFinance.sidebarCollapsed") === "true");
   const [transactions, setTransactions] = useState([]);
   const [scheduledTransactions, setScheduledTransactions] = useState([]);
@@ -287,71 +278,46 @@ function Aura() {
     return payload;
   };
 
-  const renderContent = () => {
-    switch (activeTab) {
-      case "dashboard":
-        return (
-          <Dashboard
-            transactions={transactions}
-            activityLog={activityLog}
-            totalInvested={totalInvested}
-            scheduledTransactions={scheduledTransactions}
-            onDeleteTransaction={handleDeleteTransaction}
-            onUpdateTransaction={handleUpdateTransaction}
-            onUpdateScheduledTransaction={handleUpdateScheduledTransaction}
-            onEditTransaction={openEditRoute}
-          />
-        );
-      case "investments":
-        return (
-          <InvestmentBoxes
-            boxes={investmentBoxes}
-            availableBalance={availableBalance}
-            onCreateBox={handleCreateBox}
-            onTransfer={handleTransferToBox}
-          />
-        );
-      case "expenses":
-        return <ExpensesChart transactions={transactions} />;
-      case "income":
-        return <IncomeChart transactions={transactions} />;
-      case "categories":
-        return <ExpensesChart transactions={transactions} />;
-      case "evolution":
-        return <EvolutionChart transactions={transactions} />;
-      case "statement":
-        return <StatementExport onExport={handleExportStatement} />;
-      case "import-statement":
-        return <StatementImport onPreview={handleImportPreview} onConfirm={handleImportConfirm} />;
-      case "joint-accounts":
-        return <JointAccountPanel authFetch={authFetch} />;
-      default:
-        return (
-          <Dashboard
-            transactions={transactions}
-            activityLog={activityLog}
-            totalInvested={totalInvested}
-            scheduledTransactions={scheduledTransactions}
-            onDeleteTransaction={handleDeleteTransaction}
-            onUpdateTransaction={handleUpdateTransaction}
-            onUpdateScheduledTransaction={handleUpdateScheduledTransaction}
-            onEditTransaction={openEditRoute}
-          />
-        );
-    }
+  const dashboardProps = {
+    transactions,
+    activityLog,
+    totalInvested,
+    scheduledTransactions,
+    onDeleteTransaction: handleDeleteTransaction,
+    onUpdateTransaction: handleUpdateTransaction,
+    onUpdateScheduledTransaction: handleUpdateScheduledTransaction,
+    onEditTransaction: openEditRoute,
   };
 
   return (
     <div className={`${styles.app} ${isSidebarCollapsed ? styles.sidebarCollapsed : ""}`}>
       <Sidebar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
         onLogout={handleLogout}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((current) => !current)}
-        onOpenJointAccounts={() => setActiveTab("joint-accounts")}
+        onOpenJointAccounts={() => navigate("/aura/contaconjunta")}
       />
-      <main className={styles.mainContent}>{renderContent()}</main>
+      <main className={styles.mainContent}>
+        <Outlet context={{
+          authFetch,
+          transactions,
+          scheduledTransactions,
+          investmentBoxes,
+          activityLog,
+          availableBalance,
+          dashboardProps,
+          openTransactionModal: () => setModalOpen(true),
+          onEditTransaction: openEditRoute,
+          onDeleteTransaction: handleDeleteTransaction,
+          onUpdateTransaction: handleUpdateTransaction,
+          onUpdateScheduledTransaction: handleUpdateScheduledTransaction,
+          onCreateBox: handleCreateBox,
+          onTransfer: handleTransferToBox,
+          onImportPreview: handleImportPreview,
+          onImportConfirm: handleImportConfirm,
+          onExportStatement: handleExportStatement,
+        }} />
+      </main>
       <FloatingButton onClick={() => setModalOpen(true)} />
       <TransactionModal
         isOpen={isModalOpen}
