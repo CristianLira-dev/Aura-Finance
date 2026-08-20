@@ -34,6 +34,10 @@ function TransactionModal({
   onUpdateTransaction,
   onUpdateScheduledTransaction,
   transaction = null,
+<<<<<<< HEAD
+=======
+  allowScheduling = true,
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 }) {
   const { notify } = useFeedback();
   const [mode, setMode] = useState("manual");
@@ -340,7 +344,11 @@ function TransactionModal({
                 onChange={setCategory}
               />
             </div>
+<<<<<<< HEAD
             {!isEditing && (
+=======
+            {!isEditing && allowScheduling && (
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
               <div className={styles.formGroup}>
                 <label id="transaction-schedule-label">Agendamento</label>
                 <CustomSelect
@@ -352,7 +360,11 @@ function TransactionModal({
                 />
               </div>
             )}
+<<<<<<< HEAD
             {(isEditingScheduled || (!isEditing && scheduleType === "scheduled")) ? (
+=======
+            {(allowScheduling && (isEditingScheduled || (!isEditing && scheduleType === "scheduled"))) ? (
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
               <>
                 <div className={styles.formGroup}>
                   <label id="transaction-next-date-label" htmlFor="transaction-next-date">Próxima data</label>

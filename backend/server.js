@@ -20,10 +20,15 @@ import {
   requestPasswordReset,
   verifyEmailCode,
 } from "./email-auth.js";
+<<<<<<< HEAD
+=======
+import { registerJointAccountRoutes } from "./joint-account-routes.js";
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 
 validateSupabaseEnvironment();
 
 const app = express();
+<<<<<<< HEAD
 const port = Number(process.env.PORT || 3001);
 
 const allowedOrigins = process.env.CORS_ORIGIN
@@ -35,6 +40,43 @@ app.use(cors({ origin: allowedOrigins }));
 const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;
 
 app.use(express.json({ limit: "4mb" }));
+=======
+app.disable("etag");
+const port = Number(process.env.PORT || 3001);
+
+const normalizeOrigin = (origin) => String(origin || "").trim().replace(/\/$/, "");
+const LOCAL_APP_URL = "http://localhost:5173";
+const PRODUCTION_APP_URL = "https://aura-finance-system.vercel.app";
+const DEFAULT_CORS_ORIGINS = [LOCAL_APP_URL, "http://127.0.0.1:5173", PRODUCTION_APP_URL];
+const configuredCorsOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map(normalizeOrigin).filter(Boolean)
+  : [];
+const allowedOrigins = [...new Set([...DEFAULT_CORS_ORIGINS, ...configuredCorsOrigins].map(normalizeOrigin))];
+const vercelPreviewOrigin = /^https:\/\/aura-finance-system(?:-[a-z0-9-]+)?\.vercel\.app$/i;
+const configuredPublicOrigin = allowedOrigins.find((origin) => /^https?:\/\//i.test(origin) && !/localhost|127\.0\.0\.1/i.test(origin));
+const publicAppUrl = normalizeOrigin(process.env.PUBLIC_APP_URL || configuredPublicOrigin || LOCAL_APP_URL);
+const isAllowedOrigin = (origin) => {
+  const normalizedOrigin = normalizeOrigin(origin);
+  return !normalizedOrigin || allowedOrigins.includes(normalizedOrigin) || vercelPreviewOrigin.test(normalizedOrigin);
+};
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (isAllowedOrigin(origin)) return callback(null, true);
+    return callback(new Error("Origem CORS não autorizada."));
+  },
+  credentials: true,
+}));
+const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;
+
+app.use(express.json({ limit: "4mb" }));
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
+  res.set("Expires", "0");
+  next();
+});
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 
 const asyncRoute = (handler) => (req, res, next) => {
   Promise.resolve(handler(req, res, next)).catch(next);
@@ -168,6 +210,11 @@ async function authenticate(req, res, next) {
   return next();
 }
 
+<<<<<<< HEAD
+=======
+registerJointAccountRoutes(app, { authenticate, asyncRoute });
+
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 app.get("/api/health", asyncRoute(async (_req, res) => {
   await verifySupabaseConnection();
   res.json({ status: "ok", database: "supabase-connected" });
@@ -219,7 +266,11 @@ app.post("/api/login", asyncRoute(async (req, res) => {
     return res.status(401).json({ error: error?.message || "E-mail ou senha inválidos." });
   }
 
+<<<<<<< HEAD
   if (await isEmailVerificationDue(data.user.id)) {
+=======
+  if (await isEmailVerificationDue(data.user.id, data.user.email || email)) {
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
     if (!isEmailDeliveryConfigured()) return res.status(503).json({ error: "Configure EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY e os templates do EmailJS para ativar a verificação periódica." });
     const verification = await createEmailVerificationChallenge({
       userId: data.user.id,
@@ -232,6 +283,11 @@ app.post("/api/login", asyncRoute(async (req, res) => {
       requiresEmailVerification: true,
       verificationEmail: verification.email,
       verificationExpiresAt: verification.expiresAt,
+<<<<<<< HEAD
+=======
+      pendingToken: data.session.access_token,
+      name: data.user.user_metadata?.name || data.user.email,
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
     });
   }
 
@@ -258,7 +314,11 @@ app.post("/api/auth/resend-verification", asyncRoute(async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   const user = await findAuthUserByEmail(email);
 
+<<<<<<< HEAD
   if (!user || !(await isEmailVerificationDue(user.id))) {
+=======
+  if (!user || !(await isEmailVerificationDue(user.id, user.email || email))) {
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
     return res.json({ accepted: true, message: "Se necessário, um novo código será enviado." });
   }
 
@@ -292,7 +352,11 @@ app.post("/api/auth/reset-password", asyncRoute(async (req, res) => {
 }));
 
 app.get("/api/auth/verification-status", authenticate, asyncRoute(async (req, res) => {
+<<<<<<< HEAD
   if (!(await isEmailVerificationDue(req.user.id))) {
+=======
+  if (!(await isEmailVerificationDue(req.user.id, req.user.email))) {
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
     return res.json({ required: false });
   }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+<<<<<<< HEAD
 import { useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar/Sidebar";
 import FloatingButton from "../components/FloatingButton/FloatingButton";
@@ -10,6 +11,12 @@ import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
 import InvestmentBoxes from "../components/InvestmentBoxes/InvestmentBoxes";
 import StatementExport from "../components/StatementExport/StatementExport";
 import StatementImport from "../components/StatementImport/StatementImport";
+=======
+import { Outlet, useNavigate, useParams } from "react-router-dom";
+import Sidebar from "../components/Sidebar/Sidebar";
+import FloatingButton from "../components/FloatingButton/FloatingButton";
+import TransactionModal from "../components/TransactionModal/TransactionModal";
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 import { useFeedback } from "../components/Feedback/FeedbackContext";
 import styles from "./aura.module.css";
 import { getApiBase } from "../lib/apiBase";
@@ -18,7 +25,10 @@ function Aura() {
   const navigate = useNavigate();
   const { confirm, notify } = useFeedback();
   const { recordType, id } = useParams();
+<<<<<<< HEAD
   const [activeTab, setActiveTab] = useState("dashboard");
+=======
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => localStorage.getItem("auraFinance.sidebarCollapsed") === "true");
   const [transactions, setTransactions] = useState([]);
   const [scheduledTransactions, setScheduledTransactions] = useState([]);
@@ -50,9 +60,19 @@ function Aura() {
     const headers = {
       ...(options.headers || {}),
       Authorization: `Bearer ${token}`,
+<<<<<<< HEAD
     };
 
     return fetch(API_BASE + path, { ...options, headers });
+=======
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+    };
+
+    const url = new URL(API_BASE + path, window.location.origin);
+    url.searchParams.set("_t", String(Date.now()));
+    return fetch(url.toString(), { ...options, headers, cache: "no-store" });
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
   };
 
   const checkEmailVerification = async () => {
@@ -282,6 +302,7 @@ function Aura() {
     return payload;
   };
 
+<<<<<<< HEAD
   const renderContent = () => {
     switch (activeTab) {
       case "dashboard":
@@ -332,11 +353,23 @@ function Aura() {
           />
         );
     }
+=======
+  const dashboardProps = {
+    transactions,
+    activityLog,
+    totalInvested,
+    scheduledTransactions,
+    onDeleteTransaction: handleDeleteTransaction,
+    onUpdateTransaction: handleUpdateTransaction,
+    onUpdateScheduledTransaction: handleUpdateScheduledTransaction,
+    onEditTransaction: openEditRoute,
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
   };
 
   return (
     <div className={`${styles.app} ${isSidebarCollapsed ? styles.sidebarCollapsed : ""}`}>
       <Sidebar
+<<<<<<< HEAD
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onLogout={handleLogout}
@@ -344,6 +377,34 @@ function Aura() {
         onToggleCollapse={() => setIsSidebarCollapsed((current) => !current)}
       />
       <main className={styles.mainContent}>{renderContent()}</main>
+=======
+        onLogout={handleLogout}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((current) => !current)}
+        onOpenJointAccounts={() => navigate("/aura/contaconjunta")}
+      />
+      <main className={styles.mainContent}>
+        <Outlet context={{
+          authFetch,
+          transactions,
+          scheduledTransactions,
+          investmentBoxes,
+          activityLog,
+          availableBalance,
+          dashboardProps,
+          openTransactionModal: () => setModalOpen(true),
+          onEditTransaction: openEditRoute,
+          onDeleteTransaction: handleDeleteTransaction,
+          onUpdateTransaction: handleUpdateTransaction,
+          onUpdateScheduledTransaction: handleUpdateScheduledTransaction,
+          onCreateBox: handleCreateBox,
+          onTransfer: handleTransferToBox,
+          onImportPreview: handleImportPreview,
+          onImportConfirm: handleImportConfirm,
+          onExportStatement: handleExportStatement,
+        }} />
+      </main>
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
       <FloatingButton onClick={() => setModalOpen(true)} />
       <TransactionModal
         isOpen={isModalOpen}

@@ -149,6 +149,54 @@
   scrollbar-width: thin;
 }
 
+<<<<<<< HEAD
+=======
+.jointAccountLink {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 24px 0;
+  padding: 12px 13px;
+  border: 1px solid rgba(62, 207, 142, 0.28);
+  border-radius: var(--radius-md);
+  color: var(--color-blue);
+  background: rgba(62, 207, 142, 0.08);
+  text-align: left;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.jointAccountLink:hover {
+  border-color: rgba(62, 207, 142, 0.52);
+  background: rgba(62, 207, 142, 0.14);
+  transform: translateY(-1px);
+}
+
+.jointAccountLink:active {
+  transform: scale(0.98);
+}
+
+.jointAccountLink > svg {
+  flex: 0 0 auto;
+  font-size: 1rem;
+}
+
+.jointAccountLink span {
+  display: grid;
+  gap: 3px;
+}
+
+.jointAccountLink strong {
+  color: var(--color-text);
+  font-size: 0.78rem;
+}
+
+.jointAccountLink small {
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+}
+
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 .section {
   padding: 18px 0;
   border-bottom: 1px solid var(--color-border);

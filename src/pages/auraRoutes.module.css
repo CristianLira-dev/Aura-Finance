@@ -1,0 +1,315 @@
+.routePage {
+  display: grid;
+  gap: 24px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-bottom: 32px;
+}
+
+.routeHeader,
+.cardHeading,
+.infoCard,
+.metricGrid article {
+  display: flex;
+  align-items: center;
+}
+
+.routeHeader {
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-blue);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.routeHeader h1 {
+  margin: 8px 0 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.65rem);
+  letter-spacing: -0.05em;
+}
+
+.description {
+  max-width: 680px;
+  margin: 10px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.primaryButton,
+.filterButton,
+.filterActive,
+.textAction,
+.deleteAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--radius-md);
+  font-size: 0.75rem;
+  font-weight: 800;
+  transition: transform 160ms ease, color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.primaryButton {
+  padding: 10px 14px;
+  border: 1px solid var(--color-blue);
+  color: var(--color-white);
+  background: var(--color-blue);
+}
+
+.primaryButton:hover {
+  border-color: var(--color-blue-strong);
+  background: var(--color-blue-strong);
+  transform: translateY(-1px);
+}
+
+.primaryButton:active,
+.filterButton:active,
+.filterActive:active,
+.textAction:active,
+.deleteAction:active {
+  transform: scale(0.97);
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.filterButton,
+.filterActive {
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  background: transparent;
+}
+
+.filterButton:hover,
+.filterActive {
+  border-color: rgba(62, 207, 142, 0.42);
+  color: var(--color-blue);
+  background: rgba(62, 207, 142, 0.1);
+}
+
+.tableCard,
+.infoCard,
+.emptyState,
+.metricGrid article {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-inset);
+}
+
+.tableCard {
+  min-width: 0;
+  padding: 20px;
+}
+
+.cardHeading {
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+
+.cardHeading h2 {
+  margin: 6px 0 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  letter-spacing: -0.04em;
+}
+
+.counter {
+  color: var(--color-text-subtle);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.tableWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tableWrap table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 0.73rem;
+}
+
+.tableWrap th {
+  padding: 10px 9px;
+  border-bottom: 1px solid var(--color-border-strong);
+  color: var(--color-text-subtle);
+  font-size: 0.64rem;
+  font-weight: 800;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tableWrap td {
+  padding: 13px 9px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.tableWrap td strong {
+  color: var(--color-text);
+}
+
+.typeBadge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.63rem;
+  font-weight: 800;
+}
+
+.typeBadge.income { color: var(--color-movement-income); background: rgba(62, 207, 142, 0.1); }
+.typeBadge.expense { color: var(--color-movement-expense); background: rgba(230, 120, 114, 0.1); }
+.typeBadge.investment { color: var(--color-movement-investment); background: rgba(117, 170, 249, 0.1); }
+
+.amount {
+  color: var(--color-text) !important;
+  font-family: var(--font-code);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rowActions {
+  display: flex;
+  gap: 6px;
+}
+
+.textAction,
+.deleteAction {
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  color: var(--color-blue);
+  background: transparent;
+}
+
+.textAction:hover {
+  background: var(--color-surface-hover);
+}
+
+.deleteAction {
+  color: var(--color-danger);
+}
+
+.deleteAction:hover {
+  background: rgba(230, 120, 114, 0.08);
+}
+
+.emptyState {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 48px 20px;
+  color: var(--color-blue);
+  text-align: center;
+}
+
+.emptyState strong {
+  color: var(--color-text);
+  font-size: 0.88rem;
+}
+
+.emptyState p {
+  max-width: 390px;
+  margin: 0 0 4px;
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.infoCard {
+  gap: 12px;
+  padding: 15px 17px;
+  color: var(--color-blue);
+}
+
+.infoCard strong {
+  color: var(--color-text);
+  font-size: 0.78rem;
+}
+
+.infoCard p {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+}
+
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.metricGrid article {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 10px;
+  padding: 17px;
+}
+
+.metricGrid article > svg {
+  grid-row: span 2;
+  color: var(--color-blue);
+}
+
+.metricGrid article span {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+}
+
+.metricGrid article strong {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+@media (max-width: 760px) {
+  .routePage {
+    gap: 18px;
+  }
+
+  .routeHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .routeHeader > .primaryButton {
+    align-self: stretch;
+  }
+
+  .tableCard {
+    padding: 15px;
+  }
+
+  .metricGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryButton,
+  .filterButton,
+  .filterActive,
+  .textAction,
+  .deleteAction {
+    transition: none;
+  }
+}

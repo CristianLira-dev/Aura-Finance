@@ -36,7 +36,34 @@ function VerifyEmail() {
       }
 
       setMessage(data.message || "E-mail verificado com sucesso.");
+<<<<<<< HEAD
       window.setTimeout(() => navigate(returnTo, { replace: true }), 700);
+=======
+
+      let destination = returnTo;
+      if (purpose === "periodic") {
+        try {
+          const pendingToken = sessionStorage.getItem("authPendingVerificationToken");
+          const pendingName = sessionStorage.getItem("authPendingVerificationName");
+          const pendingEmail = sessionStorage.getItem("authPendingVerificationEmail") || email;
+
+          if (pendingToken) {
+            localStorage.setItem("authToken", pendingToken);
+            localStorage.setItem("authName", pendingName || pendingEmail);
+            localStorage.setItem("authEmail", pendingEmail);
+            sessionStorage.removeItem("authPendingVerificationToken");
+            sessionStorage.removeItem("authPendingVerificationName");
+            sessionStorage.removeItem("authPendingVerificationEmail");
+          }
+
+          if (localStorage.getItem("authToken")) destination = "/aura";
+        } catch {
+          // O redirecionamento padrão continua disponível quando o armazenamento está bloqueado.
+        }
+      }
+
+      window.setTimeout(() => navigate(destination, { replace: true }), 700);
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
     } catch {
       setError("Não foi possível conectar ao servidor. Tente novamente.");
     } finally {

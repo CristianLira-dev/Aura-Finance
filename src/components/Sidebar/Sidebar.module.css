@@ -100,6 +100,123 @@
   transform: translateX(2px);
 }
 
+<<<<<<< HEAD
+=======
+.menu > li {
+  display: block;
+  padding: 0;
+}
+
+.menuItemRow {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.menuItemButton {
+  display: flex;
+  width: 100%;
+  min-height: 43px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.menuItemButton:hover {
+  color: var(--color-text);
+  background: transparent;
+}
+
+.submenuToggle {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  min-height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-subtle);
+  background: transparent;
+}
+
+.submenuToggle:hover,
+.submenuToggle:focus-visible {
+  color: var(--color-blue);
+  background: var(--color-surface-hover);
+}
+
+.submenuToggle:focus-visible {
+  outline: 2px solid rgba(62, 207, 142, 0.45);
+  outline-offset: -2px;
+}
+
+.menuItemButton:focus-visible {
+  outline: 2px solid rgba(62, 207, 142, 0.45);
+  outline-offset: -2px;
+}
+
+.menu .active .menuItemButton {
+  color: var(--color-blue);
+}
+
+.submenuChevron {
+  margin-left: auto;
+  color: var(--color-text-subtle);
+  font-size: 0.65rem;
+  transition: transform 160ms ease;
+}
+
+.submenuChevronOpen {
+  transform: rotate(180deg);
+}
+
+.subMenu {
+  display: grid;
+  width: calc(100% - 30px);
+  gap: 2px;
+  margin: 2px 0 5px 30px;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.subMenu li {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+
+.subMenu button {
+  display: block;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-subtle);
+  background: transparent;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.subMenu button:hover,
+.subMenuActive button {
+  color: var(--color-blue);
+  background: var(--color-surface-hover);
+}
+
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 .menu .active {
   border-color: rgba(62, 207, 142, 0.36);
   color: var(--color-blue);
@@ -192,6 +309,11 @@
 
 .collapsed .logo h2,
 .collapsed .menu li > span:last-child,
+<<<<<<< HEAD
+=======
+.collapsed .menuItemButton > span:not(.icon),
+.collapsed .menuItemButton .submenuChevron,
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 .collapsed .logoutButton > span:last-child {
   display: none;
 }
@@ -207,6 +329,24 @@
   padding-left: 0;
 }
 
+<<<<<<< HEAD
+=======
+.collapsed .menuItemRow {
+  justify-content: center;
+}
+
+.collapsed .menuItemButton {
+  justify-content: center;
+  gap: 0;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.collapsed .subMenu {
+  display: none;
+}
+
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 .collapsed .menu li:hover {
   transform: translateX(0);
 }
@@ -273,6 +413,16 @@
     padding: 9px 4px;
   }
 
+<<<<<<< HEAD
+=======
+  .menuItemButton,
+  .collapsed .menuItemButton {
+    justify-content: center;
+    min-height: 42px;
+    padding: 9px 4px;
+  }
+
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
   .menu li > span:last-child,
   .collapsed .menu li > span:last-child,
   .logoutButton > span:last-child,
