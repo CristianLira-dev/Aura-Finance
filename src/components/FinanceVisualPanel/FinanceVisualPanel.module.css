@@ -269,6 +269,10 @@
     font-size: clamp(2.25rem, 12vw, 3.5rem);
   }
 
+  .loginVisualContent h1 {
+    display: none;
+  }
+
   .description {
     max-width: 310px;
     margin-top: 16px;
