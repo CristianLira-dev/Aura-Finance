@@ -8,6 +8,7 @@
     "dev:api": "node --watch backend/server.js",
     "dev:web": "vite",
     "dev:full": "npm run dev",
+    "start": "node backend/server.js",
     "test": "vitest run tests",
     "build": "vite build",
     "lint": "eslint .",
