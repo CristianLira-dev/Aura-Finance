@@ -20,11 +20,27 @@ import {
   requestPasswordReset,
   verifyEmailCode,
 } from "./email-auth.js";
+<<<<<<< HEAD
+=======
 import { registerJointAccountRoutes } from "./joint-account-routes.js";
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 
 validateSupabaseEnvironment();
 
 const app = express();
+<<<<<<< HEAD
+const port = Number(process.env.PORT || 3001);
+
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
+  : true;
+const publicAppUrl = String(process.env.PUBLIC_APP_URL || (Array.isArray(allowedOrigins) ? allowedOrigins[0] : "http://localhost:5173")).replace(/\/$/, "");
+
+app.use(cors({ origin: allowedOrigins }));
+const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;
+
+app.use(express.json({ limit: "4mb" }));
+=======
 app.disable("etag");
 const port = Number(process.env.PORT || 3001);
 
@@ -60,6 +76,7 @@ app.use("/api", (_req, res, next) => {
   res.set("Expires", "0");
   next();
 });
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 
 const asyncRoute = (handler) => (req, res, next) => {
   Promise.resolve(handler(req, res, next)).catch(next);
@@ -193,8 +210,11 @@ async function authenticate(req, res, next) {
   return next();
 }
 
+<<<<<<< HEAD
+=======
 registerJointAccountRoutes(app, { authenticate, asyncRoute });
 
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 app.get("/api/health", asyncRoute(async (_req, res) => {
   await verifySupabaseConnection();
   res.json({ status: "ok", database: "supabase-connected" });
@@ -246,7 +266,11 @@ app.post("/api/login", asyncRoute(async (req, res) => {
     return res.status(401).json({ error: error?.message || "E-mail ou senha inválidos." });
   }
 
+<<<<<<< HEAD
+  if (await isEmailVerificationDue(data.user.id)) {
+=======
   if (await isEmailVerificationDue(data.user.id, data.user.email || email)) {
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
     if (!isEmailDeliveryConfigured()) return res.status(503).json({ error: "Configure EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY e os templates do EmailJS para ativar a verificação periódica." });
     const verification = await createEmailVerificationChallenge({
       userId: data.user.id,
@@ -259,8 +283,11 @@ app.post("/api/login", asyncRoute(async (req, res) => {
       requiresEmailVerification: true,
       verificationEmail: verification.email,
       verificationExpiresAt: verification.expiresAt,
+<<<<<<< HEAD
+=======
       pendingToken: data.session.access_token,
       name: data.user.user_metadata?.name || data.user.email,
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
     });
   }
 
@@ -287,7 +314,11 @@ app.post("/api/auth/resend-verification", asyncRoute(async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   const user = await findAuthUserByEmail(email);
 
+<<<<<<< HEAD
+  if (!user || !(await isEmailVerificationDue(user.id))) {
+=======
   if (!user || !(await isEmailVerificationDue(user.id, user.email || email))) {
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
     return res.json({ accepted: true, message: "Se necessário, um novo código será enviado." });
   }
 
@@ -321,7 +352,11 @@ app.post("/api/auth/reset-password", asyncRoute(async (req, res) => {
 }));
 
 app.get("/api/auth/verification-status", authenticate, asyncRoute(async (req, res) => {
+<<<<<<< HEAD
+  if (!(await isEmailVerificationDue(req.user.id))) {
+=======
   if (!(await isEmailVerificationDue(req.user.id, req.user.email))) {
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
     return res.json({ required: false });
   }
 

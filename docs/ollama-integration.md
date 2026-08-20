@@ -17,7 +17,11 @@ A API local não exige chave. O serviço deve estar ativo antes de iniciar o bac
 
 ## Ollama Cloud
 
+<<<<<<< HEAD
+Para usar a API Cloud, crie uma chave na conta Ollama e coloque o valor somente no `.env` local. Nunca inclua a chave no React, no `.env.example`, em commits ou em mensagens de log:
+=======
 Para usar a API Cloud, crie uma chave na conta Ollama e coloque o valor somente no `.env` local. Nunca inclua a chave no React, em commits ou em mensagens de log:
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 
 ```env
 OLLAMA_ENABLED=true

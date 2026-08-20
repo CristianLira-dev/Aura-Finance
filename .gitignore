@@ -23,5 +23,9 @@ dist-ssr
 *.sln
 *.sw?
 
+<<<<<<< HEAD
+.env
+=======
 .env
 .env.*
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da

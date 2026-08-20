@@ -27,7 +27,11 @@ function FinanceVisualPanel({ mode = "login", compact = false }) {
         <span className={styles.status}><span /> Dados organizados</span>
       </div>
 
+<<<<<<< HEAD
+      <div className={styles.visualContent}>
+=======
       <div className={`${styles.visualContent} ${mode === "login" ? styles.loginVisualContent : ""}`}>
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
         <p className={styles.eyebrow}>{copy.eyebrow}</p>
         <h1>{copy.title.split("\n").map((line) => <span key={line}>{line}</span>)}</h1>
         <p className={styles.description}>{copy.description}</p>

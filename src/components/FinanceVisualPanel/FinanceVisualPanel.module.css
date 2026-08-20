@@ -253,7 +253,12 @@
 
 @media (max-width: 560px) {
   .visualPanel {
+<<<<<<< HEAD
+    min-height: 430px;
+    padding: 23px 20px 22px;
+=======
     display: none;
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
   }
 
   .status {
@@ -268,10 +273,13 @@
     font-size: clamp(2.25rem, 12vw, 3.5rem);
   }
 
+<<<<<<< HEAD
+=======
   .loginVisualContent h1 {
     display: none;
   }
 
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
   .description {
     max-width: 310px;
     margin-top: 16px;

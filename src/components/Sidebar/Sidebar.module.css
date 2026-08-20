@@ -100,6 +100,8 @@
   transform: translateX(2px);
 }
 
+<<<<<<< HEAD
+=======
 .menu > li {
   display: block;
   padding: 0;
@@ -214,6 +216,7 @@
   background: var(--color-surface-hover);
 }
 
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 .menu .active {
   border-color: rgba(62, 207, 142, 0.36);
   color: var(--color-blue);
@@ -306,8 +309,11 @@
 
 .collapsed .logo h2,
 .collapsed .menu li > span:last-child,
+<<<<<<< HEAD
+=======
 .collapsed .menuItemButton > span:not(.icon),
 .collapsed .menuItemButton .submenuChevron,
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 .collapsed .logoutButton > span:last-child {
   display: none;
 }
@@ -323,6 +329,8 @@
   padding-left: 0;
 }
 
+<<<<<<< HEAD
+=======
 .collapsed .menuItemRow {
   justify-content: center;
 }
@@ -338,6 +346,7 @@
   display: none;
 }
 
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 .collapsed .menu li:hover {
   transform: translateX(0);
 }
@@ -404,6 +413,8 @@
     padding: 9px 4px;
   }
 
+<<<<<<< HEAD
+=======
   .menuItemButton,
   .collapsed .menuItemButton {
     justify-content: center;
@@ -411,6 +422,7 @@
     padding: 9px 4px;
   }
 
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
   .menu li > span:last-child,
   .collapsed .menu li > span:last-child,
   .logoutButton > span:last-child,

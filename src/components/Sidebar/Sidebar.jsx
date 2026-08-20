@@ -1,4 +1,19 @@
 import { useState } from "react";
+<<<<<<< HEAD
+import {
+  FaHome,
+  FaMoneyBillWave,
+  FaWallet,
+  FaChartPie,
+  FaCalendarAlt,
+  FaPiggyBank,
+  FaFileAlt,
+  FaCloudUploadAlt,
+  FaChevronLeft,
+  FaChevronRight,
+  FaSignOutAlt,
+  FaEllipsisH,
+=======
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   FaChartLine,
@@ -15,10 +30,34 @@ import {
   FaSignOutAlt,
   FaUsers,
   FaWallet,
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 } from "react-icons/fa";
 import ThemeToggle from "../Theme/ThemeToggle";
 import SidebarSettings, { ProfileSummary } from "../SidebarSettings/SidebarSettings";
 import styles from "./Sidebar.module.css";
+<<<<<<< HEAD
+const menuItems = [
+  { id: "dashboard", label: "Resumo", icon: <FaHome /> },
+  { id: "expenses", label: "Despesas", icon: <FaMoneyBillWave /> },
+  { id: "income", label: "Receitas", icon: <FaWallet /> },
+  { id: "investments", label: "Caixinhas", icon: <FaPiggyBank /> },
+  { id: "categories", label: "Categorias", icon: <FaChartPie /> },
+  { id: "evolution", label: "Evolução", icon: <FaCalendarAlt /> },
+  { id: "statement", label: "Extrato", icon: <FaFileAlt /> },
+  { id: "import-statement", label: "Importar extrato", icon: <FaCloudUploadAlt /> },
+];
+
+const mobileItems = [
+  { id: "dashboard", label: "Início", icon: <FaHome /> },
+  { id: "statement", label: "Transações", icon: <FaFileAlt /> },
+  { id: "investments", label: "Planejamento", icon: <FaPiggyBank /> },
+  { id: "evolution", label: "Relatórios", icon: <FaChartPie /> },
+  { id: "settings", label: "Mais", icon: <FaEllipsisH /> },
+];
+
+function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onToggleCollapse }) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+=======
 
 const menuItems = [
   { id: "dashboard", label: "Resumo", path: "/aura", icon: <FaHome /> },
@@ -56,6 +95,7 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
   const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [jointMenuOpen, setJointMenuOpen] = useState(() => location.pathname.startsWith("/aura/contaconjunta"));
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
   const [profile, setProfile] = useState(() => ({
     name: localStorage.getItem("authName") || "Usuário Aura",
     email: localStorage.getItem("authEmail") || "Sua conta financeira",
@@ -72,17 +112,43 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
     setSettingsOpen(false);
   };
 
+<<<<<<< HEAD
+=======
   const handleNavigate = (path) => navigate(path);
 
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
   return (
     <aside className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ""}`}>
       <div className={styles.logo}>
         <h2>Aura</h2>
+<<<<<<< HEAD
+        <button
+          type="button"
+          className={styles.collapseButton}
+          onClick={onToggleCollapse}
+          aria-label={collapseLabel}
+          aria-expanded={!isCollapsed}
+          title={collapseLabel}
+        >
+=======
         <button type="button" className={styles.collapseButton} onClick={onToggleCollapse} aria-label={collapseLabel} aria-expanded={!isCollapsed} title={collapseLabel}>
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
           {isCollapsed ? <FaChevronLeft aria-hidden="true" /> : <FaChevronRight aria-hidden="true" />}
         </button>
       </div>
       <ul className={styles.menu}>
+<<<<<<< HEAD
+        {menuItems.map((item) => (
+          <li
+            key={item.id}
+            className={activeTab === item.id ? styles.active : ""}
+            onClick={() => setActiveTab(item.id)}
+          >
+            <span className={styles.icon}>{item.icon}</span>
+            <span>{item.label}</span>
+          </li>
+        ))}
+=======
         {menuItems.map((item) => {
           const active = isRouteActive(location.pathname, item.path);
           const hasChildren = item.children?.length > 0;
@@ -99,13 +165,27 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
             </li>
           );
         })}
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
       </ul>
       <nav className={styles.mobileNav} aria-label="Navegação principal móvel">
         {mobileItems.map((item) => {
           const isSettings = item.id === "settings";
+<<<<<<< HEAD
+          const isActive = isSettings ? settingsOpen : activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={isActive ? styles.mobileNavItemActive : styles.mobileNavItem}
+              onClick={() => (isSettings ? setSettingsOpen(true) : setActiveTab(item.id))}
+              aria-label={isSettings ? "Abrir mais opções" : item.label}
+              aria-current={isActive && !isSettings ? "page" : undefined}
+            >
+=======
           const isActive = isSettings ? settingsOpen : isRouteActive(location.pathname, item.path);
           return (
             <button key={item.id} type="button" className={isActive ? styles.mobileNavItemActive : styles.mobileNavItem} onClick={() => (isSettings ? setSettingsOpen(true) : handleNavigate(item.path))} aria-label={isSettings ? "Abrir mais opções" : item.label} aria-current={isActive && !isSettings ? "page" : undefined}>
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
               <span className={styles.mobileNavIcon}>{item.icon}</span>
               <span>{item.label}</span>
             </button>
@@ -113,6 +193,29 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
         })}
       </nav>
       <section className={styles.sectionControlsProfile}>
+<<<<<<< HEAD
+
+      <ProfileSummary profile={profile} collapsed={isCollapsed} onOpenSettings={() => setSettingsOpen(true)} />
+      <div className={styles.sidebarControls}>
+        <ThemeToggle compact={isCollapsed} />
+        <button
+          type="button"
+          className={styles.logoutButton}
+          onClick={onLogout}
+          aria-label="Sair do sistema"
+          title="Sair do sistema"
+        >
+          <FaSignOutAlt aria-hidden="true" />
+          <span>Sair do sistema</span>
+        </button>
+      </div>
+      <SidebarSettings
+        isOpen={settingsOpen}
+        profile={profile}
+        onClose={() => setSettingsOpen(false)}
+        onSaveProfile={handleSaveProfile}
+      />
+=======
         <ProfileSummary profile={profile} collapsed={isCollapsed} onOpenSettings={() => setSettingsOpen(true)} />
         <div className={styles.sidebarControls}>
           <ThemeToggle compact={isCollapsed} />
@@ -131,9 +234,13 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
             onOpenJointAccounts?.();
           }}
         />
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
       </section>
     </aside>
   );
 }
+<<<<<<< HEAD
+=======
 
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 export default Sidebar;

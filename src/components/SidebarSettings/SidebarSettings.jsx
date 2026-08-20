@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+<<<<<<< HEAD
+import { FaCheck, FaCog, FaPalette, FaTimes, FaUniversalAccess, FaUserCircle } from "react-icons/fa";
+=======
 import { FaCheck, FaCog, FaPalette, FaTimes, FaUniversalAccess, FaUserCircle, FaUsers } from "react-icons/fa";
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 import { usePreferences } from "../Preferences/PreferencesContext";
 import { isValidAvatarFile, normalizeAvatarUrl } from "./avatar";
 import styles from "./SidebarSettings.module.css";
@@ -64,7 +68,11 @@ export function ProfileSummary({ profile, collapsed, onOpenSettings }) {
   );
 }
 
+<<<<<<< HEAD
+export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfile }) {
+=======
 export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfile, onOpenJointAccounts }) {
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
   const [draftProfile, setDraftProfile] = useState(profile || getInitialProfile);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [avatarError, setAvatarError] = useState("");
@@ -176,10 +184,13 @@ export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfil
         </header>
 
         <div className={styles.content}>
+<<<<<<< HEAD
+=======
           <button type="button" className={styles.jointAccountLink} onClick={onOpenJointAccounts}>
             <FaUsers aria-hidden="true" />
             <span><strong>Conta conjunta</strong><small>Gerencie espaços compartilhados</small></span>
           </button>
+>>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
           <section className={styles.section} aria-labelledby="settings-profile-title">
             <div className={styles.sectionTitle}>
               <FaUserCircle aria-hidden="true" />
