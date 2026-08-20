@@ -94,6 +94,7 @@ function JointAccountPanelContent({ authFetch }) {
 
   const fetchAccounts = async () => {
     const response = await authFetch("/api/joint-accounts");
+    if (response.status === 304) return;
     const data = await response.json().catch(() => []);
     if (!response.ok) throw new Error(data.error || "Não foi possível carregar as contas conjuntas.");
     const normalizedAccounts = asArray(data).filter((account) => account.id);
@@ -103,6 +104,7 @@ function JointAccountPanelContent({ authFetch }) {
 
   const fetchInvitations = async () => {
     const response = await authFetch("/api/joint-accounts/invitations");
+    if (response.status === 304) return;
     const data = await response.json().catch(() => []);
     if (!response.ok) throw new Error(data.error || "Não foi possível carregar os convites.");
     setInvitations(asArray(data));
@@ -118,6 +120,10 @@ function JointAccountPanelContent({ authFetch }) {
     setDetailsError("");
     try {
       const response = await authFetch(`/api/joint-accounts/${accountId}`);
+      if (response.status === 304) {
+        setDetailsError("");
+        return;
+      }
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || FRIENDLY_MEMBER_ERROR);
       setDetails(normalizeJointDetails(data));

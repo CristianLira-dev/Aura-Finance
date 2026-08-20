@@ -51,9 +51,13 @@ function Aura() {
     const headers = {
       ...(options.headers || {}),
       Authorization: `Bearer ${token}`,
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
     };
 
-    return fetch(API_BASE + path, { ...options, headers });
+    const url = new URL(API_BASE + path, window.location.origin);
+    url.searchParams.set("_t", String(Date.now()));
+    return fetch(url.toString(), { ...options, headers, cache: "no-store" });
   };
 
   const checkEmailVerification = async () => {

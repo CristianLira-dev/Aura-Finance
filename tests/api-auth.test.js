@@ -46,6 +46,13 @@ describe("API de dados financeiros", () => {
     expect(response.body).toEqual({ error: "Autenticação obrigatória." });
   });
 
+  it("desabilita cache nas respostas da API autenticada", async () => {
+    const response = await request(app).get("/api/transactions");
+
+    expect(response.headers["cache-control"]).toContain("no-store");
+    expect(response.headers.pragma).toBe("no-cache");
+  });
+
   it.each([
     "http://localhost:5173",
     "https://aura-finance-system.vercel.app",
