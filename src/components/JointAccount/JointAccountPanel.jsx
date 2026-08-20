@@ -142,6 +142,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
       }
       const normalized = normalizeJointDetails(data);
       if (requestId !== detailsRequestRef.current) return;
+      setDetailsError("");
       console.log("[joint-account] Dados carregados com sucesso:", { section, members: normalized.members.length, invitations: normalized.invitations.length });
       setDetails(normalized);
     } catch (requestError) {
@@ -155,8 +156,10 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
   };
 
   const loadInitialData = async () => {
+    const hadSelectedAccount = Boolean(selectedAccountId);
     setIsLoading(true);
     setError("");
+    setDetailsError("");
     setInvitationsError("");
     const results = await Promise.allSettled([fetchAccounts(), fetchInvitations()]);
     const accountsResult = results[0];
@@ -170,7 +173,10 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
       setInvitations([]);
       setInvitationsError("Não foi possível carregar os convites. Tente novamente.");
     }
-    if (accountsResult.status === "fulfilled" && accountsResult.value) {
+    // Na primeira carga, fetchAccounts altera selectedAccountId e o efeito abaixo
+    // dispara uma única busca de detalhes. Em uma tentativa posterior, quando
+    // o ID já existe, buscamos explicitamente para permitir o retry.
+    if (hadSelectedAccount && accountsResult.status === "fulfilled" && accountsResult.value) {
       await fetchDetails(accountsResult.value, initialSection).catch((requestError) => {
         console.error("[joint-account] Falha ao carregar detalhes após selecionar a conta:", requestError);
       });
@@ -449,8 +455,9 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
             {[{ id: "overview", label: "Visão geral" }, { id: "transactions", label: "Movimentações" }, { id: "members", label: "Membros" }, { id: "investments", label: "Investimentos" }, { id: "activity", label: "Atividade" }].map((tab) => <button key={tab.id} type="button" className={activeSection === tab.id ? styles.tabActive : styles.tab} onClick={() => changeSection(tab.id)}>{tab.label}</button>)}
           </nav>
 
-          {detailsError ? <ErrorState onRetry={() => fetchDetails(selectedAccountId).catch(() => undefined)} /> : isDetailsLoading ? <div className={styles.loadingState}>Atualizando conta conjunta…</div> : (
+          {detailsError && !details ? <ErrorState onRetry={() => fetchDetails(selectedAccountId).catch(() => undefined)} /> : isDetailsLoading && !details ? <div className={styles.loadingState}>Atualizando conta conjunta…</div> : (
             <>
+              {detailsError && details && <div className={styles.inlineError} role="status"><p>Os dados atuais estão disponíveis, mas a atualização mais recente falhou.</p><button type="button" className={styles.ghostButton} onClick={() => fetchDetails(selectedAccountId).catch(() => undefined)}>Tentar atualizar</button></div>}
               {activeSection === "overview" && (
                 <div className={styles.contentStack}>
                   <div className={styles.statsGrid}>
