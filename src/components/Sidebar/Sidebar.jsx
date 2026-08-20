@@ -12,6 +12,7 @@ import {
   FaChevronRight,
   FaSignOutAlt,
   FaEllipsisH,
+  FaUsers,
 } from "react-icons/fa";
 import ThemeToggle from "../Theme/ThemeToggle";
 import SidebarSettings, { ProfileSummary } from "../SidebarSettings/SidebarSettings";
@@ -25,6 +26,7 @@ const menuItems = [
   { id: "evolution", label: "Evolução", icon: <FaCalendarAlt /> },
   { id: "statement", label: "Extrato", icon: <FaFileAlt /> },
   { id: "import-statement", label: "Importar extrato", icon: <FaCloudUploadAlt /> },
+  { id: "joint-accounts", label: "Conta conjunta", icon: <FaUsers /> },
 ];
 
 const mobileItems = [
@@ -35,7 +37,7 @@ const mobileItems = [
   { id: "settings", label: "Mais", icon: <FaEllipsisH /> },
 ];
 
-function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onToggleCollapse }) {
+function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onToggleCollapse, onOpenJointAccounts }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profile, setProfile] = useState(() => ({
     name: localStorage.getItem("authName") || "Usuário Aura",
@@ -120,6 +122,10 @@ function Sidebar({ activeTab, setActiveTab, onLogout, isCollapsed = false, onTog
         profile={profile}
         onClose={() => setSettingsOpen(false)}
         onSaveProfile={handleSaveProfile}
+        onOpenJointAccounts={() => {
+          setSettingsOpen(false);
+          onOpenJointAccounts?.();
+        }}
       />
       </section>
     </aside>

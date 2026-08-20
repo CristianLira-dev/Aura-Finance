@@ -25,6 +25,18 @@ describe("API de dados financeiros", () => {
     ["post", "/api/investment-boxes"],
     ["patch", "/api/investment-boxes/00000000-0000-0000-0000-000000000000/transfer"],
     ["get", "/api/activity-logs"],
+    ["get", "/api/joint-accounts"],
+    ["get", "/api/joint-accounts/search-users?q=cr"],
+    ["get", "/api/joint-accounts/invitations"],
+    ["get", "/api/joint-accounts/00000000-0000-0000-0000-000000000000"],
+    ["post", "/api/joint-accounts"],
+    ["post", "/api/joint-accounts/00000000-0000-0000-0000-000000000000/invitations"],
+    ["post", "/api/joint-invitations/00000000-0000-0000-0000-000000000000/accept"],
+    ["post", "/api/joint-accounts/00000000-0000-0000-0000-000000000000/transactions"],
+    ["patch", "/api/joint-accounts/00000000-0000-0000-0000-000000000000"],
+    ["patch", "/api/joint-accounts/00000000-0000-0000-0000-000000000000/transactions/00000000-0000-0000-0000-000000000000"],
+    ["delete", "/api/joint-accounts/00000000-0000-0000-0000-000000000000/members/00000000-0000-0000-0000-000000000000"],
+    ["delete", "/api/joint-accounts/00000000-0000-0000-0000-000000000000/transactions/00000000-0000-0000-0000-000000000000"],
   ];
 
   it.each(protectedEndpoints)("rejeita acesso não autenticado a %s %s", async (method, url) => {

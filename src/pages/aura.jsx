@@ -10,6 +10,7 @@ import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
 import InvestmentBoxes from "../components/InvestmentBoxes/InvestmentBoxes";
 import StatementExport from "../components/StatementExport/StatementExport";
 import StatementImport from "../components/StatementImport/StatementImport";
+import JointAccountPanel from "../components/JointAccount/JointAccountPanel";
 import { useFeedback } from "../components/Feedback/FeedbackContext";
 import styles from "./aura.module.css";
 import { getApiBase } from "../lib/apiBase";
@@ -318,6 +319,8 @@ function Aura() {
         return <StatementExport onExport={handleExportStatement} />;
       case "import-statement":
         return <StatementImport onPreview={handleImportPreview} onConfirm={handleImportConfirm} />;
+      case "joint-accounts":
+        return <JointAccountPanel authFetch={authFetch} />;
       default:
         return (
           <Dashboard
@@ -342,6 +345,7 @@ function Aura() {
         onLogout={handleLogout}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((current) => !current)}
+        onOpenJointAccounts={() => setActiveTab("joint-accounts")}
       />
       <main className={styles.mainContent}>{renderContent()}</main>
       <FloatingButton onClick={() => setModalOpen(true)} />

@@ -20,6 +20,7 @@ import {
   requestPasswordReset,
   verifyEmailCode,
 } from "./email-auth.js";
+import { registerJointAccountRoutes } from "./joint-account-routes.js";
 
 validateSupabaseEnvironment();
 
@@ -175,6 +176,8 @@ async function authenticate(req, res, next) {
   };
   return next();
 }
+
+registerJointAccountRoutes(app, { authenticate, asyncRoute });
 
 app.get("/api/health", asyncRoute(async (_req, res) => {
   await verifySupabaseConnection();
