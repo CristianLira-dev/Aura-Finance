@@ -27,18 +27,27 @@ validateSupabaseEnvironment();
 const app = express();
 const port = Number(process.env.PORT || 3001);
 
+const normalizeOrigin = (origin) => String(origin || "").trim().replace(/\/$/, "");
 const LOCAL_APP_URL = "http://localhost:5173";
 const PRODUCTION_APP_URL = "https://aura-finance-system.vercel.app";
 const DEFAULT_CORS_ORIGINS = [LOCAL_APP_URL, "http://127.0.0.1:5173", PRODUCTION_APP_URL];
 const configuredCorsOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean)
+  ? process.env.CORS_ORIGIN.split(",").map(normalizeOrigin).filter(Boolean)
   : [];
-const allowedOrigins = [...new Set([...DEFAULT_CORS_ORIGINS, ...configuredCorsOrigins])];
+const allowedOrigins = [...new Set([...DEFAULT_CORS_ORIGINS, ...configuredCorsOrigins].map(normalizeOrigin))];
+const vercelPreviewOrigin = /^https:\/\/aura-finance-system(?:-[a-z0-9-]+)?\.vercel\.app$/i;
 const configuredPublicOrigin = allowedOrigins.find((origin) => /^https?:\/\//i.test(origin) && !/localhost|127\.0\.0\.1/i.test(origin));
-const publicAppUrl = String(process.env.PUBLIC_APP_URL || configuredPublicOrigin || LOCAL_APP_URL).replace(/\/$/, "");
+const publicAppUrl = normalizeOrigin(process.env.PUBLIC_APP_URL || configuredPublicOrigin || LOCAL_APP_URL);
+const isAllowedOrigin = (origin) => {
+  const normalizedOrigin = normalizeOrigin(origin);
+  return !normalizedOrigin || allowedOrigins.includes(normalizedOrigin) || vercelPreviewOrigin.test(normalizedOrigin);
+};
 
 app.use(cors({
-  origin: allowedOrigins,
+  origin: (origin, callback) => {
+    if (isAllowedOrigin(origin)) return callback(null, true);
+    return callback(new Error("Origem CORS não autorizada."));
+  },
   credentials: true,
 }));
 const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;

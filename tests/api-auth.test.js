@@ -46,7 +46,11 @@ describe("API de dados financeiros", () => {
     expect(response.body).toEqual({ error: "Autenticação obrigatória." });
   });
 
-  it.each(["http://localhost:5173", "https://aura-finance-system.vercel.app"])("aceita a origem CORS %s", async (origin) => {
+  it.each([
+    "http://localhost:5173",
+    "https://aura-finance-system.vercel.app",
+    "https://aura-finance-system-git-main-cristianlira-dev.vercel.app",
+  ])("aceita a origem CORS %s", async (origin) => {
     const response = await request(app).get("/api/transactions").set("Origin", origin);
 
     expect(response.headers["access-control-allow-origin"]).toBe(origin);
