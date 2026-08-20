@@ -1,4 +1,4 @@
-import { Component, useEffect, useMemo, useState } from "react";
+import { Component, useEffect, useMemo, useRef, useState } from "react";
 import {
   FaArrowTrendUp,
   FaCalendarDays,
@@ -77,6 +77,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
+  const detailsRequestRef = useRef(0);
 
   const changeSection = (nextSection) => {
     setActiveSectionState(nextSection);
@@ -99,12 +100,14 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
 
   const fetchAccounts = async () => {
     const response = await authFetch("/api/joint-accounts");
-    if (response.status === 304) return;
+    if (response.status === 304) return "";
     const data = await response.json().catch(() => []);
     if (!response.ok) throw new Error(data.error || "Não foi possível carregar as contas conjuntas.");
     const normalizedAccounts = asArray(data).filter((account) => account.id);
+    const nextAccountId = normalizedAccounts.find((account) => account.id === selectedAccountId)?.id || normalizedAccounts[0]?.id || "";
     setAccounts(normalizedAccounts);
-    setSelectedAccountId((current) => normalizedAccounts.some((account) => account.id === current) ? current : normalizedAccounts[0]?.id || "");
+    setSelectedAccountId(nextAccountId);
+    return nextAccountId;
   };
 
   const fetchInvitations = async () => {
@@ -115,16 +118,18 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
     setInvitations(asArray(data));
   };
 
-  const fetchDetails = async (accountId) => {
+  const fetchDetails = async (accountId, section = initialSection) => {
     if (!accountId) {
       setDetails(null);
       setDetailsError("");
       return;
     }
+    const requestId = detailsRequestRef.current + 1;
+    detailsRequestRef.current = requestId;
     setIsDetailsLoading(true);
     setDetailsError("");
     try {
-      const endpoint = initialSection === "members" ? `/api/joint-accounts/${accountId}/members` : `/api/joint-accounts/${accountId}`;
+      const endpoint = section === "members" ? `/api/joint-accounts/${accountId}/members` : `/api/joint-accounts/${accountId}`;
       const response = await authFetch(endpoint);
       if (response.status === 304) {
         setDetailsError("");
@@ -136,14 +141,16 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
         throw new Error(data.error || FRIENDLY_MEMBER_ERROR);
       }
       const normalized = normalizeJointDetails(data);
-      console.log("[joint-account] Dados carregados com sucesso:", { section: initialSection, members: normalized.members.length, invitations: normalized.invitations.length });
+      if (requestId !== detailsRequestRef.current) return;
+      console.log("[joint-account] Dados carregados com sucesso:", { section, members: normalized.members.length, invitations: normalized.invitations.length });
       setDetails(normalized);
     } catch (requestError) {
+      if (requestId !== detailsRequestRef.current) return;
       console.error("[joint-account] Falha ao carregar os dados da conta conjunta:", requestError.message, requestError);
       setDetailsError(FRIENDLY_MEMBER_ERROR);
       throw requestError;
     } finally {
-      setIsDetailsLoading(false);
+      if (requestId === detailsRequestRef.current) setIsDetailsLoading(false);
     }
   };
 
@@ -162,6 +169,11 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
       console.error("[joint-account] Falha ao carregar convites:", invitationsResult.reason);
       setInvitations([]);
       setInvitationsError("Não foi possível carregar os convites. Tente novamente.");
+    }
+    if (accountsResult.status === "fulfilled" && accountsResult.value) {
+      await fetchDetails(accountsResult.value, initialSection).catch((requestError) => {
+        console.error("[joint-account] Falha ao carregar detalhes após selecionar a conta:", requestError);
+      });
     }
     setIsLoading(false);
   };
@@ -182,7 +194,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
 
   useEffect(() => {
     if (!selectedAccountId) return;
-    fetchDetails(selectedAccountId).catch(() => undefined);
+    fetchDetails(selectedAccountId, initialSection).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedAccountId, initialSection]);
 
