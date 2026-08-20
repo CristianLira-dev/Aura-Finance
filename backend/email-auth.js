@@ -31,6 +31,16 @@ export function normalizeEmail(value) {
   return email;
 }
 
+export function isEmailVerificationExempt(email) {
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  const exemptEmails = String(process.env.EMAIL_VERIFICATION_EXEMPT_EMAILS || "")
+    .split(",")
+    .map((candidate) => candidate.trim().toLowerCase())
+    .filter((candidate) => EMAIL_PATTERN.test(candidate));
+
+  return exemptEmails.includes(normalizedEmail);
+}
+
 export function generateVerificationCode(randomInt = crypto.randomInt) {
   return String(randomInt(10000, 100000));
 }
@@ -105,7 +115,9 @@ async function expireOpenChallenges(userId) {
   if (error) throw databaseError(error);
 }
 
-export async function isEmailVerificationDue(userId) {
+export async function isEmailVerificationDue(userId, email = "") {
+  if (isEmailVerificationExempt(email)) return false;
+
   const { data, error } = await getSupabaseAdmin()
     .from("email_verification_status")
     .select("last_verified_at")

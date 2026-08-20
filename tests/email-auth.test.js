@@ -5,12 +5,14 @@ import {
   EMAIL_VERIFICATION_INTERVAL_DAYS,
   generateVerificationCode,
   hashVerificationCode,
+  isEmailVerificationExempt,
   normalizeEmail,
 } from "../backend/email-auth.js";
 
 describe("Email authentication helpers", () => {
   beforeEach(() => {
     process.env.EMAIL_VERIFICATION_SECRET = "test-email-verification-secret";
+    delete process.env.EMAIL_VERIFICATION_EXEMPT_EMAILS;
   });
 
   it("generates a five-digit numeric code", () => {
@@ -30,6 +32,14 @@ describe("Email authentication helpers", () => {
     expect(hashVerificationCode("54321")).not.toBe(firstHash);
     process.env.EMAIL_VERIFICATION_SECRET = "another-secret";
     expect(hashVerificationCode("12345")).not.toBe(firstHash);
+  });
+
+  it("applies verification exemptions only to configured accounts", () => {
+    process.env.EMAIL_VERIFICATION_EXEMPT_EMAILS = "teste@gmail.com, cristian@gmail.com";
+
+    expect(isEmailVerificationExempt("TESTE@GMAIL.COM")).toBe(true);
+    expect(isEmailVerificationExempt(" cristian@gmail.com ")).toBe(true);
+    expect(isEmailVerificationExempt("outra@gmail.com")).toBe(false);
   });
 
   it("keeps the configured security limits explicit", () => {

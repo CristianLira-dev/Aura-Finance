@@ -227,7 +227,7 @@ app.post("/api/login", asyncRoute(async (req, res) => {
     return res.status(401).json({ error: error?.message || "E-mail ou senha inválidos." });
   }
 
-  if (await isEmailVerificationDue(data.user.id)) {
+  if (await isEmailVerificationDue(data.user.id, data.user.email || email)) {
     if (!isEmailDeliveryConfigured()) return res.status(503).json({ error: "Configure EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY e os templates do EmailJS para ativar a verificação periódica." });
     const verification = await createEmailVerificationChallenge({
       userId: data.user.id,
@@ -266,7 +266,7 @@ app.post("/api/auth/resend-verification", asyncRoute(async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   const user = await findAuthUserByEmail(email);
 
-  if (!user || !(await isEmailVerificationDue(user.id))) {
+  if (!user || !(await isEmailVerificationDue(user.id, user.email || email))) {
     return res.json({ accepted: true, message: "Se necessário, um novo código será enviado." });
   }
 
@@ -300,7 +300,7 @@ app.post("/api/auth/reset-password", asyncRoute(async (req, res) => {
 }));
 
 app.get("/api/auth/verification-status", authenticate, asyncRoute(async (req, res) => {
-  if (!(await isEmailVerificationDue(req.user.id))) {
+  if (!(await isEmailVerificationDue(req.user.id, req.user.email))) {
     return res.json({ required: false });
   }
 
