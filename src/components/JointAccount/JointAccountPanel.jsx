@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Component, useEffect, useMemo, useState } from "react";
 import {
   FaArrowTrendUp,
   FaCalendarDays,
@@ -17,6 +17,7 @@ import {
 import { useFeedback } from "../Feedback/FeedbackContext";
 import TransactionModal from "../TransactionModal/TransactionModal";
 import styles from "./JointAccountPanel.module.css";
+import { asArray, FRIENDLY_MEMBER_ERROR, normalizeJointDetails, safeDisplayName } from "./jointAccountUtils";
 
 const formatCurrency = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
 const formatDate = (value) => value ? new Intl.DateTimeFormat("pt-BR").format(new Date(`${value}T00:00:00`)) : "—";
@@ -42,7 +43,18 @@ function EmptyState({ title, message, action }) {
   );
 }
 
-function JointAccountPanel({ authFetch }) {
+function ErrorState({ message = FRIENDLY_MEMBER_ERROR, onRetry }) {
+  return (
+    <div className={styles.errorState} role="alert">
+      <FaCircleInfo aria-hidden="true" />
+      <strong>{message}</strong>
+      <p>Os dados continuam protegidos. Tente novamente para atualizar esta área.</p>
+      <button type="button" className={styles.primaryButton} onClick={onRetry}>Tentar novamente</button>
+    </div>
+  );
+}
+
+function JointAccountPanelContent({ authFetch }) {
   const { confirm, notify } = useFeedback();
   const [accounts, setAccounts] = useState([]);
   const [selectedAccountId, setSelectedAccountId] = useState("");
@@ -52,6 +64,8 @@ function JointAccountPanel({ authFetch }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isDetailsLoading, setIsDetailsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [detailsError, setDetailsError] = useState("");
+  const [invitationsError, setInvitationsError] = useState("");
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
   const [accountName, setAccountName] = useState("");
@@ -67,9 +81,9 @@ function JointAccountPanel({ authFetch }) {
   const selectedAccount = accounts.find((account) => account.id === selectedAccountId) || null;
   const pendingReceivedInvitations = invitations.filter((invitation) => invitation.isRecipient && invitation.status === "pending");
   const pendingSentInvitations = invitations.filter((invitation) => invitation.isSender && invitation.status === "pending");
-  const transactions = useMemo(() => details?.transactions || [], [details?.transactions]);
-  const members = details?.members || [];
-  const activity = details?.activity || [];
+  const transactions = useMemo(() => asArray(details?.transactions), [details?.transactions]);
+  const members = useMemo(() => asArray(details?.members), [details?.members]);
+  const activity = useMemo(() => asArray(details?.activity), [details?.activity]);
 
   const summary = useMemo(() => {
     const income = transactions.filter((item) => item.type === "income").reduce((total, item) => total + Number(item.amount || 0), 0);
@@ -82,43 +96,64 @@ function JointAccountPanel({ authFetch }) {
     const response = await authFetch("/api/joint-accounts");
     const data = await response.json().catch(() => []);
     if (!response.ok) throw new Error(data.error || "Não foi possível carregar as contas conjuntas.");
-    setAccounts(data);
-    setSelectedAccountId((current) => data.some((account) => account.id === current) ? current : data[0]?.id || "");
+    const normalizedAccounts = asArray(data).filter((account) => account.id);
+    setAccounts(normalizedAccounts);
+    setSelectedAccountId((current) => normalizedAccounts.some((account) => account.id === current) ? current : normalizedAccounts[0]?.id || "");
   };
 
   const fetchInvitations = async () => {
     const response = await authFetch("/api/joint-accounts/invitations");
     const data = await response.json().catch(() => []);
     if (!response.ok) throw new Error(data.error || "Não foi possível carregar os convites.");
-    setInvitations(data);
+    setInvitations(asArray(data));
   };
 
   const fetchDetails = async (accountId) => {
     if (!accountId) {
       setDetails(null);
+      setDetailsError("");
       return;
     }
     setIsDetailsLoading(true);
+    setDetailsError("");
     try {
       const response = await authFetch(`/api/joint-accounts/${accountId}`);
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Não foi possível carregar a conta conjunta.");
-      setDetails(data);
+      if (!response.ok) throw new Error(data.error || FRIENDLY_MEMBER_ERROR);
+      setDetails(normalizeJointDetails(data));
+    } catch (requestError) {
+      console.error("[joint-account] Falha ao carregar os dados da conta conjunta:", requestError);
+      setDetailsError(FRIENDLY_MEMBER_ERROR);
+      throw requestError;
     } finally {
       setIsDetailsLoading(false);
     }
   };
 
+  const loadInitialData = async () => {
+    setIsLoading(true);
+    setError("");
+    setInvitationsError("");
+    const results = await Promise.allSettled([fetchAccounts(), fetchInvitations()]);
+    const accountsResult = results[0];
+    const invitationsResult = results[1];
+    if (accountsResult.status === "rejected") {
+      console.error("[joint-account] Falha ao carregar as contas:", accountsResult.reason);
+      setError("Não foi possível carregar a Conta Conjunta. Tente novamente.");
+    }
+    if (invitationsResult.status === "rejected") {
+      console.error("[joint-account] Falha ao carregar convites:", invitationsResult.reason);
+      setInvitations([]);
+      setInvitationsError("Não foi possível carregar os convites. Tente novamente.");
+    }
+    setIsLoading(false);
+  };
+
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
-    Promise.all([fetchAccounts(), fetchInvitations()])
-      .catch((requestError) => {
-        if (active) setError(requestError.message || "Não foi possível carregar a Conta Conjunta.");
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
+    loadInitialData().catch((requestError) => {
+      if (active) console.error("[joint-account] Falha inesperada no carregamento inicial:", requestError);
+    });
     return () => { active = false; };
     // A carga inicial é intencionalmente executada uma vez.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,7 +161,7 @@ function JointAccountPanel({ authFetch }) {
 
   useEffect(() => {
     if (!selectedAccountId) return;
-    fetchDetails(selectedAccountId).catch((requestError) => setError(requestError.message || "Não foi possível carregar a conta conjunta."));
+    fetchDetails(selectedAccountId).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedAccountId]);
 
@@ -143,7 +178,11 @@ function JointAccountPanel({ authFetch }) {
       try {
         const response = await authFetch(`/api/joint-accounts/search-users?q=${encodeURIComponent(query)}`);
         const data = await response.json().catch(() => []);
-        if (response.ok) setUserResults(data);
+        if (!response.ok) throw new Error(data.error || "Não foi possível pesquisar usuários.");
+        setUserResults(asArray(data));
+      } catch (requestError) {
+        console.error("[joint-account] Falha ao pesquisar usuários:", requestError);
+        setUserResults([]);
       } finally {
         setIsSearchingUsers(false);
       }
@@ -198,7 +237,13 @@ function JointAccountPanel({ authFetch }) {
       setUserQuery("");
       setUserResults([]);
       setIsInviteFormOpen(false);
-      await fetchInvitations();
+      try {
+        await fetchInvitations();
+        setInvitationsError("");
+      } catch (refreshError) {
+        console.error("[joint-account] Convite enviado, mas a lista não pôde ser atualizada:", refreshError);
+        setInvitationsError("Convite enviado, mas não foi possível atualizar a lista. Tente novamente.");
+      }
       notify({ title: "Convite enviado", message: "A pessoa convidada verá o convite ao entrar no AuraFinance.", variant: "success" });
     } catch (requestError) {
       notify({ title: "Não foi possível convidar", message: requestError.message, variant: "error" });
@@ -208,13 +253,19 @@ function JointAccountPanel({ authFetch }) {
   };
 
   const handleInvitation = async (invitation, action) => {
-    const response = await authFetch(`/api/joint-invitations/${invitation.id}/${action}`, { method: "POST" });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Não foi possível atualizar o convite.");
-    await Promise.all([fetchAccounts(), fetchInvitations()]);
-    if (action === "accept") setSelectedAccountId(invitation.jointAccountId);
-    notify({ title: action === "accept" ? "Convite aceito" : "Convite recusado", message: action === "accept" ? "A conta conjunta já está disponível no seu painel." : "O convite foi recusado.", variant: "success" });
-    return data;
+    try {
+      const response = await authFetch(`/api/joint-invitations/${invitation.id}/${action}`, { method: "POST" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Não foi possível atualizar o convite.");
+      await Promise.all([fetchAccounts(), fetchInvitations()]);
+      if (action === "accept") setSelectedAccountId(invitation.jointAccountId);
+      notify({ title: action === "accept" ? "Convite aceito" : "Convite recusado", message: action === "accept" ? "A conta conjunta já está disponível no seu painel." : "O convite foi recusado.", variant: "success" });
+      return data;
+    } catch (requestError) {
+      console.error("[joint-account] Falha ao atualizar convite:", requestError);
+      notify({ title: "Não foi possível atualizar o convite", message: "Tente novamente em instantes.", variant: "error" });
+      return null;
+    }
   };
 
   const handleRemoveMember = async (member) => {
@@ -281,6 +332,17 @@ function JointAccountPanel({ authFetch }) {
     return <section className={styles.page}><div className={styles.loadingState}>Carregando seus espaços compartilhados…</div></section>;
   }
 
+  if (error) {
+    return (
+      <section className={styles.page}>
+        <header className={styles.header}>
+          <div><p className={styles.eyebrow}>ESPAÇO COMPARTILHADO</p><h1>Conta conjunta</h1></div>
+        </header>
+        <ErrorState message="Não foi possível carregar a Conta Conjunta. Tente novamente." onRetry={loadInitialData} />
+      </section>
+    );
+  }
+
   return (
     <section className={styles.page}>
       <header className={styles.header}>
@@ -330,8 +392,6 @@ function JointAccountPanel({ authFetch }) {
         </section>
       )}
 
-      {error && <div className={styles.errorBanner} role="alert">{error}</div>}
-
       {isCreateFormOpen && (
         <form className={styles.createCard} onSubmit={handleCreateAccount}>
           <div><p className={styles.eyebrow}>NOVO ESPAÇO</p><h2>Crie uma conta conjunta</h2><p>Comece com um nome claro, como “Casa” ou “Família”.</p></div>
@@ -356,7 +416,7 @@ function JointAccountPanel({ authFetch }) {
             {[{ id: "overview", label: "Visão geral" }, { id: "transactions", label: "Movimentações" }, { id: "members", label: "Membros" }, { id: "activity", label: "Atividade" }].map((tab) => <button key={tab.id} type="button" className={activeSection === tab.id ? styles.tabActive : styles.tab} onClick={() => setActiveSection(tab.id)}>{tab.label}</button>)}
           </nav>
 
-          {isDetailsLoading ? <div className={styles.loadingState}>Atualizando conta conjunta…</div> : (
+          {detailsError ? <ErrorState onRetry={() => fetchDetails(selectedAccountId).catch(() => undefined)} /> : isDetailsLoading ? <div className={styles.loadingState}>Atualizando conta conjunta…</div> : (
             <>
               {activeSection === "overview" && (
                 <div className={styles.contentStack}>
@@ -379,7 +439,7 @@ function JointAccountPanel({ authFetch }) {
 
               {activeSection === "members" && (
                 <div className={styles.contentStack}>
-                  <section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>COLABORAÇÃO</p><h3>Membros da conta</h3></div>{selectedAccount.role === "owner" && <button type="button" className={styles.primaryButton} onClick={() => setIsInviteFormOpen((open) => !open)}><FaUserPlus /> Convidar pessoa</button>}</div>{isInviteFormOpen && selectedAccount.role === "owner" && <form className={styles.inviteForm} onSubmit={handleInvite}><label>Pesquisar por nome ou e-mail<input value={userQuery} onChange={(event) => { setUserQuery(event.target.value); setSelectedUser(null); }} placeholder="Digite pelo menos 2 caracteres" autoFocus /></label>{isSearchingUsers && <span className={styles.searchHint}>Pesquisando…</span>}{userResults.length > 0 && <div className={styles.searchResults}>{userResults.map((user) => <button key={user.id} type="button" className={selectedUser?.id === user.id ? styles.searchResultActive : ""} onClick={() => setSelectedUser(user)}><span className={styles.avatar}>{user.name.slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button>)}</div>}{selectedUser && <div className={styles.selectedUser}><span>Selecionado: <strong>{selectedUser.name}</strong> · {selectedUser.email}</span><button type="submit" className={styles.acceptButton} disabled={isSubmitting}><FaUserPlus /> Enviar convite</button></div>}</form>}{members.map((member) => <MemberRow key={member.id} member={member} canRemove={selectedAccount.role === "owner" && member.role !== "owner"} onRemove={handleRemoveMember} />)}</section><section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>CONVITES</p><h3>Acompanhamento</h3></div></div>{pendingSentInvitations.length ? pendingSentInvitations.map((invitation) => <div key={invitation.id} className={styles.sentInvitation}><FaClock /><span>Convite pendente para {invitation.email}</span><small>Expira em {formatDate(invitation.expiresAt)}</small></div>) : <p className={styles.muted}>Nenhum convite pendente enviado.</p>}</section>
+                  <section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>COLABORAÇÃO</p><h3>Membros da conta</h3></div>{selectedAccount.role === "owner" && <button type="button" className={styles.primaryButton} onClick={() => setIsInviteFormOpen((open) => !open)}><FaUserPlus /> Convidar pessoa</button>}</div>{isInviteFormOpen && selectedAccount.role === "owner" && <form className={styles.inviteForm} onSubmit={handleInvite}><label>Pesquisar por nome ou e-mail<input value={userQuery} onChange={(event) => { setUserQuery(event.target.value); setSelectedUser(null); }} placeholder="Digite pelo menos 2 caracteres" autoFocus /></label>{isSearchingUsers && <span className={styles.searchHint}>Pesquisando…</span>}{userResults.length > 0 && <div className={styles.searchResults}>{userResults.map((user) => <button key={user.id} type="button" className={selectedUser?.id === user.id ? styles.searchResultActive : ""} onClick={() => setSelectedUser(user)}><span className={styles.avatar}>{safeDisplayName(user.name).slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button>)}</div>}{selectedUser && <div className={styles.selectedUser}><span>Selecionado: <strong>{selectedUser.name}</strong> · {selectedUser.email}</span><button type="submit" className={styles.acceptButton} disabled={isSubmitting}><FaUserPlus /> Enviar convite</button></div>}</form>}{members.map((member) => <MemberRow key={member.id} member={member} canRemove={selectedAccount.role === "owner" && member.role !== "owner"} onRemove={handleRemoveMember} />)}</section><section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>CONVITES</p><h3>Acompanhamento</h3></div></div>{invitationsError ? <div className={styles.inlineError} role="alert"><p>{invitationsError}</p><button type="button" className={styles.ghostButton} onClick={() => fetchInvitations().then(() => setInvitationsError("")).catch(() => undefined)}>Tentar novamente</button></div> : pendingSentInvitations.length ? pendingSentInvitations.map((invitation) => <div key={invitation.id} className={styles.sentInvitation}><FaClock /><span>Convite pendente para {invitation.email}</span><small>Expira em {formatDate(invitation.expiresAt)}</small></div>) : <p className={styles.muted}>Nenhum convite pendente enviado.</p>}</section>
                 </div>
               )}
 
@@ -394,8 +454,9 @@ function JointAccountPanel({ authFetch }) {
   );
 }
 
-function MemberRow({ member, canRemove = false, onRemove }) {
-  return <div className={styles.memberRow}><span className={styles.avatar}>{member.name.slice(0, 2).toUpperCase()}</span><span className={styles.memberIdentity}><strong>{member.name}</strong><small>{member.email}</small></span><span className={styles.roleBadge}>{member.role === "owner" ? "Owner" : "Member"}</span>{canRemove && <button type="button" className={styles.iconButtonDanger} onClick={() => onRemove(member)} aria-label={`Remover ${member.name}`} title={`Remover ${member.name}`}><FaTrash /></button>}</div>;
+function MemberRow({ member = {}, canRemove = false, onRemove }) {
+  const name = safeDisplayName(member.name);
+  return <div className={styles.memberRow}><span className={styles.avatar}>{name.slice(0, 2).toUpperCase()}</span><span className={styles.memberIdentity}><strong>{name}</strong><small>{member.email || "E-mail protegido"}</small></span><span className={styles.roleBadge}>{member.role === "owner" ? "Owner" : "Member"}</span>{canRemove && <button type="button" className={styles.iconButtonDanger} onClick={() => onRemove?.(member)} aria-label={`Remover ${name}`} title={`Remover ${name}`}><FaTrash /></button>}</div>;
 }
 
 function TransactionList({ transactions, onEdit, onDelete }) {
@@ -406,4 +467,36 @@ function TransactionTable({ transactions, onEdit, onDelete }) {
   return <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Movimentação</th><th>Tipo</th><th>Data</th><th>Responsável</th><th>Valor</th><th>Ações</th></tr></thead><tbody>{transactions.map((transaction) => <tr key={transaction.id}><td><strong>{transaction.description}</strong><small>{transaction.category}</small></td><td><span className={`${styles.typeBadge} ${styles[transaction.type]}`}>{transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}</span></td><td>{formatDate(transaction.date)}</td><td>{transaction.responsible}</td><td className={styles.tableAmount}>{transaction.type === "expense" ? "−" : "+"}{formatCurrency(transaction.amount)}</td><td><div className={styles.inlineActions}><button type="button" className={styles.iconButton} onClick={() => onEdit(transaction)} aria-label={`Editar ${transaction.description}`}><FaCircleInfo /></button><button type="button" className={styles.iconButtonDanger} onClick={() => onDelete(transaction)} aria-label={`Excluir ${transaction.description}`}><FaTrash /></button></div></td></tr>)}</tbody></table></div>;
 }
 
-export default JointAccountPanel;
+class JointAccountErrorBoundary extends Component {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error("[joint-account] Erro inesperado na interface:", error, errorInfo);
+  }
+
+  handleRetry = () => {
+    this.setState({ hasError: false });
+  };
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <section className={styles.page}>
+          <header className={styles.header}>
+            <div><p className={styles.eyebrow}>ESPAÇO COMPARTILHADO</p><h1>Conta conjunta</h1></div>
+          </header>
+          <ErrorState onRetry={this.handleRetry} />
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export default function JointAccountPanel(props) {
+  return <JointAccountErrorBoundary><JointAccountPanelContent {...props} /></JointAccountErrorBoundary>;
+}

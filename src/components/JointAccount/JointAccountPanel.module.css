@@ -247,7 +247,8 @@
 .accountHero,
 .panelCard,
 .emptyState,
-.loadingState {
+.loadingState,
+.errorState {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -466,7 +467,8 @@
 }
 
 .emptyState,
-.loadingState {
+.loadingState,
+.errorState {
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -476,7 +478,8 @@
 }
 
 .emptyState strong,
-.loadingState {
+.loadingState,
+.errorState strong {
   color: var(--color-text);
   font-size: 0.86rem;
 }
@@ -484,6 +487,40 @@
 .emptyState p {
   max-width: 360px;
   margin: 0;
+}
+
+.errorState {
+  justify-items: center;
+  gap: 9px;
+  padding: 42px 22px;
+  border-color: rgba(230, 120, 114, 0.35);
+  color: var(--color-danger);
+  text-align: center;
+  background: rgba(230, 120, 114, 0.06);
+}
+
+.errorState p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.inlineError {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(230, 120, 114, 0.28);
+  border-radius: var(--radius-md);
+  background: rgba(230, 120, 114, 0.06);
+}
+
+.inlineError p {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.74rem;
 }
 
 .memberPreview,

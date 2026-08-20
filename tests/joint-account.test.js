@@ -6,6 +6,7 @@ import {
   normalizeJointAccountName,
   validateJointTransactionInput,
 } from "../backend/joint-accounts.js";
+import { normalizeJointDetails } from "../src/components/JointAccount/jointAccountUtils.js";
 
 describe("Conta Conjunta", () => {
   it("normaliza nomes válidos e rejeita nomes vazios ou longos", () => {
@@ -23,6 +24,17 @@ describe("Conta Conjunta", () => {
     expect(maskEmail("roberto233@gmail.com")).toBe("ro*****@gmail.com");
     expect(maskEmail("a@x.com")).toBe("a**@x.com");
     expect(maskEmail("invalido")).toBe("");
+  });
+
+  it("normaliza respostas nulas sem quebrar a área de membros", () => {
+    expect(normalizeJointDetails(null)).toEqual({ account: null, members: [], transactions: [], activity: [], invitations: [] });
+    expect(normalizeJointDetails({ members: [null, { id: "member-1" }], invitations: "invalido" })).toEqual({
+      account: null,
+      members: [{ id: "member-1" }],
+      transactions: [],
+      activity: [],
+      invitations: [],
+    });
   });
 
   it("valida uma movimentação conjunta completa", () => {
