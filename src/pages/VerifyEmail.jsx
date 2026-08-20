@@ -36,9 +36,6 @@ function VerifyEmail() {
       }
 
       setMessage(data.message || "E-mail verificado com sucesso.");
-<<<<<<< HEAD
-      window.setTimeout(() => navigate(returnTo, { replace: true }), 700);
-=======
 
       let destination = returnTo;
       if (purpose === "periodic") {
@@ -63,7 +60,6 @@ function VerifyEmail() {
       }
 
       window.setTimeout(() => navigate(destination, { replace: true }), 700);
->>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
     } catch {
       setError("Não foi possível conectar ao servidor. Tente novamente.");
     } finally {

@@ -7,8 +7,6 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Records from "./pages/Records";
 import LandingPage from "./components/LandingPage/LandingPage";
-<<<<<<< HEAD
-=======
 import {
   AuraBoxInvestPage,
   AuraCategoriesPage,
@@ -22,15 +20,11 @@ import {
   AuraRecordsPage,
   AuraStatementPage,
 } from "./pages/AuraRoutePages";
->>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 import { FeedbackProvider } from "./components/Feedback/FeedbackProvider";
 import { PrivacyProvider } from "./components/Privacy/PrivacyProvider";
 import { ThemeProvider } from "./components/Theme/ThemeProvider";
 import { PreferencesProvider } from "./components/Preferences/PreferencesProvider";
-<<<<<<< HEAD
-=======
 import CookieConsent from "./components/CookieConsent/CookieConsent";
->>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
 
 function RequireAuth({ children }) {
   const token = localStorage.getItem("authToken");
@@ -68,19 +62,6 @@ function App() {
                   <Aura />
                 </RequireAuth>
               }
-<<<<<<< HEAD
-            />
-            <Route
-              path="/aura/editar/:recordType/:id"
-              element={
-                <RequireAuth>
-                  <Aura />
-                </RequireAuth>
-              }
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-=======
             >
               <Route index element={<AuraDashboardPage />} />
               <Route path="registros" element={<AuraRecordsPage />} />
@@ -101,7 +82,6 @@ function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               <CookieConsent />
->>>>>>> 1b27d00360ce5c3006f9c2fc3b9da3246550c7da
             </PreferencesProvider>
           </ThemeProvider>
         </PrivacyProvider>
