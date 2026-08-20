@@ -11,6 +11,7 @@ import { FeedbackProvider } from "./components/Feedback/FeedbackProvider";
 import { PrivacyProvider } from "./components/Privacy/PrivacyProvider";
 import { ThemeProvider } from "./components/Theme/ThemeProvider";
 import { PreferencesProvider } from "./components/Preferences/PreferencesProvider";
+import CookieConsent from "./components/CookieConsent/CookieConsent";
 
 function RequireAuth({ children }) {
   const token = localStorage.getItem("authToken");
@@ -59,6 +60,7 @@ function App() {
             />
             <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              <CookieConsent />
             </PreferencesProvider>
           </ThemeProvider>
         </PrivacyProvider>
