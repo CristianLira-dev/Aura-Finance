@@ -9,7 +9,10 @@ export function normalizeApiBase(configuredBase, { hostname = "localhost" } = {}
     .replace(/\/+$/, "")
     .replace(/\/api$/, "");
 
-  if (!base) return isLocalPage ? LOCAL_API_BASE : PRODUCTION_API_BASE;
+  // Em desenvolvimento, use a API publicada quando nenhuma URL foi configurada.
+  // Assim o frontend local reproduz exatamente o backend que está funcionando em produção,
+  // sem depender de uma cópia local das credenciais do Supabase.
+  if (!base) return isLocalPage ? PRODUCTION_API_BASE : PRODUCTION_API_BASE;
 
   const isLocalApi = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base);
 
