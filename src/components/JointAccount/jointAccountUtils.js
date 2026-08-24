@@ -12,7 +12,12 @@ const normalizeDate = (value) => {
   const stringValue = String(value).trim();
   if (!stringValue) return stringValue;
   const datePart = stringValue.split("T")[0].split(" ")[0];
-  return datePart.length === 10 ? datePart : value;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+    const parsed = new Date(`${datePart}T00:00:00`);
+    return Number.isNaN(parsed.getTime()) ? "" : datePart;
+  }
+  const parsed = new Date(stringValue);
+  return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString().slice(0, 10);
 };
 
 const normalizeRecordDates = (record, fields) => {
