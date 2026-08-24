@@ -32,23 +32,33 @@ function Aura() {
     navigate(`/aura/editar/${type}/${transaction.id}`);
   };
 
-  const getAuthToken = () => localStorage.getItem("authToken");
+  const getAuthToken = () => {
+    const token = localStorage.getItem("authToken");
+    return typeof token === "string" ? token.trim() : "";
+  };
   const API_BASE = getApiBase();
 
   const authFetch = async (path, options = {}) => {
     const token = getAuthToken();
-    if (!token) throw new Error("Usuário não autenticado.");
+    if (!token) {
+      localStorage.removeItem("authToken");
+      throw new Error("Usuário não autenticado.");
+    }
 
-    const headers = {
-      ...(options.headers || {}),
-      Authorization: `Bearer ${token}`,
-      "Cache-Control": "no-cache",
-      Pragma: "no-cache",
-    };
+    const headers = new Headers(options.headers || {});
+    headers.set("Authorization", `Bearer ${token}`);
+    headers.set("Cache-Control", "no-cache");
+    headers.set("Pragma", "no-cache");
 
     const url = new URL(API_BASE + path, window.location.origin);
     url.searchParams.set("_t", String(Date.now()));
-    return fetch(url.toString(), { ...options, headers, cache: "no-store" });
+
+    return fetch(url.toString(), {
+      ...options,
+      headers,
+      credentials: "include",
+      cache: "no-store",
+    });
   };
 
   const checkEmailVerification = async () => {
