@@ -1,8 +1,15 @@
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.SUPABASE_URL;
-const supabasePublishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
+// Supabase mudou a nomenclatura das chaves ao introduzir as publishable keys.
+// Mantemos aliases para ambientes já configurados com os nomes antigos.
+const supabasePublishableKey =
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.SUPABASE_KEY;
+const supabaseSecretKey =
+  process.env.SUPABASE_SECRET_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 function requireEnvironment(name, value) {
   if (!value) {
@@ -24,8 +31,8 @@ let publicClient;
 
 export function validateSupabaseEnvironment() {
   requireEnvironment("SUPABASE_URL", supabaseUrl);
-  requireEnvironment("SUPABASE_PUBLISHABLE_KEY", supabasePublishableKey);
-  requireEnvironment("SUPABASE_SECRET_KEY", supabaseSecretKey);
+  requireEnvironment("SUPABASE_PUBLISHABLE_KEY (ou SUPABASE_ANON_KEY)", supabasePublishableKey);
+  requireEnvironment("SUPABASE_SECRET_KEY (ou SUPABASE_SERVICE_ROLE_KEY)", supabaseSecretKey);
 }
 
 /**
@@ -35,7 +42,7 @@ export function getSupabaseAdmin() {
   if (!adminClient) {
     adminClient = createClient(
       requireEnvironment("SUPABASE_URL", supabaseUrl),
-      requireEnvironment("SUPABASE_SECRET_KEY", supabaseSecretKey),
+      requireEnvironment("SUPABASE_SECRET_KEY (ou SUPABASE_SERVICE_ROLE_KEY)", supabaseSecretKey),
       clientOptions,
     );
   }
@@ -49,7 +56,7 @@ export function getSupabasePublic() {
   if (!publicClient) {
     publicClient = createClient(
       requireEnvironment("SUPABASE_URL", supabaseUrl),
-      requireEnvironment("SUPABASE_PUBLISHABLE_KEY", supabasePublishableKey),
+      requireEnvironment("SUPABASE_PUBLISHABLE_KEY (ou SUPABASE_ANON_KEY)", supabasePublishableKey),
       clientOptions,
     );
   }
