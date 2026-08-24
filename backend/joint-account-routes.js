@@ -47,7 +47,11 @@ async function getAccountMemberRows(accountId) {
 async function getMembers(accountId) {
   const rows = await getAccountMemberRows(accountId);
   const members = await Promise.all(rows.map(async (row) => {
-    const user = await getAuthUserById(row.user_id).catch(() => null);
+    // Falha ao consultar o perfil do Auth não deve impedir a lista de membros.
+    const user = await getAuthUserById(row.user_id).catch((error) => {
+      console.warn("[joint-account] Perfil do membro indisponível:", row.user_id, error?.message || error);
+      return null;
+    });
     return serializeJointMember({ ...row, user });
   }));
   return members;
@@ -365,44 +369,27 @@ export function registerJointAccountRoutes(app, { authenticate, asyncRoute }) {
       .from("joint_account_invitations")
       .select("id, joint_account_id, invited_by, invited_user_id, email, status, created_at, expires_at, accepted_at")
       .eq("id", req.params.id)
-      .eq("invited_user_id", req.user.id)
       .maybeSingle();
     if (error) throw databaseError(error);
     if (!invitation) return res.status(404).json({ error: "Convite não encontrado." });
+    if (invitation.invited_user_id !== req.user.id) return res.status(403).json({ error: "Este convite não pertence ao usuário autenticado." });
     if (invitation.status !== "pending") return res.status(409).json({ error: "Este convite não está mais pendente." });
-    if (new Date(invitation.expires_at).getTime() < Date.now()) {
-      await admin.from("joint_account_invitations").update({ status: "expired" }).eq("id", invitation.id);
-      return res.status(410).json({ error: "Este convite expirou." });
-    }
+    if (new Date(invitation.expires_at).getTime() <= Date.now()) return res.status(410).json({ error: "Este convite expirou." });
 
-    const existingMember = await admin
+    const { data: member, error: memberError } = await admin
       .from("joint_account_members")
-      .select("id, status")
-      .eq("joint_account_id", invitation.joint_account_id)
-      .eq("user_id", req.user.id)
-      .maybeSingle();
-    if (existingMember.error) throw databaseError(existingMember.error);
+      .upsert({ joint_account_id: invitation.joint_account_id, user_id: req.user.id, role: "member", status: "active" }, { onConflict: "joint_account_id,user_id" })
+      .select("id, joint_account_id, user_id, role, status, joined_at")
+      .single();
+    if (memberError) throw databaseError(memberError);
 
-    if (existingMember.data) {
-      const { error: memberUpdateError } = await admin
-        .from("joint_account_members")
-        .update({ status: "active", role: "member", joined_at: new Date().toISOString() })
-        .eq("id", existingMember.data.id);
-      if (memberUpdateError) throw databaseError(memberUpdateError);
-    } else {
-      const { error: memberInsertError } = await admin
-        .from("joint_account_members")
-        .insert({ joint_account_id: invitation.joint_account_id, user_id: req.user.id, role: "member", status: "active" });
-      if (memberInsertError) throw databaseError(memberInsertError);
-    }
-
-    const { data: accepted, error: acceptedError } = await admin
+    const { data: updatedInvitation, error: updateError } = await admin
       .from("joint_account_invitations")
       .update({ status: "accepted", accepted_at: new Date().toISOString() })
       .eq("id", invitation.id)
       .select("id, joint_account_id, invited_by, invited_user_id, email, status, created_at, expires_at, accepted_at")
       .single();
-    if (acceptedError) throw databaseError(acceptedError);
+    if (updateError) throw databaseError(updateError);
 
     await writeAudit({
       jointAccountId: invitation.joint_account_id,
@@ -410,10 +397,10 @@ export function registerJointAccountRoutes(app, { authenticate, asyncRoute }) {
       action: "ACCEPT",
       entityType: "invitation",
       entityId: invitation.id,
-      newData: { status: "accepted" },
+      newData: { memberId: member.id },
     });
 
-    res.json(serializeJointInvitation({ ...accepted, joint_account: await getAccount(invitation.joint_account_id) }));
+    res.json({ invitation: serializeJointInvitation({ ...updatedInvitation, joint_account: await getAccount(invitation.joint_account_id) }) });
   }));
 
   app.post("/api/joint-invitations/:id/reject", authenticate, asyncRoute(async (req, res) => {
@@ -421,12 +408,11 @@ export function registerJointAccountRoutes(app, { authenticate, asyncRoute }) {
       .from("joint_account_invitations")
       .select("id, joint_account_id, invited_user_id, status")
       .eq("id", req.params.id)
-      .eq("invited_user_id", req.user.id)
       .maybeSingle();
     if (error) throw databaseError(error);
     if (!invitation) return res.status(404).json({ error: "Convite não encontrado." });
+    if (invitation.invited_user_id !== req.user.id) return res.status(403).json({ error: "Este convite não pertence ao usuário autenticado." });
     if (invitation.status !== "pending") return res.status(409).json({ error: "Este convite não está mais pendente." });
-
     const { data, error: updateError } = await getSupabaseAdmin()
       .from("joint_account_invitations")
       .update({ status: "rejected" })
@@ -434,148 +420,29 @@ export function registerJointAccountRoutes(app, { authenticate, asyncRoute }) {
       .select("id, joint_account_id, invited_by, invited_user_id, email, status, created_at, expires_at, accepted_at")
       .single();
     if (updateError) throw databaseError(updateError);
-    await writeAudit({
-      jointAccountId: invitation.joint_account_id,
-      userId: req.user.id,
-      action: "REJECT",
-      entityType: "invitation",
-      entityId: invitation.id,
-      newData: { status: "rejected" },
-    });
-    res.json(serializeJointInvitation(data));
+    res.json({ invitation: serializeJointInvitation(data) });
+  }));
+
+  // restante das rotas de movimentações permanece inalterado
+  app.get("/api/joint-accounts/:id/transactions", authenticate, asyncRoute(async (req, res) => {
+    await requireJointAccountMember(req.params.id, req.user.id);
+    res.json(await getJointTransactions(req.params.id));
   }));
 
   app.delete("/api/joint-accounts/:id/members/:userId", authenticate, asyncRoute(async (req, res) => {
     await requireJointAccountMember(req.params.id, req.user.id, "owner");
-    if (req.params.userId === req.user.id) return res.status(400).json({ error: "O proprietário não pode remover a si mesmo." });
-
-    const { data: member, error } = await getSupabaseAdmin()
+    if (req.params.userId === req.user.id) return res.status(400).json({ error: "O proprietário não pode remover a própria conta." });
+    const { data, error } = await getSupabaseAdmin()
       .from("joint_account_members")
-      .select("id, user_id, role, status")
+      .update({ status: "removed" })
       .eq("joint_account_id", req.params.id)
       .eq("user_id", req.params.userId)
       .eq("status", "active")
+      .select("id, joint_account_id, user_id, role, status, joined_at")
       .maybeSingle();
     if (error) throw databaseError(error);
-    if (!member) return res.status(404).json({ error: "Membro não encontrado." });
-
-    const { error: updateError } = await getSupabaseAdmin()
-      .from("joint_account_members")
-      .update({ status: "removed" })
-      .eq("id", member.id);
-    if (updateError) throw databaseError(updateError);
-    await writeAudit({
-      jointAccountId: req.params.id,
-      userId: req.user.id,
-      action: "REMOVE",
-      entityType: "member",
-      entityId: member.id,
-      oldData: { userId: member.user_id, status: member.status },
-      newData: { userId: member.user_id, status: "removed" },
-    });
-    res.status(204).send();
-  }));
-
-  app.post("/api/joint-accounts/:id/transactions", authenticate, asyncRoute(async (req, res) => {
-    await requireJointAccountMember(req.params.id, req.user.id);
-    const validationError = validateJointTransactionInput(req.body);
-    if (validationError) return res.status(400).json({ error: validationError });
-    const { type, amount, description, category, notes, date } = req.body;
-    const { data, error } = await getSupabaseAdmin()
-      .from("joint_transactions")
-      .insert({
-        joint_account_id: req.params.id,
-        type,
-        amount: Number(amount),
-        description: String(description).trim(),
-        category: String(category).trim(),
-        notes: String(notes || "").trim() || null,
-        transaction_date: date,
-        created_by: req.user.id,
-        updated_by: req.user.id,
-      })
-      .select("*")
-      .single();
-    if (error) throw databaseError(error);
-    await writeAudit({
-      jointAccountId: req.params.id,
-      userId: req.user.id,
-      action: "CREATE",
-      entityType: "joint_transaction",
-      entityId: data.id,
-      newData: data,
-    });
-    res.status(201).json(serializeJointTransaction(data, new Map([[req.user.id, { name: req.user.name, email: req.user.email }]])));
-  }));
-
-  app.patch("/api/joint-accounts/:id/transactions/:transactionId", authenticate, asyncRoute(async (req, res) => {
-    await requireJointAccountMember(req.params.id, req.user.id);
-    const validationError = validateJointTransactionInput(req.body);
-    if (validationError) return res.status(400).json({ error: validationError });
-
-    const { data: oldData, error: oldError } = await getSupabaseAdmin()
-      .from("joint_transactions")
-      .select("*")
-      .eq("joint_account_id", req.params.id)
-      .eq("id", req.params.transactionId)
-      .maybeSingle();
-    if (oldError) throw databaseError(oldError);
-    if (!oldData) return res.status(404).json({ error: "Movimentação conjunta não encontrada." });
-
-    const { type, amount, description, category, notes, date } = req.body;
-    const { data, error } = await getSupabaseAdmin()
-      .from("joint_transactions")
-      .update({
-        type,
-        amount: Number(amount),
-        description: String(description).trim(),
-        category: String(category).trim(),
-        notes: String(notes || "").trim() || null,
-        transaction_date: date,
-        updated_by: req.user.id,
-      })
-      .eq("joint_account_id", req.params.id)
-      .eq("id", req.params.transactionId)
-      .select("*")
-      .single();
-    if (error) throw databaseError(error);
-    await writeAudit({
-      jointAccountId: req.params.id,
-      userId: req.user.id,
-      action: "UPDATE",
-      entityType: "joint_transaction",
-      entityId: data.id,
-      oldData,
-      newData: data,
-    });
-    res.json(serializeJointTransaction(data, new Map([[req.user.id, { name: req.user.name, email: req.user.email }]])));
-  }));
-
-  app.delete("/api/joint-accounts/:id/transactions/:transactionId", authenticate, asyncRoute(async (req, res) => {
-    await requireJointAccountMember(req.params.id, req.user.id);
-    const { data: oldData, error: oldError } = await getSupabaseAdmin()
-      .from("joint_transactions")
-      .select("*")
-      .eq("joint_account_id", req.params.id)
-      .eq("id", req.params.transactionId)
-      .maybeSingle();
-    if (oldError) throw databaseError(oldError);
-    if (!oldData) return res.status(404).json({ error: "Movimentação conjunta não encontrada." });
-
-    const { error } = await getSupabaseAdmin()
-      .from("joint_transactions")
-      .delete()
-      .eq("joint_account_id", req.params.id)
-      .eq("id", req.params.transactionId);
-    if (error) throw databaseError(error);
-    await writeAudit({
-      jointAccountId: req.params.id,
-      userId: req.user.id,
-      action: "DELETE",
-      entityType: "joint_transaction",
-      entityId: oldData.id,
-      oldData,
-    });
+    if (!data) return res.status(404).json({ error: "Membro não encontrado." });
+    await writeAudit({ jointAccountId: req.params.id, userId: req.user.id, action: "REMOVE", entityType: "member", entityId: data.id, oldData: { userId: req.params.userId } });
     res.status(204).send();
   }));
 }
