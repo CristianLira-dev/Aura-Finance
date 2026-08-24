@@ -9,6 +9,7 @@ import InvestmentBoxes from "../components/InvestmentBoxes/InvestmentBoxes";
 import JointAccountPanel from "../components/JointAccount/JointAccountPanel";
 import StatementExport from "../components/StatementExport/StatementExport";
 import StatementImport from "../components/StatementImport/StatementImport";
+import { getApiBase } from "../lib/apiBase";
 import styles from "./auraRoutes.module.css";
 
 const formatCurrency = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
@@ -43,12 +44,7 @@ export function AuraRecordsPage() {
 
   return (
     <section className={styles.routePage}>
-      <RouteHeader
-        eyebrow="HISTÓRICO FINANCEIRO"
-        title="Registros"
-        description="Consulte e organize suas movimentações em um espaço dedicado."
-        action={<button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Novo registro</button>}
-      />
+      <RouteHeader eyebrow="HISTÓRICO FINANCEIRO" title="Registros" description="Consulte e organize suas movimentações em um espaço dedicado." action={<button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Novo registro</button>} />
       <div className={styles.filterBar} role="tablist" aria-label="Filtrar registros">
         {[{ id: "all", label: "Todos" }, { id: "income", label: "Receitas" }, { id: "expense", label: "Despesas" }, { id: "investment", label: "Investimentos" }].map((item) => <button key={item.id} type="button" className={filter === item.id ? styles.filterActive : styles.filterButton} onClick={() => setFilter(item.id)}>{item.label}</button>)}
       </div>
@@ -61,25 +57,10 @@ export function AuraRecordsPage() {
   );
 }
 
-export function AuraIncomePage() {
-  const { transactions } = useAuraContext();
-  return <section className={styles.routePage}><RouteHeader eyebrow="ENTRADAS" title="Receitas" description="Acompanhe suas fontes de renda e a evolução das entradas." /><IncomeChart transactions={transactions} /></section>;
-}
-
-export function AuraExpensesPage() {
-  const { transactions } = useAuraContext();
-  return <section className={styles.routePage}><RouteHeader eyebrow="SAÍDAS" title="Despesas" description="Visualize a distribuição dos seus gastos e identifique oportunidades de organização." /><ExpensesChart transactions={transactions} /></section>;
-}
-
-export function AuraEvolutionPage() {
-  const { transactions } = useAuraContext();
-  return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Evolução financeira" description="Observe como receitas, despesas e saldo acumulado se comportam ao longo do tempo." /><EvolutionChart transactions={transactions} /></section>;
-}
-
-export function AuraCategoriesPage() {
-  const { transactions } = useAuraContext();
-  return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Categorias" description="Entenda quais categorias concentram seus gastos." /><ExpensesChart transactions={transactions} /></section>;
-}
+export function AuraIncomePage() { const { transactions } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="ENTRADAS" title="Receitas" description="Acompanhe suas fontes de renda e a evolução das entradas." /><IncomeChart transactions={transactions} /></section>; }
+export function AuraExpensesPage() { const { transactions } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="SAÍDAS" title="Despesas" description="Visualize a distribuição dos seus gastos e identifique oportunidades de organização." /><ExpensesChart transactions={transactions} /></section>; }
+export function AuraEvolutionPage() { const { transactions } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Evolução financeira" description="Observe como receitas, despesas e saldo acumulado se comportam ao longo do tempo." /><EvolutionChart transactions={transactions} /></section>; }
+export function AuraCategoriesPage() { const { transactions } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Categorias" description="Entenda quais categorias concentram seus gastos." /><ExpensesChart transactions={transactions} /></section>; }
 
 export function AuraInvestPage() {
   const { transactions } = useAuraContext();
@@ -92,21 +73,56 @@ export function AuraBoxInvestPage() {
   const { investmentBoxes, availableBalance, onCreateBox, onTransfer } = useAuraContext();
   return <section className={styles.routePage}><RouteHeader eyebrow="BOXINVEST" title="Carteira de investimentos" description="Gerencie suas caixinhas e acompanhe o planejamento do seu patrimônio." /><InvestmentBoxes boxes={investmentBoxes} availableBalance={availableBalance} onCreateBox={onCreateBox} onTransfer={onTransfer} /></section>;
 }
-
-export function AuraStatementPage() {
-  const { onExportStatement } = useAuraContext();
-  return <section className={styles.routePage}><RouteHeader eyebrow="DOCUMENTOS" title="Extrato" description="Exporte seu histórico financeiro em PDF, CSV ou OFX." /><StatementExport onExport={onExportStatement} /></section>;
-}
-
-export function AuraImportPage() {
-  const { onImportPreview, onImportConfirm } = useAuraContext();
-  return <section className={styles.routePage}><RouteHeader eyebrow="IMPORTAÇÃO" title="Importar extrato" description="Analise um arquivo bancário, revise os lançamentos e confirme a importação." /><StatementImport onPreview={onImportPreview} onConfirm={onImportConfirm} /></section>;
-}
+export function AuraStatementPage() { const { onExportStatement } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="DOCUMENTOS" title="Extrato" description="Exporte seu histórico financeiro em PDF, CSV ou OFX." /><StatementExport onExport={onExportStatement} /></section>; }
+export function AuraImportPage() { const { onImportPreview, onImportConfirm } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="IMPORTAÇÃO" title="Importar extrato" description="Analise um arquivo bancário, revise os lançamentos e confirme a importação." /><StatementImport onPreview={onImportPreview} onConfirm={onImportConfirm} /></section>; }
 
 export function AuraJointAccountPage({ section = "overview" }) {
   const { authFetch } = useAuraContext();
   const navigate = useNavigate();
   const basePath = "/aura/contaconjunta";
   const sectionPath = section === "overview" ? basePath : `${basePath}/${section === "members" ? "membros" : section === "transactions" ? "movimentacoes" : "investimentos"}`;
-  return <JointAccountPanel authFetch={authFetch} initialSection={section} onSectionChange={(nextSection) => navigate(nextSection === "overview" ? basePath : `${basePath}/${nextSection === "members" ? "membros" : nextSection === "transactions" ? "movimentacoes" : "investimentos"}`)} routePath={sectionPath} />;
+
+  // A Conta Conjunta sempre lê o token no momento da requisição. Isso evita que uma
+  // instância antiga do contexto seja usada depois de um login/troca de sessão.
+  const jointAccountAuthFetch = async (path, options = {}) => {
+    const token = String(localStorage.getItem("authToken") || "").trim();
+    if (!token) throw new Error("Usuário não autenticado.");
+
+    const requestOptions = {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        Authorization: `Bearer ${token}`,
+        "Cache-Control": "no-cache",
+        Pragma: "no-cache",
+      },
+      credentials: "include",
+      cache: "no-store",
+    };
+
+    // Usa o authFetch do shell primeiro para preservar a configuração central da aplicação.
+    const response = await authFetch(path, requestOptions);
+    if (response.status !== 401) return response;
+
+    // Fallback autenticado: refaz diretamente contra a API usando o token recém-lido.
+    // Assim uma condição de corrida no contexto não consegue enviar uma chamada sem credenciais.
+    const retryToken = String(localStorage.getItem("authToken") || "").trim();
+    if (!retryToken) return response;
+    const apiBase = getApiBase();
+    const url = new URL(apiBase + path, window.location.origin);
+    url.searchParams.set("_t", String(Date.now()));
+    return fetch(url.toString(), {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        Authorization: `Bearer ${retryToken}`,
+        "Cache-Control": "no-cache",
+        Pragma: "no-cache",
+      },
+      credentials: "include",
+      cache: "no-store",
+    });
+  };
+
+  return <JointAccountPanel authFetch={jointAccountAuthFetch} initialSection={section} onSectionChange={(nextSection) => navigate(nextSection === "overview" ? basePath : `${basePath}/${nextSection === "members" ? "membros" : nextSection === "transactions" ? "movimentacoes" : "investimentos"}`)} routePath={sectionPath} />;
 }
