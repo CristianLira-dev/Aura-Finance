@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   FaChartLine,
   FaChartPie,
-  FaChevronDown,
   FaChevronLeft,
   FaChevronRight,
   FaCloudUploadAlt,
@@ -13,7 +12,6 @@ import {
   FaMoneyBillWave,
   FaPiggyBank,
   FaSignOutAlt,
-  FaUsers,
   FaWallet,
 } from "react-icons/fa";
 import ThemeToggle from "../Theme/ThemeToggle";
@@ -27,12 +25,6 @@ const menuItems = [
   { id: "income", label: "Receitas", path: "/aura/receitas", icon: <FaWallet /> },
   { id: "invest", label: "Investimentos", path: "/aura/invest", icon: <FaChartLine /> },
   { id: "boxinvest", label: "BoxInvest", path: "/aura/boxinvest", icon: <FaPiggyBank /> },
-  { id: "joint-account", label: "Conta conjunta", path: "/aura/contaconjunta", icon: <FaUsers />, children: [
-    { id: "joint-overview", label: "Visão geral", path: "/aura/contaconjunta" },
-    { id: "joint-members", label: "Membros", path: "/aura/contaconjunta/membros" },
-    { id: "joint-transactions", label: "Movimentações", path: "/aura/contaconjunta/movimentacoes" },
-    { id: "joint-investments", label: "Investimentos", path: "/aura/contaconjunta/investimentos" },
-  ] },
   { id: "evolution", label: "Evolução", path: "/aura/evolucao", icon: <FaChartPie /> },
   { id: "statement", label: "Extrato", path: "/aura/extrato", icon: <FaFileAlt /> },
   { id: "import-statement", label: "Importar extrato", path: "/aura/importar-extrato", icon: <FaCloudUploadAlt /> },
@@ -55,7 +47,6 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
   const location = useLocation();
   const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [jointMenuOpen, setJointMenuOpen] = useState(() => location.pathname.startsWith("/aura/contaconjunta"));
   const [profile, setProfile] = useState(() => ({
     name: localStorage.getItem("authName") || "Usuário Aura",
     email: localStorage.getItem("authEmail") || "Sua conta financeira",
@@ -85,7 +76,6 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
       <ul className={styles.menu}>
         {menuItems.map((item) => {
           const active = isRouteActive(location.pathname, item.path);
-          const hasChildren = item.children?.length > 0;
           return (
             <li key={item.id} className={active ? styles.active : ""}>
               <div className={styles.menuItemRow}>
@@ -93,9 +83,7 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
                   <span className={styles.icon}>{item.icon}</span>
                   <span>{item.label}</span>
                 </button>
-                {hasChildren && !isCollapsed ? <button type="button" className={styles.submenuToggle} onClick={(event) => { event.stopPropagation(); setJointMenuOpen((open) => !open); }} aria-expanded={jointMenuOpen} aria-label={jointMenuOpen ? "Recolher opções de Conta conjunta" : "Expandir opções de Conta conjunta"} title={jointMenuOpen ? "Recolher opções" : "Expandir opções"}><FaChevronDown className={`${styles.submenuChevron} ${jointMenuOpen ? styles.submenuChevronOpen : ""}`} aria-hidden="true" /></button> : null}
               </div>
-              {hasChildren && jointMenuOpen && !isCollapsed ? <ul className={styles.subMenu}>{item.children.map((child) => <li key={child.id} className={location.pathname === child.path ? styles.subMenuActive : ""}><button type="button" onClick={() => handleNavigate(child.path)}>{child.label}</button></li>)}</ul> : null}
             </li>
           );
         })}
