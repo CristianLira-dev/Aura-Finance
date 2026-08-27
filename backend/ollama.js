@@ -58,18 +58,43 @@ const AI_SCHEMA = {
   additionalProperties: false,
 };
 
+function cleanEnvValue(value) {
+  const normalized = String(value ?? "").trim();
+  if (normalized.length >= 2) {
+    const first = normalized[0];
+    const last = normalized.at(-1);
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      return normalized.slice(1, -1).trim();
+    }
+  }
+  return normalized;
+}
+
 function envFlag(value) {
-  return String(value || "").trim().toLowerCase() === "true";
+  return cleanEnvValue(value).toLowerCase() === "true";
 }
 
 function getOllamaConfig() {
-  const apiKey = String(process.env.OLLAMA_API_KEY || "").trim();
-  const baseUrl = String(process.env.OLLAMA_BASE_URL || (apiKey ? DEFAULT_CLOUD_URL : DEFAULT_LOCAL_URL))
-    .trim()
-    .replace(/\/$/, "");
-  const model = String(process.env.OLLAMA_MODEL || DEFAULT_MODEL).trim();
+  const apiKey = cleanEnvValue(process.env.OLLAMA_API_KEY);
+  const configuredBaseUrl = cleanEnvValue(process.env.OLLAMA_BASE_URL);
+  const baseUrl = (configuredBaseUrl || (apiKey ? DEFAULT_CLOUD_URL : DEFAULT_LOCAL_URL))
+    .replace(/\/+$/, "")
+    .replace(/\/api$/, "");
+  const model = cleanEnvValue(process.env.OLLAMA_MODEL) || DEFAULT_MODEL;
   const enabled = envFlag(process.env.OLLAMA_ENABLED) || Boolean(apiKey);
   return { apiKey, baseUrl, model, enabled };
+}
+
+function providerErrorMessage(status, config) {
+  if (status === 401 || status === 403) {
+    return config.apiKey
+      ? "A chave OLLAMA_API_KEY foi rejeitada pelo provedor Ollama. Gere uma nova chave e atualize a variável no Render."
+      : "O Ollama Cloud exige a variável OLLAMA_API_KEY. Configure uma chave válida no backend do Render.";
+  }
+  if (status === 404) {
+    return `O modelo ${config.model} não foi encontrado no provedor Ollama. Verifique OLLAMA_MODEL e OLLAMA_BASE_URL.`;
+  }
+  return `O serviço de IA respondeu HTTP ${status}.`;
 }
 
 function categoriesForType(type) {
@@ -226,7 +251,7 @@ async function requestParsedTransaction(description, config) {
       signal: controller.signal,
     });
 
-    if (!response.ok) throw createAiError(`O serviço de IA respondeu HTTP ${response.status}.`);
+    if (!response.ok) throw createAiError(providerErrorMessage(response.status, config));
     const payload = await response.json();
     const content = payload?.message?.content;
     if (typeof content !== "string" || !content.trim()) throw createAiError("O serviço de IA retornou uma resposta vazia.");

@@ -131,4 +131,46 @@ describe("Ollama transaction enrichment", () => {
 
     await expect(parseTransactionWithOllama("Paguei R$ 20 no café")).rejects.toMatchObject({ statusCode: 503 });
   });
+
+  it("normaliza aspas e o sufixo /api nas variáveis de ambiente", async () => {
+    process.env.OLLAMA_ENABLED = '"true"';
+    process.env.OLLAMA_API_KEY = '"test-key"';
+    process.env.OLLAMA_BASE_URL = '"https://ollama.com/api/"';
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        message: {
+          content: JSON.stringify({
+            type: "expense",
+            amount: 20,
+            description: "Café",
+            category: "Alimentação",
+            date: "2026-08-27",
+            confidence: 0.9,
+            reason: "Descrição explícita.",
+          }),
+        },
+      }),
+    });
+
+    await parseTransactionWithOllama("Paguei R$ 20 no café");
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "https://ollama.com/api/chat",
+      expect.objectContaining({
+        headers: expect.objectContaining({ authorization: "Bearer test-key" }),
+      }),
+    );
+  });
+
+  it("explica quando o provedor rejeita a chave com HTTP 401", async () => {
+    process.env.OLLAMA_ENABLED = "true";
+    process.env.OLLAMA_API_KEY = "stale-key";
+    process.env.OLLAMA_BASE_URL = "https://ollama.com";
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 401 });
+
+    await expect(parseTransactionWithOllama("Paguei R$ 20 no café")).rejects.toThrow(
+      "A chave OLLAMA_API_KEY foi rejeitada pelo provedor Ollama",
+    );
+  });
 });

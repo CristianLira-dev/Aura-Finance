@@ -132,6 +132,6 @@ OLLAMA_MODEL=qwen3:4b
 OLLAMA_API_KEY=seu_token_do_ollama
 ```
 
-Sem `OLLAMA_API_KEY`, o backend assume a instância local `http://127.0.0.1:11434`. Se o provedor não estiver configurado ou indisponível, a interface informa o problema e nenhum registro é salvo automaticamente. O usuário sempre revisa os dados preenchidos pela IA e confirma o lançamento manualmente.
+Quando `OLLAMA_BASE_URL` não é informado e `OLLAMA_API_KEY` está ausente, o backend assume a instância local `http://127.0.0.1:11434`, que não exige autenticação. Se `OLLAMA_BASE_URL=https://ollama.com` for usado, `OLLAMA_API_KEY` é obrigatória e precisa ser válida. Se o provedor não estiver configurado ou indisponível, a interface informa o problema e nenhum registro é salvo automaticamente. O usuário sempre revisa os dados preenchidos pela IA e confirma o lançamento manualmente.
 
 As categorias recebidas do modelo são validadas no backend contra as categorias permitidas para cada tipo, assim como valor, data, descrição e tamanho do texto. A chave do provedor permanece exclusivamente no backend.
