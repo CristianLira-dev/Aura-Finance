@@ -104,6 +104,10 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
       const normalizedAccounts = asArray(data).filter((account) => account.id);
       const nextAccountId = normalizedAccounts.find((account) => account.id === selectedAccountId)?.id || normalizedAccounts[0]?.id || "";
       debugJointAccount("accounts:success", { count: normalizedAccounts.length, nextAccountId: nextAccountId || null });
+      // O efeito de selectedAccountId pode executar antes de loadInitialData
+      // continuar após o await. Marque a carga explícita antes do setState para
+      // evitar uma segunda busca concorrente dos detalhes.
+      initialDetailsLoadedRef.current = Boolean(nextAccountId);
       setAccounts(normalizedAccounts);
       setSelectedAccountId(nextAccountId);
       return nextAccountId;
