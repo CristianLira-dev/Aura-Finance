@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar/Sidebar";
 import FloatingButton from "../components/FloatingButton/FloatingButton";
@@ -18,6 +18,7 @@ function Aura() {
   const [investmentBoxes, setInvestmentBoxes] = useState([]);
   const [activityLog, setActivityLog] = useState([]);
   const [isModalOpen, setModalOpen] = useState(false);
+  const sessionExpiryHandledRef = useRef(false);
 
   useEffect(() => {
     localStorage.setItem("auraFinance.sidebarCollapsed", String(isSidebarCollapsed));
@@ -38,6 +39,17 @@ function Aura() {
     return typeof token === "string" ? token.trim() : "";
   };
   const API_BASE = getApiBase();
+
+  const handleExpiredSession = () => {
+    if (sessionExpiryHandledRef.current) return;
+    sessionExpiryHandledRef.current = true;
+    clearRequestCache();
+    localStorage.removeItem("authToken");
+    navigate("/login", {
+      replace: true,
+      state: { from: { pathname: `${window.location.pathname}${window.location.search}` } },
+    });
+  };
 
   const authFetch = async (path, options = {}) => {
     const token = getAuthToken();
@@ -65,9 +77,17 @@ function Aura() {
       });
     };
 
-    if (method !== "GET") return request();
+    const responseWithSessionHandling = async () => {
+      const response = await request();
+      if (response.status === 401) handleExpiredSession();
+      return response;
+    };
+
+    if (method !== "GET") return responseWithSessionHandling();
     const cacheScope = localStorage.getItem("authEmail") || "session";
-    return fetchWithCache(path, request, { force: forceRefresh, scope: cacheScope });
+    const response = await fetchWithCache(path, request, { force: forceRefresh, scope: cacheScope });
+    if (response.status === 401) handleExpiredSession();
+    return response;
   };
 
   const checkEmailVerification = async () => {
