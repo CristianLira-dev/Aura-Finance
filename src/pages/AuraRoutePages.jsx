@@ -86,7 +86,12 @@ export function AuraJointAccountPage({ section = "overview" }) {
   // instância antiga do contexto seja usada depois de um login/troca de sessão.
   const jointAccountAuthFetch = async (path, options = {}) => {
     const token = String(localStorage.getItem("authToken") || "").trim();
-    if (!token) throw new Error("Usuário não autenticado.");
+    const method = options.method || "GET";
+    console.log("[joint-account] authFetch:start", { path, method, hasToken: Boolean(token) });
+    if (!token) {
+      console.error("[joint-account] authFetch:missing-token", { path, method });
+      throw new Error("Usuário não autenticado.");
+    }
 
     const requestOptions = {
       ...options,
@@ -101,17 +106,29 @@ export function AuraJointAccountPage({ section = "overview" }) {
     };
 
     // Usa o authFetch do shell primeiro para preservar a configuração central da aplicação.
-    const response = await authFetch(path, requestOptions);
+    let response;
+    try {
+      response = await authFetch(path, requestOptions);
+      console.log("[joint-account] authFetch:response", { path, method, status: response.status, ok: response.ok });
+    } catch (requestError) {
+      console.error("[joint-account] authFetch:exception", { path, method, message: requestError?.message, stack: requestError?.stack });
+      throw requestError;
+    }
     if (response.status !== 401) return response;
 
+    console.warn("[joint-account] authFetch:retry-after-401", { path, method });
     // Fallback autenticado: refaz diretamente contra a API usando o token recém-lido.
     // Assim uma condição de corrida no contexto não consegue enviar uma chamada sem credenciais.
     const retryToken = String(localStorage.getItem("authToken") || "").trim();
-    if (!retryToken) return response;
+    if (!retryToken) {
+      console.error("[joint-account] authFetch:retry-missing-token", { path, method });
+      return response;
+    }
     const apiBase = getApiBase();
     const url = new URL(apiBase + path, window.location.origin);
     url.searchParams.set("_t", String(Date.now()));
-    return fetch(url.toString(), {
+    try {
+      const retryResponse = await fetch(url.toString(), {
       ...options,
       headers: {
         ...(options.headers || {}),
@@ -119,9 +136,15 @@ export function AuraJointAccountPage({ section = "overview" }) {
         "Cache-Control": "no-cache",
         Pragma: "no-cache",
       },
-      credentials: "include",
-      cache: "no-store",
-    });
+        credentials: "include",
+        cache: "no-store",
+      });
+      console.log("[joint-account] authFetch:retry-response", { path, method, status: retryResponse.status, ok: retryResponse.ok });
+      return retryResponse;
+    } catch (requestError) {
+      console.error("[joint-account] authFetch:retry-exception", { path, method, message: requestError?.message, stack: requestError?.stack });
+      throw requestError;
+    }
   };
 
   return <JointAccountPanel authFetch={jointAccountAuthFetch} initialSection={section} onSectionChange={(nextSection) => navigate(nextSection === "overview" ? basePath : `${basePath}/${nextSection === "members" ? "membros" : nextSection === "transactions" ? "movimentacoes" : "investimentos"}`)} routePath={sectionPath} />;

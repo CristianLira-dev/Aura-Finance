@@ -22,6 +22,13 @@ import { asArray, FRIENDLY_MEMBER_ERROR, normalizeJointDetails, safeDisplayName 
 const formatCurrency = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
 const formatDate = (value) => value ? new Intl.DateTimeFormat("pt-BR").format(new Date(`${value}T00:00:00`)) : "—";
 
+const debugJointAccount = (event, details = {}) => {
+  console.log(`[joint-account] ${event}`, {
+    at: new Date().toISOString(),
+    ...details,
+  });
+};
+
 function StatCard({ label, value, tone = "neutral", icon }) {
   return <article className={`${styles.statCard} ${styles[tone] || ""}`}><span className={styles.statIcon}>{icon}</span><span className={styles.statLabel}>{label}</span><strong>{value}</strong></article>;
 }
@@ -52,8 +59,13 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
   const detailsRequestRef = useRef(0);
+  const initialDetailsLoadedRef = useRef(false);
 
-  const changeSection = (nextSection) => { setActiveSectionState(nextSection); onSectionChange?.(nextSection); };
+  const changeSection = (nextSection) => {
+    debugJointAccount("section:change", { from: activeSection, to: nextSection, selectedAccountId: selectedAccountId || null });
+    setActiveSectionState(nextSection);
+    onSectionChange?.(nextSection);
+  };
   const selectedAccount = accounts.find((account) => account.id === selectedAccountId) || null;
   const pendingReceivedInvitations = invitations.filter((invitation) => invitation.isRecipient && invitation.status === "pending");
   const pendingSentInvitations = invitations.filter((invitation) => invitation.isSender && invitation.status === "pending");
@@ -68,68 +80,173 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
   }, [transactions]);
 
   const fetchAccounts = async () => {
-    const response = await authFetch("/api/joint-accounts");
-    if (response.status === 304) return "";
-    const data = await response.json().catch(() => []);
-    if (!response.ok) throw new Error(data.error || "Não foi possível carregar as contas conjuntas.");
-    const normalizedAccounts = asArray(data).filter((account) => account.id);
-    const nextAccountId = normalizedAccounts.find((account) => account.id === selectedAccountId)?.id || normalizedAccounts[0]?.id || "";
-    setAccounts(normalizedAccounts);
-    setSelectedAccountId(nextAccountId);
-    return nextAccountId;
+    const path = "/api/joint-accounts";
+    debugJointAccount("accounts:start", { path, selectedAccountId: selectedAccountId || null });
+    try {
+      const response = await authFetch(path);
+      debugJointAccount("accounts:response", { status: response.status, ok: response.ok });
+      if (response.status === 304) {
+        debugJointAccount("accounts:not-modified");
+        return selectedAccountId;
+      }
+      const data = await response.json().catch((parseError) => {
+        debugJointAccount("accounts:json-error", { message: parseError?.message });
+        return [];
+      });
+      if (!response.ok) throw new Error(data.error || "Não foi possível carregar as contas conjuntas.");
+      const normalizedAccounts = asArray(data).filter((account) => account.id);
+      const nextAccountId = normalizedAccounts.find((account) => account.id === selectedAccountId)?.id || normalizedAccounts[0]?.id || "";
+      debugJointAccount("accounts:success", { count: normalizedAccounts.length, nextAccountId: nextAccountId || null });
+      setAccounts(normalizedAccounts);
+      setSelectedAccountId(nextAccountId);
+      return nextAccountId;
+    } catch (requestError) {
+      debugJointAccount("accounts:error", { message: requestError?.message, stack: requestError?.stack });
+      throw requestError;
+    }
   };
   const fetchInvitations = async () => {
-    const response = await authFetch("/api/joint-accounts/invitations");
-    if (response.status === 304) return;
-    const data = await response.json().catch(() => []);
-    if (!response.ok) throw new Error(data.error || "Não foi possível carregar os convites.");
-    setInvitations(asArray(data));
+    const path = "/api/joint-accounts/invitations";
+    debugJointAccount("invitations:start", { path });
+    try {
+      const response = await authFetch(path);
+      debugJointAccount("invitations:response", { status: response.status, ok: response.ok });
+      if (response.status === 304) {
+        debugJointAccount("invitations:not-modified");
+        return;
+      }
+      const data = await response.json().catch((parseError) => {
+        debugJointAccount("invitations:json-error", { message: parseError?.message });
+        return [];
+      });
+      if (!response.ok) throw new Error(data.error || "Não foi possível carregar os convites.");
+      const normalizedInvitations = asArray(data);
+      debugJointAccount("invitations:success", { count: normalizedInvitations.length });
+      setInvitations(normalizedInvitations);
+    } catch (requestError) {
+      debugJointAccount("invitations:error", { message: requestError?.message, stack: requestError?.stack });
+      throw requestError;
+    }
   };
   const fetchDetails = async (accountId, section = initialSection) => {
-    if (!accountId) { setDetails(null); setDetailsError(""); return; }
+    if (!accountId) {
+      debugJointAccount("details:skipped-no-account", { section });
+      setDetails(null);
+      setDetailsError("");
+      return;
+    }
     const requestId = detailsRequestRef.current + 1;
     detailsRequestRef.current = requestId;
+    const endpoint = section === "members" ? `/api/joint-accounts/${accountId}/members` : `/api/joint-accounts/${accountId}`;
+    debugJointAccount("details:start", { requestId, accountId, section, endpoint });
     setIsDetailsLoading(true);
     setDetailsError("");
     try {
-      const endpoint = section === "members" ? `/api/joint-accounts/${accountId}/members` : `/api/joint-accounts/${accountId}`;
       const response = await authFetch(endpoint);
-      if (response.status === 304) { setDetailsError(""); return; }
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) { console.error("[joint-account] Resposta da API com erro:", response.status, data); throw new Error(data.error || FRIENDLY_MEMBER_ERROR); }
+      debugJointAccount("details:response", { requestId, accountId, section, status: response.status, ok: response.ok });
+      if (response.status === 304) {
+        debugJointAccount("details:not-modified", { requestId, accountId, section });
+        setDetailsError("");
+        return;
+      }
+      const data = await response.json().catch((parseError) => {
+        debugJointAccount("details:json-error", { requestId, accountId, section, message: parseError?.message });
+        return {};
+      });
+      if (!response.ok) {
+        console.error("[joint-account] Resposta da API com erro:", response.status, data);
+        throw new Error(data.error || FRIENDLY_MEMBER_ERROR);
+      }
+      debugJointAccount("details:payload", { requestId, accountId, section, hasAccount: Boolean(data?.account), rawMembers: Array.isArray(data?.members) ? data.members.length : null, rawInvitations: Array.isArray(data?.invitations) ? data.invitations.length : null });
       const normalized = normalizeJointDetails(data);
-      if (requestId !== detailsRequestRef.current) return;
+      if (requestId !== detailsRequestRef.current) {
+        debugJointAccount("details:stale", { requestId, currentRequestId: detailsRequestRef.current, accountId, section });
+        return;
+      }
       setDetailsError("");
-      console.log("[joint-account] Dados carregados com sucesso:", { section, members: normalized.members.length, invitations: normalized.invitations.length });
+      debugJointAccount("details:success", { requestId, accountId, section, members: normalized.members.length, invitations: normalized.invitations.length });
       setDetails(normalized);
     } catch (requestError) {
-      if (requestId !== detailsRequestRef.current) return;
-      console.error("[joint-account] Falha ao carregar os dados da conta conjunta:", requestError.message, requestError);
+      if (requestId !== detailsRequestRef.current) {
+        debugJointAccount("details:error-stale", { requestId, currentRequestId: detailsRequestRef.current, accountId, section, message: requestError?.message });
+        return;
+      }
+      console.error("[joint-account] Falha ao carregar os dados da conta conjunta:", requestError?.message, requestError);
+      debugJointAccount("details:error", { requestId, accountId, section, message: requestError?.message, stack: requestError?.stack });
       setDetailsError(FRIENDLY_MEMBER_ERROR);
       throw requestError;
-    } finally { if (requestId === detailsRequestRef.current) setIsDetailsLoading(false); }
+    } finally {
+      if (requestId === detailsRequestRef.current) {
+        debugJointAccount("details:finally", { requestId, accountId, section });
+        setIsDetailsLoading(false);
+      }
+    }
   };
 
   const loadInitialData = async () => {
+    debugJointAccount("initial:start", { initialSection, selectedAccountId: selectedAccountId || null });
     setIsLoading(true); setError(""); setDetailsError(""); setInvitationsError("");
     const results = await Promise.allSettled([fetchAccounts(), fetchInvitations()]);
     const accountsResult = results[0];
     const invitationsResult = results[1];
-    if (accountsResult.status === "rejected") { console.error("[joint-account] Falha ao carregar as contas:", accountsResult.reason); setError("Não foi possível carregar a Conta Conjunta. Tente novamente."); }
-    if (invitationsResult.status === "rejected") { console.error("[joint-account] Falha ao carregar convites:", invitationsResult.reason); setInvitations([]); setInvitationsError("Não foi possível carregar os convites. Tente novamente."); }
+    debugJointAccount("initial:promises-settled", {
+      accounts: accountsResult.status,
+      invitations: invitationsResult.status,
+      accountId: accountsResult.status === "fulfilled" ? accountsResult.value || null : null,
+    });
+    if (accountsResult.status === "rejected") {
+      console.error("[joint-account] Falha ao carregar as contas:", accountsResult.reason);
+      debugJointAccount("initial:accounts-error", { message: accountsResult.reason?.message, stack: accountsResult.reason?.stack });
+      setError("Não foi possível carregar a Conta Conjunta. Tente novamente.");
+    }
+    if (invitationsResult.status === "rejected") {
+      console.error("[joint-account] Falha ao carregar convites:", invitationsResult.reason);
+      debugJointAccount("initial:invitations-error", { message: invitationsResult.reason?.message, stack: invitationsResult.reason?.stack });
+      setInvitations([]);
+      setInvitationsError("Não foi possível carregar os convites. Tente novamente.");
+    }
+    if (accountsResult.status === "fulfilled" && accountsResult.value) {
+      initialDetailsLoadedRef.current = true;
+      debugJointAccount("initial:details-start", { accountId: accountsResult.value, section: initialSection });
+      await fetchDetails(accountsResult.value, initialSection).catch((requestError) => {
+        debugJointAccount("initial:details-error", { accountId: accountsResult.value, section: initialSection, message: requestError?.message, stack: requestError?.stack });
+      });
+    } else if (accountsResult.status === "fulfilled") {
+      debugJointAccount("initial:no-account");
+      setDetails(null);
+      setDetailsError("");
+    }
     setIsLoading(false);
+    debugJointAccount("initial:complete", { accountsStatus: accountsResult.status, invitationsStatus: invitationsResult.status });
   };
-  useEffect(() => { setActiveSectionState(initialSection); }, [initialSection]);
+  useEffect(() => {
+    debugJointAccount("section:prop", { initialSection });
+    setActiveSectionState(initialSection);
+  }, [initialSection]);
   useEffect(() => {
     let active = true;
-    loadInitialData().catch((requestError) => { if (active) console.error("[joint-account] Falha inesperada no carregamento inicial:", requestError); });
+    debugJointAccount("effect:initial-load", { initialSection });
+    loadInitialData().catch((requestError) => {
+      if (active) {
+        console.error("[joint-account] Falha inesperada no carregamento inicial:", requestError);
+        debugJointAccount("initial:unhandled-error", { message: requestError?.message, stack: requestError?.stack });
+      }
+    });
     return () => { active = false; };
     // A carga inicial é intencionalmente executada uma vez.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
+    debugJointAccount("effect:selected-account", { selectedAccountId: selectedAccountId || null, initialSection, skip: initialDetailsLoadedRef.current });
     if (!selectedAccountId) return;
-    fetchDetails(selectedAccountId, initialSection).catch(() => undefined);
+    if (initialDetailsLoadedRef.current) {
+      initialDetailsLoadedRef.current = false;
+      debugJointAccount("effect:selected-account-skip-initial-duplicate", { selectedAccountId, initialSection });
+      return;
+    }
+    fetchDetails(selectedAccountId, initialSection).catch((requestError) => {
+      debugJointAccount("effect:details-error", { selectedAccountId, initialSection, message: requestError?.message, stack: requestError?.stack });
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedAccountId, initialSection]);
 
