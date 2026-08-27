@@ -20,7 +20,14 @@ import styles from "./JointAccountPanel.module.css";
 import { asArray, FRIENDLY_MEMBER_ERROR, normalizeJointDetails, safeDisplayName } from "./jointAccountUtils";
 
 const formatCurrency = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
-const formatDate = (value) => value ? new Intl.DateTimeFormat("pt-BR").format(new Date(`${value}T00:00:00`)) : "—";
+const formatDate = (value) => {
+  if (!value) return "—";
+  const stringValue = String(value).trim();
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(stringValue)
+    ? new Date(`${stringValue}T00:00:00`)
+    : new Date(stringValue);
+  return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("pt-BR").format(date);
+};
 
 const debugJointAccount = (event, details = {}) => {
   console.log(`[joint-account] ${event}`, {
