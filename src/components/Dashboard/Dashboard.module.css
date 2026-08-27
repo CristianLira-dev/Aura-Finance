@@ -32,7 +32,16 @@
 }
 
 .page {
+  min-width: 0;
   color: var(--color-text);
+}
+
+.content,
+.summaryCards,
+.overview,
+.overview > *,
+.summaryCards > * {
+  min-width: 0;
 }
 
 .heading {
@@ -63,7 +72,7 @@
 
 .summaryCards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -576,6 +585,10 @@ td small {
 }
 
 @media (max-width: 950px) {
+  .summaryCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .overview {
     grid-template-columns: 1fr;
   }
@@ -588,10 +601,6 @@ td small {
 }
 
 @media (max-width: 700px) {
-  .summaryCards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .tableCard,
   .chartContainer {
     padding: 18px;
@@ -751,7 +760,6 @@ td small {
   }
 
   .summaryCards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
@@ -778,7 +786,9 @@ td small {
   .cardagendados strong,
   .carddespesa strong,
   .cardsaldo strong {
+    min-width: 0;
     margin-top: 13px;
+    overflow-wrap: anywhere;
     font-size: clamp(1.02rem, 5vw, 1.42rem);
   }
 
@@ -809,6 +819,7 @@ td small {
 
   .tableHeader {
     align-items: flex-start;
+    flex-wrap: wrap;
     margin-bottom: 13px;
   }
 
@@ -921,7 +932,7 @@ td small {
 
 @media (max-width: 420px) {
   .summaryCards {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 
   .cardreceita,
