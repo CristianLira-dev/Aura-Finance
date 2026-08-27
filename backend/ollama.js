@@ -2,7 +2,8 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, normalizeDescription } from "./s
 
 const DEFAULT_LOCAL_URL = "http://127.0.0.1:11434";
 const DEFAULT_CLOUD_URL = "https://ollama.com";
-const DEFAULT_MODEL = "qwen3:4b";
+const DEFAULT_LOCAL_MODEL = "qwen3:4b";
+const DEFAULT_CLOUD_MODEL = "gpt-oss:20b";
 const BATCH_SIZE = 50;
 const MAX_PARSE_DESCRIPTION_LENGTH = 500;
 const INVESTMENT_CATEGORIES = [
@@ -80,7 +81,11 @@ function getOllamaConfig() {
   const baseUrl = (configuredBaseUrl || (apiKey ? DEFAULT_CLOUD_URL : DEFAULT_LOCAL_URL))
     .replace(/\/+$/, "")
     .replace(/\/api$/, "");
-  const model = cleanEnvValue(process.env.OLLAMA_MODEL) || DEFAULT_MODEL;
+  const isCloud = baseUrl === DEFAULT_CLOUD_URL;
+  const configuredModel = cleanEnvValue(process.env.OLLAMA_MODEL);
+  const model = isCloud && configuredModel === DEFAULT_LOCAL_MODEL
+    ? DEFAULT_CLOUD_MODEL
+    : configuredModel || (isCloud ? DEFAULT_CLOUD_MODEL : DEFAULT_LOCAL_MODEL);
   const enabled = envFlag(process.env.OLLAMA_ENABLED) || Boolean(apiKey);
   return { apiKey, baseUrl, model, enabled };
 }

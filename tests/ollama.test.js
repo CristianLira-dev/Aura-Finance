@@ -173,4 +173,60 @@ describe("Ollama transaction enrichment", () => {
       "A chave OLLAMA_API_KEY foi rejeitada pelo provedor Ollama",
     );
   });
+
+  it("usa um modelo cloud válido quando OLLAMA_MODEL não é informado", async () => {
+    process.env.OLLAMA_ENABLED = "true";
+    process.env.OLLAMA_API_KEY = "test-key";
+    process.env.OLLAMA_BASE_URL = "https://ollama.com";
+    delete process.env.OLLAMA_MODEL;
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        message: {
+          content: JSON.stringify({
+            type: "income",
+            amount: 2500,
+            description: "Salário",
+            category: "Salário",
+            date: "2026-08-27",
+            confidence: 0.95,
+            reason: "Receita explícita.",
+          }),
+        },
+      }),
+    });
+
+    await parseTransactionWithOllama("Recebi R$ 2.500 de salário");
+
+    const request = globalThis.fetch.mock.calls[0][1];
+    expect(JSON.parse(request.body).model).toBe("gpt-oss:20b");
+  });
+
+  it("substitui o modelo local legado quando a URL é cloud", async () => {
+    process.env.OLLAMA_ENABLED = "true";
+    process.env.OLLAMA_API_KEY = "test-key";
+    process.env.OLLAMA_BASE_URL = "https://ollama.com";
+    process.env.OLLAMA_MODEL = "qwen3:4b";
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        message: {
+          content: JSON.stringify({
+            type: "expense",
+            amount: 42.5,
+            description: "Uber",
+            category: "Transporte",
+            date: "2026-08-27",
+            confidence: 0.9,
+            reason: "Despesa explícita.",
+          }),
+        },
+      }),
+    });
+
+    await parseTransactionWithOllama("Paguei R$ 42,50 no Uber");
+
+    const request = globalThis.fetch.mock.calls[0][1];
+    expect(JSON.parse(request.body).model).toBe("gpt-oss:20b");
+  });
 });
