@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, normalizeDescription } from "./statement-import.js";
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, normalizeDescription, parseStatementAmount } from "./statement-import.js";
 
 const DEFAULT_LOCAL_URL = "http://127.0.0.1:11434";
 const DEFAULT_CLOUD_URL = "https://ollama.com";
@@ -230,6 +230,55 @@ function validIsoDate(value) {
   return Number.isNaN(parsed.getTime()) || !parsed.toISOString().startsWith(date) ? null : date;
 }
 
+function normalizeTransactionDate(value) {
+  const rawDate = String(value || "").trim();
+  const isoDate = validIsoDate(rawDate);
+  if (isoDate) return isoDate;
+
+  const brazilianDate = rawDate.match(/^(\d{2})[/.-](\d{2})[/.-](\d{4})$/);
+  if (!brazilianDate) return null;
+  return validIsoDate(`${brazilianDate[3]}-${brazilianDate[2]}-${brazilianDate[1]}`);
+}
+
+function normalizeTransactionType(value) {
+  const normalized = normalizeDescription(value);
+  if (["income", "receita", "entrada", "recebimento"].includes(normalized)) return "income";
+  if (["expense", "despesa", "saida", "gasto", "pagamento"].includes(normalized)) return "expense";
+  if (["investment", "investimento", "aplicacao", "aporte"].includes(normalized)) return "investment";
+  return null;
+}
+
+function parseModelJson(content) {
+  const withoutThinking = String(content || "")
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/^\s*```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
+    .trim();
+
+  try {
+    return JSON.parse(withoutThinking);
+  } catch {
+    // Some models return the JSON as a string inside another JSON or with extra escapes.
+    try {
+      const unescaped = JSON.parse(`"${withoutThinking}"`);
+      if (typeof unescaped === "string") return JSON.parse(unescaped);
+    } catch {
+      // Fallback to substring extraction below.
+    }
+
+    const start = withoutThinking.indexOf("{");
+    const end = withoutThinking.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(withoutThinking.slice(start, end + 1));
+      } catch {
+        // The caller receives the same safe invalid-format error below.
+      }
+    }
+    throw createAiError("O serviço de IA retornou um formato inválido.");
+  }
+}
+
 async function requestParsedTransaction(description, config) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -260,11 +309,7 @@ async function requestParsedTransaction(description, config) {
     const payload = await response.json();
     const content = payload?.message?.content;
     if (typeof content !== "string" || !content.trim()) throw createAiError("O serviço de IA retornou uma resposta vazia.");
-    try {
-      return JSON.parse(content);
-    } catch {
-      throw createAiError("O serviço de IA retornou um formato inválido.");
-    }
+    return parseModelJson(content);
   } catch (error) {
     if (error?.name === "AbortError") throw createAiError("O serviço de IA demorou demais para responder.");
     if (error?.statusCode) throw error;
@@ -282,11 +327,12 @@ export async function parseTransactionWithOllama(description) {
   if (!source) throw createAiError("Descreva o lançamento para a IA.", 400);
 
   const parsed = await requestParsedTransaction(source, config);
-  const type = ["income", "expense", "investment"].includes(parsed?.type) ? parsed.type : null;
-  const amount = Number(parsed?.amount);
-  const category = type ? validCategory(parsed.category, type) : null;
-  const date = validIsoDate(parsed?.date);
-  const normalizedDescription = String(parsed?.description || "").trim().slice(0, 300);
+  const candidate = Array.isArray(parsed) ? parsed[0] : parsed?.transaction || parsed;
+  const type = normalizeTransactionType(candidate?.type ?? candidate?.tipo);
+  const amount = parseStatementAmount(candidate?.amount ?? candidate?.value ?? candidate?.valor);
+  const category = type ? validCategory(candidate?.category ?? candidate?.categoria, type) || "Outros" : null;
+  const date = normalizeTransactionDate(candidate?.date ?? candidate?.data);
+  const normalizedDescription = String(candidate?.description ?? candidate?.descricao ?? source).trim().slice(0, 300);
 
   if (!type || !Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99 || !category || !date || !normalizedDescription) {
     throw createAiError("A IA não conseguiu extrair um registro financeiro válido.", 422);
@@ -298,8 +344,8 @@ export async function parseTransactionWithOllama(description) {
     description: normalizedDescription,
     category,
     date,
-    aiConfidence: normalizeConfidence(parsed?.confidence),
-    aiReason: String(parsed?.reason || "").trim().slice(0, 240),
+    aiConfidence: normalizeConfidence(candidate?.confidence ?? candidate?.confianca),
+    aiReason: String(candidate?.reason ?? candidate?.motivo ?? "").trim().slice(0, 240),
   };
 }
 

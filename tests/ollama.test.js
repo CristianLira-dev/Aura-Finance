@@ -103,6 +103,29 @@ describe("Ollama transaction enrichment", () => {
     );
   });
 
+  it("aceita JSON cercado por thinking/markdown e campos em português", async () => {
+    process.env.OLLAMA_ENABLED = "true";
+    process.env.OLLAMA_BASE_URL = "http://127.0.0.1:11434";
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        message: {
+          content: '<think>Vou conferir o lançamento.</think>\n```json\n{"tipo":"despesa","valor":"R$ 42,50","descricao":"Uber","categoria":"Transporte","data":"27/08/2026","confianca":"0,95","motivo":"A descrição indica transporte."}\n```',
+        },
+      }),
+    });
+
+    const result = await parseTransactionWithOllama("Paguei R$ 42,50 no Uber hoje");
+
+    expect(result).toMatchObject({
+      type: "expense",
+      amount: 42.5,
+      description: "Uber",
+      category: "Transporte",
+      date: "2026-08-27",
+    });
+  });
+
   it("rejeita resposta com data inválida ou categoria fora da lista", async () => {
     process.env.OLLAMA_ENABLED = "true";
     globalThis.fetch = vi.fn().mockResolvedValue({
