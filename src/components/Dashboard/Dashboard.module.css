@@ -253,10 +253,12 @@
   animation: fadeInUp 0.6s ease-out 0.4s both;
 }
 
-.headingActions{
+.headingActions {
   display: flex;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -604,7 +606,8 @@ td small {
 
   .privacyToggle {
     justify-content: center;
-    width: 42px;
+    width: auto;
+    min-width: 42px;
   }
 }
 
@@ -659,7 +662,12 @@ td small {
   }
 
   .headingActions {
-    align-items: center;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .headingActions > * {
+    max-width: 100%;
   }
 
   .heading h1 {

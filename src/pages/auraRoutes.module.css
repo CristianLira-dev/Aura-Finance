@@ -1,5 +1,6 @@
 .routePage {
   display: grid;
+  min-width: 0;
   gap: 24px;
   max-width: 1240px;
   margin: 0 auto;
@@ -291,6 +292,15 @@
     flex-direction: column;
   }
 
+  .routeHeader > div {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .description {
+    max-width: none;
+  }
+
   .routeHeader > .primaryButton {
     align-self: stretch;
   }
@@ -298,6 +308,73 @@
   .tableCard {
     padding: 15px;
   }
+
+  .tableWrap {
+    overflow: visible;
+  }
+
+  .tableWrap table,
+  .tableWrap tbody,
+  .tableWrap tr,
+  .tableWrap td {
+    display: block;
+    width: 100%;
+  }
+
+  .tableWrap table {
+    min-width: 0;
+  }
+
+  .tableWrap thead {
+    display: none;
+  }
+
+  .tableWrap tbody {
+    display: grid;
+    gap: 9px;
+  }
+
+  .tableWrap tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "description type"
+      "category amount"
+      "date actions";
+    gap: 8px 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .tableWrap tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tableWrap td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .tableWrap td::before {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--color-text-subtle);
+    font-family: var(--font-code);
+    font-size: 0.54rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    content: attr(data-label);
+  }
+
+  .tableWrap td:nth-child(1) { grid-area: description; }
+  .tableWrap td:nth-child(2) { grid-area: category; }
+  .tableWrap td:nth-child(3) { grid-area: date; }
+  .tableWrap td:nth-child(4) { grid-area: type; justify-self: end; }
+  .tableWrap td:nth-child(5) { grid-area: amount; justify-self: end; text-align: right; }
+  .tableWrap td:nth-child(6) { grid-area: actions; justify-self: start; }
+  .tableWrap td:nth-child(6)::before { display: none; }
+  .tableWrap .rowActions { flex-wrap: wrap; }
 
   .metricGrid {
     grid-template-columns: 1fr;

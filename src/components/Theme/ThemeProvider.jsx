@@ -8,7 +8,7 @@ function getInitialTheme() {
   if (typeof window === "undefined") return THEMES.dark;
   const storedTheme = window.localStorage.getItem(STORAGE_KEY);
   if (storedTheme === THEMES.light || storedTheme === THEMES.dark) return storedTheme;
-  return window.matchMedia?.("(prefers-color-scheme: light)").matches ? THEMES.light : THEMES.dark;
+  return THEMES.dark;
 }
 
 export function ThemeProvider({ children }) {
