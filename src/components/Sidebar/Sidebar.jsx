@@ -12,6 +12,7 @@ import {
   FaMoneyBillWave,
   FaPiggyBank,
   FaSignOutAlt,
+  FaUsers,
   FaWallet,
 } from "react-icons/fa";
 import ThemeToggle from "../Theme/ThemeToggle";
@@ -25,6 +26,7 @@ const menuItems = [
   { id: "income", label: "Receitas", path: "/aura/receitas", icon: <FaWallet /> },
   { id: "invest", label: "Investimentos", path: "/aura/invest", icon: <FaChartLine /> },
   { id: "boxinvest", label: "BoxInvest", path: "/aura/boxinvest", icon: <FaPiggyBank /> },
+  { id: "joint-account", label: "Conta conjunta", path: "/aura/contaconjunta", icon: <FaUsers /> },
   { id: "evolution", label: "Evolução", path: "/aura/evolucao", icon: <FaChartPie /> },
   { id: "statement", label: "Extrato", path: "/aura/extrato", icon: <FaFileAlt /> },
   { id: "import-statement", label: "Importar extrato", path: "/aura/importar-extrato", icon: <FaCloudUploadAlt /> },
