@@ -102,13 +102,17 @@ function TransactionModal({
 
   const handleAiSubmit = async (event) => {
     event.preventDefault();
+    if (submissionLockRef.current) return;
     if (!aiDescription.trim()) {
       setAiError("Descreva a transação para a IA.");
       return;
     }
 
+    submissionLockRef.current = true;
     setIsLoadingAi(true);
+    setIsSubmitting(true);
     setAiError("");
+    let parsedWithAi = false;
 
     try {
       const API_BASE = getApiBase();
@@ -121,20 +125,50 @@ function TransactionModal({
         },
         body: JSON.stringify({ description: aiDescription.trim() }),
       });
-      const transaction = await response.json().catch(() => ({}));
+      const parsed = await response.json().catch(() => ({}));
 
-      if (!response.ok) throw new Error(transaction.error || "Não foi possível interpretar o lançamento.");
+      if (!response.ok) throw new Error(parsed.error || "Não foi possível interpretar o lançamento.");
+      if (typeof onAddTransaction !== "function") throw new Error("O salvamento automático não está disponível neste contexto.");
 
-      setType(transaction.type);
-      setAmount(Number(transaction.amount));
-      setDescription(transaction.description);
-      setCategory(transaction.category);
-      setDate(transaction.date);
+      const aiTransaction = {
+        type: parsed.type,
+        amount: Number(parsed.amount),
+        description: parsed.description,
+        category: parsed.category,
+        notes: "",
+        date: parsed.date,
+      };
+      parsedWithAi = true;
+      setType(aiTransaction.type);
+      setAmount(aiTransaction.amount);
+      setDescription(aiTransaction.description);
+      setCategory(aiTransaction.category);
+      setDate(aiTransaction.date);
       setMode("manual");
+
+      await onAddTransaction(aiTransaction, {
+        idempotencyKey: createIdempotencyKey(`ai-transaction-${aiTransaction.type}`),
+      });
+      notify({
+        title: "Registro salvo com IA",
+        message: "A transação foi interpretada e registrada automaticamente.",
+        variant: "success",
+      });
+      handleClose();
     } catch (error) {
-      setAiError(error.message || "Não foi possível usar a IA agora.");
+      if (parsedWithAi) {
+        notify({
+          title: "A IA interpretou, mas não salvou",
+          message: error.message || "Revise os dados no formulário e tente salvar manualmente.",
+          variant: "error",
+        });
+      } else {
+        setAiError(error.message || "Não foi possível usar a IA agora.");
+      }
     } finally {
+      submissionLockRef.current = false;
       setIsLoadingAi(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -301,7 +335,7 @@ function TransactionModal({
                 maxLength={500}
                 rows="4"
               />
-              <p className={styles.aiHint}>A IA preencherá o formulário. Revise os dados antes de salvar.</p>
+              <p className={styles.aiHint}>A IA interpretará e salvará automaticamente após uma resposta válida.</p>
             </div>
             {aiError && <p className={styles.error}>{aiError}</p>}
             <button
@@ -309,7 +343,7 @@ function TransactionModal({
               className={styles.submitButton}
               disabled={isLoadingAi}
             >
-              {isLoadingAi ? "Interpretando..." : "Preencher com IA"}
+              {isLoadingAi ? "Interpretando e salvando..." : "Interpretar e salvar com IA"}
             </button>
           </form>
         ) : (
@@ -400,7 +434,7 @@ function TransactionModal({
               />
             </div>
             <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
-              {isEditing ? "Salvar alterações" : "Adicionar"}
+              {isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Adicionar"}
             </button>
           </form>
         )}
