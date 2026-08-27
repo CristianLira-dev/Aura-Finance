@@ -10,6 +10,7 @@ import {
 import { buildCsv, buildOfx, buildPdf } from "./statement-export.js";
 import { normalizeDescription, parseStatement, parseStatementPdf } from "./statement-import.js";
 import { enrichTransactionsWithOllama } from "./ollama.js";
+import { respondIdempotently } from "./idempotency.js";
 import { isEmailDeliveryConfigured } from "./email.js";
 import {
   completePasswordReset,
@@ -507,25 +508,27 @@ app.post("/api/statement/import/confirm", authenticate, asyncRoute(async (req, r
 }));
 
 app.post("/api/transactions", authenticate, asyncRoute(async (req, res) => {
-  const validationError = validateTransactionInput(req.body);
-  if (validationError) return res.status(400).json({ error: validationError });
+  return respondIdempotently(req, res, async () => {
+    const validationError = validateTransactionInput(req.body);
+    if (validationError) return { status: 400, body: { error: validationError } };
 
-  const { type, amount, description, category, notes, date } = req.body;
-  const { data, error } = await getSupabaseAdmin()
-    .from("transactions")
-    .insert({
-      user_id: req.user.id,
-      type,
-      amount: Number(amount),
-      description: String(description).trim(),
-      category: String(category).trim(),
-      notes: notes ? String(notes).trim().slice(0, 500) : null,
-      transaction_date: date,
-    })
-    .select()
-    .single();
-  if (error) throw databaseError(error);
-  res.status(201).json(serializeTransaction(data));
+    const { type, amount, description, category, notes, date } = req.body;
+    const { data, error } = await getSupabaseAdmin()
+      .from("transactions")
+      .insert({
+        user_id: req.user.id,
+        type,
+        amount: Number(amount),
+        description: String(description).trim(),
+        category: String(category).trim(),
+        notes: notes ? String(notes).trim().slice(0, 500) : null,
+        transaction_date: date,
+      })
+      .select()
+      .single();
+    if (error) throw databaseError(error);
+    return { status: 201, body: serializeTransaction(data) };
+  });
 }));
 
 app.patch("/api/transactions/:id", authenticate, asyncRoute(async (req, res) => {
@@ -583,25 +586,27 @@ app.get("/api/scheduled-transactions", authenticate, asyncRoute(async (req, res)
 }));
 
 app.post("/api/scheduled-transactions", authenticate, asyncRoute(async (req, res) => {
-  const validationError = validateTransactionInput(req.body, true);
-  if (validationError) return res.status(400).json({ error: validationError });
+  return respondIdempotently(req, res, async () => {
+    const validationError = validateTransactionInput(req.body, true);
+    if (validationError) return { status: 400, body: { error: validationError } };
 
-  const { type, amount, description, category, nextDate, recurrence } = req.body;
-  const { data, error } = await getSupabaseAdmin()
-    .from("scheduled_transactions")
-    .insert({
-      user_id: req.user.id,
-      type,
-      amount: Number(amount),
-      description: String(description).trim(),
-      category: String(category).trim(),
-      next_date: nextDate,
-      recurrence,
-    })
-    .select()
-    .single();
-  if (error) throw databaseError(error);
-  res.status(201).json(serializeScheduledTransaction(data));
+    const { type, amount, description, category, nextDate, recurrence } = req.body;
+    const { data, error } = await getSupabaseAdmin()
+      .from("scheduled_transactions")
+      .insert({
+        user_id: req.user.id,
+        type,
+        amount: Number(amount),
+        description: String(description).trim(),
+        category: String(category).trim(),
+        next_date: nextDate,
+        recurrence,
+      })
+      .select()
+      .single();
+    if (error) throw databaseError(error);
+    return { status: 201, body: serializeScheduledTransaction(data) };
+  });
 }));
 
 app.patch("/api/scheduled-transactions/:id", authenticate, asyncRoute(async (req, res) => {
@@ -658,42 +663,45 @@ app.get("/api/investment-boxes", authenticate, asyncRoute(async (req, res) => {
 }));
 
 app.post("/api/investment-boxes", authenticate, asyncRoute(async (req, res) => {
-  const name = String(req.body?.name || "").trim();
-  const cdiPercent = Number(req.body?.cdiPercent);
+  return respondIdempotently(req, res, async () => {
+    const name = String(req.body?.name || "").trim();
+    const cdiPercent = Number(req.body?.cdiPercent);
 
-  if (!name || name.length > 120) return res.status(400).json({ error: "Informe um nome de até 120 caracteres." });
-  if (!Number.isFinite(cdiPercent) || cdiPercent < 0 || cdiPercent > 10000) {
-    return res.status(400).json({ error: "O percentual do CDI é inválido." });
-  }
+    if (!name || name.length > 120) return { status: 400, body: { error: "Informe um nome de até 120 caracteres." } };
+    if (!Number.isFinite(cdiPercent) || cdiPercent < 0 || cdiPercent > 10000) {
+      return { status: 400, body: { error: "O percentual do CDI é inválido." } };
+    }
 
-  const { data, error } = await getSupabaseAdmin()
-    .from("investment_boxes")
-    .insert({ user_id: req.user.id, name, cdi_percent: cdiPercent })
-    .select()
-    .single();
-  if (error) throw databaseError(error);
-  res.status(201).json(serializeInvestmentBox(data));
+    const { data, error } = await getSupabaseAdmin()
+      .from("investment_boxes")
+      .insert({ user_id: req.user.id, name, cdi_percent: cdiPercent })
+      .select()
+      .single();
+    if (error) throw databaseError(error);
+    return { status: 201, body: serializeInvestmentBox(data) };
+  });
 }));
 
 app.patch("/api/investment-boxes/:id/transfer", authenticate, asyncRoute(async (req, res) => {
-  const amount = Number(req.body?.amount);
-  if (!validMoney(amount)) return res.status(400).json({ error: "O valor do aporte é inválido." });
+  return respondIdempotently(req, res, async () => {
+    const amount = Number(req.body?.amount);
+    if (!validMoney(amount)) return { status: 400, body: { error: "O valor do aporte é inválido." } };
 
-  const { data, error } = await getSupabaseAdmin().rpc("transfer_to_investment_box", {
-    p_user_id: req.user.id,
-    p_box_id: req.params.id,
-    p_amount: amount,
+    const { data, error } = await getSupabaseAdmin().rpc("transfer_to_investment_box", {
+      p_user_id: req.user.id,
+      p_box_id: req.params.id,
+      p_amount: amount,
+    });
+    if (error) {
+      if (error.code === "P0002") return { status: 404, body: { error: "Caixinha não encontrada." } };
+      if (error.code === "P0001") return { status: 422, body: { error: error.message } };
+      throw databaseError(error);
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    return { status: 200, body: serializeInvestmentBox(row) };
   });
-
-  if (error) {
-    if (error.code === "P0002") return res.status(404).json({ error: "Caixinha não encontrada." });
-    if (error.code === "P0001") return res.status(422).json({ error: error.message });
-    throw databaseError(error);
-  }
-
-  const row = Array.isArray(data) ? data[0] : data;
-  res.json(serializeInvestmentBox(row));
 }));
+
 
 app.get("/api/activity-logs", authenticate, asyncRoute(async (req, res) => {
   const { data, error } = await getSupabaseAdmin()

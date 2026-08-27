@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MdClose } from "react-icons/md";
 import styles from "./TransactionModal.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
@@ -6,6 +6,7 @@ import CustomSelect from "../CustomSelect/CustomSelect";
 import CurrencyInput from "../CurrencyInput/CurrencyInput";
 import CategoryCombobox from "../CategoryCombobox/CategoryCombobox";
 import { getApiBase } from "../../lib/apiBase";
+import { createIdempotencyKey } from "../../lib/idempotency";
 import DatePicker from "../DatePicker/DatePicker";
 
 const getToday = () => new Date().toISOString().split("T")[0];
@@ -50,6 +51,8 @@ function TransactionModal({
   const [aiDescription, setAiDescription] = useState("");
   const [isLoadingAi, setIsLoadingAi] = useState(false);
   const [aiError, setAiError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submissionLockRef = useRef(false);
 
   const isEditing = Boolean(transaction);
   const isEditingScheduled = isEditing && Boolean(transaction?.nextDate);
@@ -137,6 +140,7 @@ function TransactionModal({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submissionLockRef.current) return;
     if (!amount || !category) {
       notify({
         title: "Campos obrigatórios",
@@ -146,10 +150,22 @@ function TransactionModal({
       return;
     }
 
-    const effectiveDescription = description || category || (type === "expense" ? "Despesa" : type === "investment" ? "Investimento" : "Receita");
+    if (scheduleType !== "none" && !nextDate) {
+      notify({
+        title: "Data necessária",
+        message: "Escolha uma data para o agendamento.",
+        variant: "warning",
+      });
+      return;
+    }
 
-    if (isEditing) {
-      try {
+    const effectiveDescription = description || category || (type === "expense" ? "Despesa" : type === "investment" ? "Investimento" : "Receita");
+    const idempotencyKey = createIdempotencyKey(`transaction-${type}`);
+    submissionLockRef.current = true;
+    setIsSubmitting(true);
+
+    try {
+      if (isEditing) {
         if (isEditingScheduled) {
           await onUpdateScheduledTransaction?.(transaction.id, {
             type,
@@ -158,7 +174,7 @@ function TransactionModal({
             category,
             nextDate,
             recurrence,
-          });
+          }, { idempotencyKey });
           notify({
             title: "Agendamento atualizado",
             message: "O pagamento programado foi salvo com sucesso.",
@@ -172,7 +188,7 @@ function TransactionModal({
             category,
             notes,
             date,
-          });
+          }, { idempotencyKey });
           notify({
             title: "Transação atualizada",
             message: "As alterações foram salvas com sucesso.",
@@ -180,18 +196,10 @@ function TransactionModal({
           });
         }
         handleClose();
-      } catch (error) {
-        notify({
-          title: "Não foi possível atualizar",
-          message: error.message || "Tente atualizar novamente.",
-          variant: "error",
-        });
+        return;
       }
-      return;
-    }
 
-    if (scheduleType === "none") {
-      try {
+      if (scheduleType === "none") {
         await onAddTransaction({
           type,
           amount: Number(amount),
@@ -199,33 +207,16 @@ function TransactionModal({
           category,
           notes,
           date,
-        });
+        }, { idempotencyKey });
         notify({
           title: "Transação salva",
           message: "O lançamento foi adicionado à sua lista.",
           variant: "success",
         });
         handleClose();
-      } catch (error) {
-        notify({
-          title: "Não foi possível salvar",
-          message: error.message || "Tente adicionar a transação novamente.",
-          variant: "error",
-        });
+        return;
       }
-      return;
-    }
 
-    if (!nextDate) {
-      notify({
-        title: "Data necessária",
-        message: "Escolha uma data para o agendamento.",
-        variant: "warning",
-      });
-      return;
-    }
-
-    try {
       await onAddScheduledTransaction?.({
         type,
         amount: Number(amount),
@@ -233,7 +224,7 @@ function TransactionModal({
         category,
         nextDate,
         recurrence,
-      });
+      }, { idempotencyKey });
       notify({
         title: "Agendamento salvo",
         message: "O lançamento recorrente foi adicionado à sua agenda.",
@@ -241,11 +232,20 @@ function TransactionModal({
       });
       handleClose();
     } catch (error) {
-      notify({
-        title: "Não foi possível agendar",
-        message: error.message || "Tente salvar o agendamento novamente.",
-        variant: "error",
-      });
+      const title = isEditing
+        ? "Não foi possível atualizar"
+        : scheduleType === "none"
+          ? "Não foi possível salvar"
+          : "Não foi possível agendar";
+      const fallback = isEditing
+        ? "Tente atualizar novamente."
+        : scheduleType === "none"
+          ? "Tente adicionar a transação novamente."
+          : "Tente salvar o agendamento novamente.";
+      notify({ title, message: error.message || fallback, variant: "error" });
+    } finally {
+      submissionLockRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -397,7 +397,7 @@ function TransactionModal({
                 rows="3"
               />
             </div>
-            <button type="submit" className={styles.submitButton}>
+            <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
               {isEditing ? "Salvar alterações" : "Adicionar"}
             </button>
           </form>

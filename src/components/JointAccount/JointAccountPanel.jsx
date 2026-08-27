@@ -18,6 +18,7 @@ import { useFeedback } from "../Feedback/FeedbackContext";
 import TransactionModal from "../TransactionModal/TransactionModal";
 import styles from "./JointAccountPanel.module.css";
 import { asArray, FRIENDLY_MEMBER_ERROR, normalizeJointDetails, safeDisplayName } from "./jointAccountUtils";
+import { createIdempotencyKey } from "../../lib/idempotency";
 
 const formatCurrency = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
 const formatDate = (value) => {
@@ -309,11 +310,11 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
     try { const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/members/${member.userId}`, { method: "DELETE" }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível remover o membro."); await refreshCurrentAccount(); notify({ title: "Membro removido", message: "O acesso foi encerrado com segurança.", variant: "success" }); }
     catch (requestError) { notify({ title: "Não foi possível remover", message: requestError.message, variant: "error" }); }
   };
-  const handleAddTransaction = async (transaction) => {
-    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível salvar a movimentação conjunta."); await fetchDetails(selectedAccountId, activeSection, true); return data;
+  const handleAddTransaction = async (transaction, { idempotencyKey } = {}) => {
+    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions`, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey || createIdempotencyKey("joint-transaction") }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível salvar a movimentação conjunta."); await fetchDetails(selectedAccountId, activeSection, true); return data;
   };
-  const handleUpdateTransaction = async (transactionId, transaction) => {
-    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions/${transactionId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível atualizar a movimentação conjunta."); await fetchDetails(selectedAccountId, activeSection, true); return data;
+  const handleUpdateTransaction = async (transactionId, transaction, { idempotencyKey } = {}) => {
+    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions/${transactionId}`, { method: "PATCH", headers: { "Content-Type": "application/json", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível atualizar a movimentação conjunta."); await fetchDetails(selectedAccountId, activeSection, true); return data;
   };
   const handleDeleteTransaction = async (transaction) => {
     const approved = await confirm({ title: "Excluir movimentação?", message: `A movimentação “${transaction.description}” será removida da conta conjunta e registrada na auditoria.`, confirmLabel: "Excluir movimentação" });

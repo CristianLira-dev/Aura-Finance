@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FaPlus, FaPiggyBank } from "react-icons/fa";
 import styles from "./InvestmentBoxes.module.css";
 import CustomSelect from "../CustomSelect/CustomSelect";
 import CurrencyInput from "../CurrencyInput/CurrencyInput";
 import { usePrivacy } from "../Privacy/PrivacyContext";
+import { createIdempotencyKey } from "../../lib/idempotency";
 
 const currency = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -24,14 +25,17 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
   const [selectedBoxId, setSelectedBoxId] = useState("");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const mutationLockRef = useRef(false);
 
   const boxOptions = [
     { value: "", label: "Selecione uma caixinha", disabled: true },
     ...boxes.map((box) => ({ value: box.id, label: box.name })),
   ];
 
-  const handleCreate = (event) => {
+  const handleCreate = async (event) => {
     event.preventDefault();
+    if (mutationLockRef.current) return;
     const name = boxName.trim();
     if (!name) return;
     if (!Number.isFinite(cdiPercent) || cdiPercent <= 0) {
@@ -39,28 +43,46 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
       return;
     }
 
-    onCreateBox({ name, cdiPercent });
-    setBoxName("");
-    setCdiPercent(100);
-    setError("");
+    mutationLockRef.current = true;
+    setIsSubmitting(true);
+    try {
+      await onCreateBox({ name, cdiPercent }, { idempotencyKey: createIdempotencyKey("investment-box") });
+      setBoxName("");
+      setCdiPercent(100);
+      setError("");
+    } catch (requestError) {
+      setError(requestError?.message || "Não foi possível criar a caixinha.");
+    } finally {
+      mutationLockRef.current = false;
+      setIsSubmitting(false);
+    }
   };
 
-  const handleTransfer = (event) => {
+  const handleTransfer = async (event) => {
     event.preventDefault();
+    if (mutationLockRef.current) return;
     const value = Number(amount);
     if (!selectedBoxId || !Number.isFinite(value) || value <= 0) {
       setError("Selecione uma caixinha e informe um valor maior que zero.");
       return;
     }
 
-    const result = onTransfer({ boxId: selectedBoxId, amount: value });
-    if (result.error) {
-      setError(result.error);
-      return;
+    mutationLockRef.current = true;
+    setIsSubmitting(true);
+    try {
+      const result = await onTransfer({ boxId: selectedBoxId, amount: value }, { idempotencyKey: createIdempotencyKey("investment-transfer") });
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      setAmount("");
+      setError("");
+    } catch (requestError) {
+      setError(requestError?.message || "Não foi possível transferir para a caixinha.");
+    } finally {
+      mutationLockRef.current = false;
+      setIsSubmitting(false);
     }
-
-    setAmount("");
-    setError("");
   };
 
   return (
@@ -97,7 +119,7 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
             options={cdiOptions}
           />
           {error && <p className={styles.error}>{error}</p>}
-          <button type="submit" aria-label="Criar caixinha">
+          <button type="submit" aria-label="Criar caixinha" disabled={isSubmitting}>
             <FaPlus /> Criar
           </button>
         </form>
@@ -145,7 +167,7 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
             disabled={!boxes.length}
           />
           {error && <p className={styles.error}>{error}</p>}
-          <button type="submit" disabled={!boxes.length}>Transferir</button>
+          <button type="submit" disabled={!boxes.length || isSubmitting}>Transferir</button>
         </form>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from "./supabase.js";
+import { respondIdempotently } from "./idempotency.js";
 import {
   findUsersForJointSearch,
   getAuthUserById,
@@ -429,40 +430,42 @@ export function registerJointAccountRoutes(app, { authenticate, asyncRoute }) {
   }));
 
   app.post("/api/joint-accounts/:id/transactions", authenticate, asyncRoute(async (req, res) => {
-    await requireJointAccountMember(req.params.id, req.user.id);
-    const validationError = validateJointTransactionInput(req.body);
-    if (validationError) return res.status(400).json({ error: validationError });
+    return respondIdempotently(req, res, async () => {
+      await requireJointAccountMember(req.params.id, req.user.id);
+      const validationError = validateJointTransactionInput(req.body);
+      if (validationError) return { status: 400, body: { error: validationError } };
 
-    const { data, error } = await getSupabaseAdmin()
-      .from("joint_transactions")
-      .insert({
-        joint_account_id: req.params.id,
-        type: req.body.type,
-        amount: req.body.amount,
-        description: req.body.description,
-        category: req.body.category,
-        notes: req.body.notes || null,
-        transaction_date: req.body.date,
-        created_by: req.user.id,
-        updated_by: req.user.id,
-      })
-      .select("*")
-      .single();
-    if (error) throw databaseError(error);
+      const { data, error } = await getSupabaseAdmin()
+        .from("joint_transactions")
+        .insert({
+          joint_account_id: req.params.id,
+          type: req.body.type,
+          amount: req.body.amount,
+          description: req.body.description,
+          category: req.body.category,
+          notes: req.body.notes || null,
+          transaction_date: req.body.date,
+          created_by: req.user.id,
+          updated_by: req.user.id,
+        })
+        .select("*")
+        .single();
+      if (error) throw databaseError(error);
 
-    await writeAudit({
-      jointAccountId: req.params.id,
-      userId: req.user.id,
-      action: "CREATE",
-      entityType: "transaction",
-      entityId: data.id,
-      newData: data,
+      await writeAudit({
+        jointAccountId: req.params.id,
+        userId: req.user.id,
+        action: "CREATE",
+        entityType: "transaction",
+        entityId: data.id,
+        newData: data,
+      });
+
+      const memberRows = await getAccountMemberRows(req.params.id);
+      const memberMap = new Map();
+      memberRows.forEach((m) => memberMap.set(m.user_id, { name: "Membro", email: "" }));
+      return { status: 201, body: serializeJointTransaction(data, memberMap) };
     });
-
-    const memberRows = await getAccountMemberRows(req.params.id);
-    const memberMap = new Map();
-    memberRows.forEach((m) => memberMap.set(m.user_id, { name: "Membro", email: "" }));
-    res.status(201).json(serializeJointTransaction(data, memberMap));
   }));
 
   app.patch("/api/joint-accounts/:id/transactions/:transactionId", authenticate, asyncRoute(async (req, res) => {

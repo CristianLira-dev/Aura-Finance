@@ -196,10 +196,13 @@ function Aura() {
       .reduce((total, transaction) => total + transaction.amount, 0);
   const availableBalance = totalIncome - totalExpense - totalInvested;
 
-  const handleAddTransaction = async (newTransaction) => {
+  const handleAddTransaction = async (newTransaction, { idempotencyKey } = {}) => {
     const response = await authFetch("/api/transactions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
       body: JSON.stringify(newTransaction),
     });
     await readJsonOrError(response, "Erro ao salvar transação.");
@@ -207,10 +210,13 @@ function Aura() {
     await fetchTransactions({ force: true });
   };
 
-  const handleAddScheduledTransaction = async (newScheduled) => {
+  const handleAddScheduledTransaction = async (newScheduled, { idempotencyKey } = {}) => {
     const response = await authFetch("/api/scheduled-transactions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
       body: JSON.stringify(newScheduled),
     });
     await readJsonOrError(response, "Erro ao salvar agendamento.");
@@ -218,10 +224,13 @@ function Aura() {
     await fetchScheduledTransactions({ force: true });
   };
 
-  const handleUpdateScheduledTransaction = async (id, scheduledData) => {
+  const handleUpdateScheduledTransaction = async (id, scheduledData, { idempotencyKey } = {}) => {
     const response = await authFetch(`/api/scheduled-transactions/${id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
       body: JSON.stringify(scheduledData),
     });
     const payload = await readJsonOrError(response, "Erro ao atualizar agendamento.");
@@ -230,10 +239,13 @@ function Aura() {
     return payload;
   };
 
-  const handleCreateBox = async ({ name, cdiPercent }) => {
+  const handleCreateBox = async ({ name, cdiPercent }, { idempotencyKey } = {}) => {
     const response = await authFetch("/api/investment-boxes", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
       body: JSON.stringify({ name, cdiPercent }),
     });
     await readJsonOrError(response, "Erro ao criar caixinha.");
@@ -242,7 +254,7 @@ function Aura() {
     await Promise.all([fetchInvestmentBoxes({ force: true }), fetchActivityLog({ force: true })]);
   };
 
-  const handleTransferToBox = async ({ boxId, amount }) => {
+  const handleTransferToBox = async ({ boxId, amount }, { idempotencyKey } = {}) => {
     if (amount > availableBalance) {
       return { error: "O valor informado é maior que o saldo disponível." };
     }
@@ -250,7 +262,10 @@ function Aura() {
     try {
       const response = await authFetch(`/api/investment-boxes/${boxId}/transfer`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+        },
         body: JSON.stringify({ amount }),
       });
       await readJsonOrError(response, "Erro ao transferir para caixinha.");
@@ -317,10 +332,13 @@ function Aura() {
     await fetchTransactions({ force: true });
   };
 
-  const handleUpdateTransaction = async (id, transactionData) => {
+  const handleUpdateTransaction = async (id, transactionData, { idempotencyKey } = {}) => {
     const response = await authFetch(`/api/transactions/${id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
       body: JSON.stringify(transactionData),
     });
     const payload = await readJsonOrError(response, "Erro ao atualizar transação.");
