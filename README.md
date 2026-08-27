@@ -118,3 +118,20 @@ A visão é evoluir de um organizador de movimentações para um companheiro de 
 **Uma forma mais clara de olhar para o seu dinheiro.**
 
 Organize escolhas. Acompanhe o que importa. Planeje o próximo passo.
+
+## Configuração da IA para registros
+
+O modal de novos lançamentos possui o modo **Adicionar com IA**. Ele envia uma descrição em linguagem natural ao backend, que interpreta o texto como receita, despesa ou investimento e devolve tipo, valor, descrição, categoria e data para revisão antes do salvamento.
+
+A integração usa o Ollama no servidor. Em desenvolvimento local, é possível usar uma instância local com `OLLAMA_ENABLED=true` e `OLLAMA_MODEL=qwen3:4b`. Em produção, configure as variáveis no serviço backend do Render, nunca no frontend ou no Git:
+
+```env
+OLLAMA_ENABLED=true
+OLLAMA_BASE_URL=https://ollama.com
+OLLAMA_MODEL=qwen3:4b
+OLLAMA_API_KEY=seu_token_do_ollama
+```
+
+Sem `OLLAMA_API_KEY`, o backend assume a instância local `http://127.0.0.1:11434`. Se o provedor não estiver configurado ou indisponível, a interface informa o problema e nenhum registro é salvo automaticamente. O usuário sempre revisa os dados preenchidos pela IA e confirma o lançamento manualmente.
+
+As categorias recebidas do modelo são validadas no backend contra as categorias permitidas para cada tipo, assim como valor, data, descrição e tamanho do texto. A chave do provedor permanece exclusivamente no backend.

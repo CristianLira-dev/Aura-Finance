@@ -4,7 +4,35 @@ const DEFAULT_LOCAL_URL = "http://127.0.0.1:11434";
 const DEFAULT_CLOUD_URL = "https://ollama.com";
 const DEFAULT_MODEL = "qwen3:4b";
 const BATCH_SIZE = 50;
+const MAX_PARSE_DESCRIPTION_LENGTH = 500;
+const INVESTMENT_CATEGORIES = [
+  "Ações",
+  "Fundos imobiliários",
+  "Renda fixa",
+  "Tesouro Direto",
+  "Criptomoedas",
+  "Previdência",
+  "Poupança",
+  "ETFs",
+  "Câmbio",
+  "Outros",
+];
 const REQUEST_TIMEOUT_MS = 30_000;
+
+const TRANSACTION_PARSE_SCHEMA = {
+  type: "object",
+  properties: {
+    type: { type: "string", enum: ["income", "expense", "investment"] },
+    amount: { type: "number", exclusiveMinimum: 0, maximum: 999999999999.99 },
+    description: { type: "string", minLength: 1, maxLength: 300 },
+    category: { type: "string", minLength: 1, maxLength: 100 },
+    date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+    confidence: { type: "number", minimum: 0, maximum: 1 },
+    reason: { type: "string", maxLength: 240 },
+  },
+  required: ["type", "amount", "description", "category", "date", "confidence", "reason"],
+  additionalProperties: false,
+};
 
 const AI_SCHEMA = {
   type: "object",
@@ -44,9 +72,15 @@ function getOllamaConfig() {
   return { apiKey, baseUrl, model, enabled };
 }
 
+function categoriesForType(type) {
+  if (type === "income") return INCOME_CATEGORIES;
+  if (type === "investment") return INVESTMENT_CATEGORIES;
+  return EXPENSE_CATEGORIES;
+}
+
 function validCategory(category, type) {
   const normalized = normalizeDescription(category);
-  const categories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const categories = categoriesForType(type);
   return categories.find((candidate) => normalizeDescription(candidate) === normalized) || null;
 }
 
@@ -139,6 +173,106 @@ function applySuggestion(transaction, suggestion) {
   };
 }
 
+function createTransactionParsePrompt(description) {
+  const today = new Date().toISOString().slice(0, 10);
+  return [
+    "Interprete o texto entre delimitadores como um comando de registro financeiro.",
+    "Retorne somente JSON conforme o schema fornecido.",
+    "Classifique como income para receita, expense para despesa e investment para aplicação ou aporte.",
+    "Extraia um único valor positivo em reais. Não invente valor, data ou categoria.",
+    `Se a data não estiver explícita, use a data de hoje: ${today}.`,
+    `Use uma categoria permitida para o tipo: receitas (${INCOME_CATEGORIES.join(", ")}); despesas (${EXPENSE_CATEGORIES.join(", ")}); investimentos (${INVESTMENT_CATEGORIES.join(", ")}).`,
+    "Se houver incerteza, escolha a opção mais conservadora, reduza a confiança e explique brevemente em reason.",
+    `Texto do usuário: <transaction>${description}</transaction>`,
+  ].join("\n");
+}
+
+function createAiError(message, statusCode = 502) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function validIsoDate(value) {
+  const date = String(value || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  return Number.isNaN(parsed.getTime()) || !parsed.toISOString().startsWith(date) ? null : date;
+}
+
+async function requestParsedTransaction(description, config) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${config.baseUrl}/api/chat`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {}),
+      },
+      body: JSON.stringify({
+        model: config.model,
+        stream: false,
+        format: TRANSACTION_PARSE_SCHEMA,
+        options: { temperature: 0 },
+        messages: [
+          {
+            role: "system",
+            content: "Você é um assistente financeiro conservador. Extraia dados sem inventar informações e responda somente com JSON válido.",
+          },
+          { role: "user", content: createTransactionParsePrompt(description) },
+        ],
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) throw createAiError(`O serviço de IA respondeu HTTP ${response.status}.`);
+    const payload = await response.json();
+    const content = payload?.message?.content;
+    if (typeof content !== "string" || !content.trim()) throw createAiError("O serviço de IA retornou uma resposta vazia.");
+    try {
+      return JSON.parse(content);
+    } catch {
+      throw createAiError("O serviço de IA retornou um formato inválido.");
+    }
+  } catch (error) {
+    if (error?.name === "AbortError") throw createAiError("O serviço de IA demorou demais para responder.");
+    if (error?.statusCode) throw error;
+    throw createAiError("Não foi possível conectar ao serviço de IA.");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function parseTransactionWithOllama(description) {
+  const config = getOllamaConfig();
+  if (!config.enabled) throw createAiError("A IA de registros está desativada no servidor.", 503);
+
+  const source = String(description || "").trim().slice(0, MAX_PARSE_DESCRIPTION_LENGTH);
+  if (!source) throw createAiError("Descreva o lançamento para a IA.", 400);
+
+  const parsed = await requestParsedTransaction(source, config);
+  const type = ["income", "expense", "investment"].includes(parsed?.type) ? parsed.type : null;
+  const amount = Number(parsed?.amount);
+  const category = type ? validCategory(parsed.category, type) : null;
+  const date = validIsoDate(parsed?.date);
+  const normalizedDescription = String(parsed?.description || "").trim().slice(0, 300);
+
+  if (!type || !Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99 || !category || !date || !normalizedDescription) {
+    throw createAiError("A IA não conseguiu extrair um registro financeiro válido.", 422);
+  }
+
+  return {
+    type,
+    amount,
+    description: normalizedDescription,
+    category,
+    date,
+    aiConfidence: normalizeConfidence(parsed?.confidence),
+    aiReason: String(parsed?.reason || "").trim().slice(0, 240),
+  };
+}
+
 export function isOllamaEnabled() {
   return getOllamaConfig().enabled;
 }
@@ -174,4 +308,4 @@ export async function enrichTransactionsWithOllama(transactions, categoryHints =
   };
 }
 
-export { AI_SCHEMA };
+export { AI_SCHEMA, TRANSACTION_PARSE_SCHEMA };

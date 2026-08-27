@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { enrichTransactionsWithOllama, isOllamaEnabled } from "../backend/ollama.js";
+import { enrichTransactionsWithOllama, isOllamaEnabled, parseTransactionWithOllama } from "../backend/ollama.js";
 
 const originalEnvironment = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -68,5 +68,67 @@ describe("Ollama transaction enrichment", () => {
 
     expect(result.transactions[0].category).toBe("Outros");
     expect(result.warnings[0]).toContain("offline");
+  });
+
+  it.each([
+    ["expense", "Transporte", "Paguei R$ 42,50 no Uber hoje", "2026-08-27", 42.5],
+    ["income", "Salário", "Recebi R$ 2500 de salário em 2026-08-20", "2026-08-20", 2500],
+    ["investment", "Renda fixa", "Apliquei R$ 800 em renda fixa em 2026-08-21", "2026-08-21", 800],
+  ])("interpreta %s com schema seguro", async (type, category, description, date, amount) => {
+    process.env.OLLAMA_ENABLED = "true";
+    process.env.OLLAMA_BASE_URL = "http://127.0.0.1:11434";
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        message: {
+          content: JSON.stringify({
+            type,
+            amount,
+            description,
+            category,
+            date,
+            confidence: 0.95,
+            reason: "Dados explícitos no texto.",
+          }),
+        },
+      }),
+    });
+
+    const result = await parseTransactionWithOllama(description);
+
+    expect(result).toMatchObject({ type, amount, category, date, aiConfidence: 0.95 });
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:11434/api/chat",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("rejeita resposta com data inválida ou categoria fora da lista", async () => {
+    process.env.OLLAMA_ENABLED = "true";
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        message: {
+          content: JSON.stringify({
+            type: "investment",
+            amount: 100,
+            description: "Aplicação",
+            category: "Categoria inventada",
+            date: "2026-02-30",
+            confidence: 0.4,
+            reason: "incerto",
+          }),
+        },
+      }),
+    });
+
+    await expect(parseTransactionWithOllama("Apliquei cem reais")).rejects.toMatchObject({ statusCode: 422 });
+  });
+
+  it("informa quando a IA não está configurada", async () => {
+    delete process.env.OLLAMA_ENABLED;
+    delete process.env.OLLAMA_API_KEY;
+
+    await expect(parseTransactionWithOllama("Paguei R$ 20 no café")).rejects.toMatchObject({ statusCode: 503 });
   });
 });

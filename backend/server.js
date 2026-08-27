@@ -9,7 +9,7 @@ import {
 } from "./supabase.js";
 import { buildCsv, buildOfx, buildPdf } from "./statement-export.js";
 import { normalizeDescription, parseStatement, parseStatementPdf } from "./statement-import.js";
-import { enrichTransactionsWithOllama } from "./ollama.js";
+import { enrichTransactionsWithOllama, parseTransactionWithOllama } from "./ollama.js";
 import { respondIdempotently } from "./idempotency.js";
 import { isEmailDeliveryConfigured } from "./email.js";
 import {
@@ -714,9 +714,19 @@ app.get("/api/activity-logs", authenticate, asyncRoute(async (req, res) => {
   res.json(data.map(serializeActivityLog));
 }));
 
-app.post("/api/transactions/parse", authenticate, (_req, res) => {
-  res.status(501).json({ error: "A interpretação por IA ainda não está configurada." });
-});
+app.post("/api/transactions/parse", authenticate, asyncRoute(async (req, res) => {
+  const description = String(req.body?.description || "").trim();
+  if (!description) return res.status(400).json({ error: "Descreva o lançamento para a IA." });
+  if (description.length > 500) return res.status(400).json({ error: "A descrição deve ter no máximo 500 caracteres." });
+
+  try {
+    const transaction = await parseTransactionWithOllama(description);
+    return res.json(transaction);
+  } catch (error) {
+    if (error?.statusCode) return res.status(error.statusCode).json({ error: error.message });
+    throw error;
+  }
+}));
 
 app.use((error, req, res, next) => {
   void next;

@@ -119,11 +119,11 @@ function TransactionModal({
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ description: aiDescription }),
+        body: JSON.stringify({ description: aiDescription.trim() }),
       });
-      const transaction = await response.json();
+      const transaction = await response.json().catch(() => ({}));
 
-      if (!response.ok) throw new Error(transaction.error);
+      if (!response.ok) throw new Error(transaction.error || "Não foi possível interpretar o lançamento.");
 
       setType(transaction.type);
       setAmount(Number(transaction.amount));
@@ -298,8 +298,10 @@ function TransactionModal({
                 value={aiDescription}
                 onChange={(event) => setAiDescription(event.target.value)}
                 placeholder="Ex.: Recebi R$ 2.500 de salário hoje"
+                maxLength={500}
                 rows="4"
               />
+              <p className={styles.aiHint}>A IA preencherá o formulário. Revise os dados antes de salvar.</p>
             </div>
             {aiError && <p className={styles.error}>{aiError}</p>}
             <button

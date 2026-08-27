@@ -17,6 +17,7 @@ describe("API de dados financeiros", () => {
     ["post", "/api/statement/import/preview"],
     ["post", "/api/statement/import/confirm"],
     ["post", "/api/transactions"],
+    ["post", "/api/transactions/parse"],
     ["patch", "/api/transactions/00000000-0000-0000-0000-000000000000"],
     ["delete", "/api/transactions/00000000-0000-0000-0000-000000000000"],
     ["get", "/api/scheduled-transactions"],
