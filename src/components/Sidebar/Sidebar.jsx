@@ -11,11 +11,9 @@ import {
   FaHome,
   FaMoneyBillWave,
   FaPiggyBank,
-  FaSignOutAlt,
   FaUsers,
   FaWallet,
 } from "react-icons/fa";
-import ThemeToggle from "../Theme/ThemeToggle";
 import SidebarSettings, { ProfileSummary } from "../SidebarSettings/SidebarSettings";
 import styles from "./Sidebar.module.css";
 
@@ -104,17 +102,11 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
       </nav>
       <section className={styles.sectionControlsProfile}>
         <ProfileSummary profile={profile} collapsed={isCollapsed} onOpenSettings={() => setSettingsOpen(true)} />
-        <div className={styles.sidebarControls}>
-          <ThemeToggle compact={isCollapsed} />
-          <button type="button" className={styles.logoutButton} onClick={onLogout} aria-label="Sair do sistema" title="Sair do sistema">
-            <FaSignOutAlt aria-hidden="true" />
-            <span>Sair do sistema</span>
-          </button>
-        </div>
         <SidebarSettings
           isOpen={settingsOpen}
           profile={profile}
           onClose={() => setSettingsOpen(false)}
+          onLogout={onLogout}
           onSaveProfile={handleSaveProfile}
           onOpenJointAccounts={() => {
             setSettingsOpen(false);

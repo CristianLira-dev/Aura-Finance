@@ -388,6 +388,31 @@
 .settingRow strong { font-size: 0.76rem; }
 .settingRow span { margin-top: 3px; }
 
+.logoutButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 14px;
+  padding: 9px 14px;
+  border: 1px solid rgba(230, 120, 114, 0.45);
+  border-radius: var(--radius-sm);
+  color: var(--color-danger);
+  background: transparent;
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.logoutButton:hover {
+  border-color: rgba(230, 120, 114, 0.75);
+  background: rgba(230, 120, 114, 0.08);
+}
+
+.logoutButton:active { transform: scale(0.97); }
+
 .fontControls {
   display: flex;
   gap: 5px;

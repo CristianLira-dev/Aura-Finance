@@ -2,7 +2,7 @@ import { FaMoon, FaSun } from "react-icons/fa";
 import { useTheme } from "./ThemeContext";
 import styles from "./ThemeToggle.module.css";
 
-function ThemeToggle({ compact = false }) {
+function ThemeToggle({ compact = false, fullLabel = false }) {
   const { isDark, toggleTheme } = useTheme();
   const nextTheme = isDark ? "claro" : "escuro";
   const label = `Ativar tema ${nextTheme}`;
@@ -10,7 +10,7 @@ function ThemeToggle({ compact = false }) {
   return (
     <button
       type="button"
-      className={`${styles.toggle} ${compact ? styles.compact : ""}`}
+      className={`${styles.toggle} ${compact ? styles.compact : ""} ${fullLabel ? styles.fullLabel : ""}`}
       onClick={toggleTheme}
       aria-label={label}
       aria-pressed={!isDark}

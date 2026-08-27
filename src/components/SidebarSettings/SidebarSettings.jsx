@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FaCheck, FaCog, FaPalette, FaTimes, FaUniversalAccess, FaUserCircle, FaUsers } from "react-icons/fa";
+import { FaCheck, FaCog, FaPalette, FaSignOutAlt, FaTimes, FaUniversalAccess, FaUserCircle, FaUsers } from "react-icons/fa";
 import { usePreferences } from "../Preferences/PreferencesContext";
+import ThemeToggle from "../Theme/ThemeToggle";
 import { isValidAvatarFile, normalizeAvatarUrl } from "./avatar";
 import styles from "./SidebarSettings.module.css";
 
@@ -64,7 +65,7 @@ export function ProfileSummary({ profile, collapsed, onOpenSettings }) {
   );
 }
 
-export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfile, onOpenJointAccounts }) {
+export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfile, onLogout, onOpenJointAccounts }) {
   const [draftProfile, setDraftProfile] = useState(profile || getInitialProfile);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [avatarError, setAvatarError] = useState("");
@@ -180,6 +181,21 @@ export default function SidebarSettings({ isOpen, profile, onClose, onSaveProfil
             <FaUsers aria-hidden="true" />
             <span><strong>Conta conjunta</strong><small>Gerencie espaços compartilhados</small></span>
           </button>
+          <section className={styles.section} aria-labelledby="settings-account-title">
+            <div className={styles.sectionTitle}>
+              <FaCog aria-hidden="true" />
+              <h3 id="settings-account-title">Conta e aparência</h3>
+            </div>
+            <div className={styles.settingRow}>
+              <div><strong>Tema da aplicação</strong><span>Alterne entre os temas claro e escuro</span></div>
+              <ThemeToggle fullLabel />
+            </div>
+            <button type="button" className={styles.logoutButton} onClick={onLogout}>
+              <FaSignOutAlt aria-hidden="true" />
+              <span>Sair da conta</span>
+            </button>
+          </section>
+
           <section className={styles.section} aria-labelledby="settings-profile-title">
             <div className={styles.sectionTitle}>
               <FaUserCircle aria-hidden="true" />

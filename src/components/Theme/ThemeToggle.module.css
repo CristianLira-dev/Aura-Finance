@@ -40,12 +40,16 @@
   padding: 7px;
 }
 
+.fullLabel {
+  min-width: 132px;
+}
+
 @media (max-width: 760px) {
   .label {
     display: none;
   }
 
-  .toggle:not(.compact) {
+  .toggle:not(.compact):not(.fullLabel) {
     width: 34px;
     padding: 7px;
   }
