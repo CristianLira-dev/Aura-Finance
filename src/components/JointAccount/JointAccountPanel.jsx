@@ -72,6 +72,13 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
     debugJointAccount("section:change", { from: activeSection, to: nextSection, selectedAccountId: selectedAccountId || null });
     setActiveSectionState(nextSection);
     onSectionChange?.(nextSection);
+    const hasFullDetails = Boolean(details && Array.isArray(details.transactions) && Array.isArray(details.activity));
+    if (nextSection !== "members" && selectedAccountId && !hasFullDetails) {
+      debugJointAccount("section:load-full-details", { nextSection, selectedAccountId });
+      fetchDetails(selectedAccountId, nextSection, true).catch((requestError) => {
+        debugJointAccount("section:full-details-error", { nextSection, selectedAccountId, message: requestError?.message, stack: requestError?.stack });
+      });
+    }
   };
   const selectedAccount = accounts.find((account) => account.id === selectedAccountId) || null;
   const pendingReceivedInvitations = invitations.filter((invitation) => invitation.isRecipient && invitation.status === "pending");
@@ -139,7 +146,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
       throw requestError;
     }
   };
-  const fetchDetails = async (accountId, section = initialSection) => {
+  const fetchDetails = async (accountId, section = initialSection, forceRefresh = false) => {
     if (!accountId) {
       debugJointAccount("details:skipped-no-account", { section });
       setDetails(null);
@@ -153,7 +160,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
     setIsDetailsLoading(true);
     setDetailsError("");
     try {
-      const response = await authFetch(endpoint);
+      const response = await authFetch(endpoint, { forceRefresh });
       debugJointAccount("details:response", { requestId, accountId, section, status: response.status, ok: response.ok });
       if (response.status === 304) {
         debugJointAccount("details:not-modified", { requestId, accountId, section });
@@ -279,7 +286,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userQuery, selectedAccountId]);
 
-  const refreshCurrentAccount = async () => { await Promise.all([fetchAccounts(), fetchInvitations(), fetchDetails(selectedAccountId)]); };
+  const refreshCurrentAccount = async () => { await Promise.all([fetchAccounts(), fetchInvitations(), fetchDetails(selectedAccountId, activeSection, true)]); };
   const handleCreateAccount = async (event) => {
     event.preventDefault(); if (!accountName.trim()) return; setIsSubmitting(true);
     try { const response = await authFetch("/api/joint-accounts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: accountName }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível criar a conta conjunta."); setAccountName(""); setIsCreateFormOpen(false); await fetchAccounts(); setSelectedAccountId(data.id); notify({ title: "Conta conjunta criada", message: "O espaço compartilhado já está pronto para receber membros.", variant: "success" }); }
@@ -303,15 +310,15 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
     catch (requestError) { notify({ title: "Não foi possível remover", message: requestError.message, variant: "error" }); }
   };
   const handleAddTransaction = async (transaction) => {
-    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível salvar a movimentação conjunta."); await fetchDetails(selectedAccountId); return data;
+    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível salvar a movimentação conjunta."); await fetchDetails(selectedAccountId, activeSection, true); return data;
   };
   const handleUpdateTransaction = async (transactionId, transaction) => {
-    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions/${transactionId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível atualizar a movimentação conjunta."); await fetchDetails(selectedAccountId); return data;
+    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions/${transactionId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível atualizar a movimentação conjunta."); await fetchDetails(selectedAccountId, activeSection, true); return data;
   };
   const handleDeleteTransaction = async (transaction) => {
     const approved = await confirm({ title: "Excluir movimentação?", message: `A movimentação “${transaction.description}” será removida da conta conjunta e registrada na auditoria.`, confirmLabel: "Excluir movimentação" });
     if (!approved) return;
-    try { const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions/${transaction.id}`, { method: "DELETE" }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível excluir a movimentação."); await fetchDetails(selectedAccountId); notify({ title: "Movimentação excluída", message: "A alteração foi registrada na atividade da conta.", variant: "success" }); }
+    try { const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions/${transaction.id}`, { method: "DELETE" }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível excluir a movimentação."); await fetchDetails(selectedAccountId, activeSection, true); notify({ title: "Movimentação excluída", message: "A alteração foi registrada na atividade da conta.", variant: "success" }); }
     catch (requestError) { notify({ title: "Não foi possível excluir", message: requestError.message, variant: "error" }); }
   };
 
@@ -339,9 +346,9 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
         <>
           <section className={styles.accountHero}><div><span className={styles.accountLabel}>CONTA ATIVA</span><h2>{selectedAccount.name}</h2><p>{members.length} {members.length === 1 ? "membro ativo" : "membros ativos"} · você é {selectedAccount.role === "owner" ? "owner" : "member"}</p></div><div className={styles.accountSecurity}><FaShieldHalved /><span>Dados protegidos por RLS</span></div></section>
           <nav className={styles.sectionTabs} aria-label="Seções da conta conjunta">{[{ id: "overview", label: "Visão geral" }, { id: "transactions", label: "Movimentações" }, { id: "members", label: "Membros" }, { id: "investments", label: "Investimentos" }, { id: "activity", label: "Atividade" }].map((tab) => <button key={tab.id} type="button" className={activeSection === tab.id ? styles.tabActive : styles.tab} onClick={() => changeSection(tab.id)}>{tab.label}</button>)}</nav>
-          {detailsError && !details ? <ErrorState onRetry={() => fetchDetails(selectedAccountId, initialSection).catch(() => undefined)} /> : isDetailsLoading && !details ? <div className={styles.loadingState}>Atualizando conta conjunta…</div> : (
+          {detailsError && !details ? <ErrorState onRetry={() => fetchDetails(selectedAccountId, initialSection, true).catch(() => undefined)} /> : isDetailsLoading && !details ? <div className={styles.loadingState}>Atualizando conta conjunta…</div> : (
             <>
-              {detailsError && details && <div className={styles.inlineError} role="status"><p>Os dados atuais estão disponíveis, mas a atualização mais recente falhou.</p><button type="button" className={styles.ghostButton} onClick={() => fetchDetails(selectedAccountId, initialSection).catch(() => undefined)}>Tentar atualizar</button></div>}
+              {detailsError && details && <div className={styles.inlineError} role="status"><p>Os dados atuais estão disponíveis, mas a atualização mais recente falhou.</p><button type="button" className={styles.ghostButton} onClick={() => fetchDetails(selectedAccountId, initialSection, true).catch(() => undefined)}>Tentar atualizar</button></div>}
               {activeSection === "overview" && <div className={styles.contentStack}><div className={styles.statsGrid}><StatCard label="Saldo conjunto" value={formatCurrency(summary.balance)} tone="positive" icon={<FaArrowTrendUp />} /><StatCard label="Receitas" value={formatCurrency(summary.income)} tone="income" icon={<FaMoneyBillTransfer />} /><StatCard label="Despesas" value={formatCurrency(summary.expense)} tone="expense" icon={<FaCalendarDays />} /><StatCard label="Investimentos" value={formatCurrency(summary.investment)} tone="investment" icon={<FaShieldHalved />} /></div><div className={styles.overviewGrid}><section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>ÚLTIMAS MOVIMENTAÇÕES</p><h3>Atividade financeira</h3></div><button type="button" className={styles.textButton} onClick={() => changeSection("transactions")}>Ver todas</button></div>{transactions.slice(0, 5).length ? <TransactionList transactions={transactions.slice(0, 5)} onEdit={setEditingTransaction} onDelete={handleDeleteTransaction} /> : <EmptyState title="Nenhuma movimentação ainda" message="Adicione o primeiro lançamento compartilhado." />}</section><section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>PESSOAS</p><h3>Membros ativos</h3></div><button type="button" className={styles.textButton} onClick={() => changeSection("members")}>Gerenciar</button></div><div className={styles.memberPreview}>{members.slice(0, 4).map((member) => <MemberRow key={member.id} member={member} />)}</div></section></div></div>}
               {activeSection === "transactions" && <section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>HISTÓRICO COMPARTILHADO</p><h3>Movimentações</h3></div><button type="button" className={styles.primaryButton} onClick={() => { setEditingTransaction(null); setIsTransactionModalOpen(true); }}><FaPlus /> Nova movimentação</button></div>{transactions.length ? <TransactionTable transactions={transactions} onEdit={setEditingTransaction} onDelete={handleDeleteTransaction} /> : <EmptyState title="Nenhuma movimentação" message="Crie receitas, despesas ou investimentos para começar." />}</section>}
               {activeSection === "members" && <div className={styles.contentStack}><section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>COLABORAÇÃO</p><h3>Membros da conta</h3></div>{selectedAccount.role === "owner" && <button type="button" className={styles.primaryButton} onClick={() => setIsInviteFormOpen((open) => !open)}><FaUserPlus /> Convidar pessoa</button>}</div>{isInviteFormOpen && selectedAccount.role === "owner" && <form className={styles.inviteForm} onSubmit={handleInvite}><label>Pesquisar por nome ou e-mail<input value={userQuery} onChange={(event) => { setUserQuery(event.target.value); setSelectedUser(null); }} placeholder="Digite pelo menos 2 caracteres" autoFocus /></label>{isSearchingUsers && <span className={styles.searchHint}>Pesquisando…</span>}{userResults.length > 0 && <div className={styles.searchResults}>{userResults.map((user) => <button key={user.id} type="button" className={selectedUser?.id === user.id ? styles.searchResultActive : ""} onClick={() => setSelectedUser(user)}><span className={styles.avatar}>{safeDisplayName(user.name).slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button>)}</div>}{selectedUser && <div className={styles.selectedUser}><span>Selecionado: <strong>{selectedUser.name}</strong> · {selectedUser.email}</span><button type="submit" className={styles.acceptButton} disabled={isSubmitting}><FaUserPlus /> Enviar convite</button></div>}</form>}{members.map((member) => <MemberRow key={member.id} member={member} canRemove={selectedAccount.role === "owner" && member.role !== "owner"} onRemove={handleRemoveMember} />)}</section><section className={styles.panelCard}><div className={styles.panelHeading}><div><p className={styles.eyebrow}>CONVITES</p><h3>Acompanhamento</h3></div></div>{invitationsError ? <div className={styles.inlineError} role="alert"><p>{invitationsError}</p><button type="button" className={styles.ghostButton} onClick={() => fetchInvitations().then(() => setInvitationsError("")).catch(() => undefined)}>Tentar novamente</button></div> : pendingSentInvitations.length ? pendingSentInvitations.map((invitation) => <div key={invitation.id} className={styles.sentInvitation}><FaClock /><span>Convite pendente para {invitation.email}</span><small>Expira em {formatDate(invitation.expiresAt)}</small></div>) : <p className={styles.muted}>Nenhum convite pendente enviado.</p>}</section></div>}

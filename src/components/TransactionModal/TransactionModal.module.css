@@ -140,7 +140,7 @@
 
 .categoryCombobox {
   position: relative;
-  z-index: 3;
+  z-index: 100;
 }
 
 .categoryInputShell {
@@ -193,6 +193,7 @@
 
 .categoryMenu {
   position: absolute;
+  z-index: 1000;
   top: calc(100% + 7px);
   right: 0;
   left: 0;
