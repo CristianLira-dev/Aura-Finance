@@ -904,3 +904,108 @@
     transition: none;
   }
 }
+
+@media (max-width: 720px) {
+  .page {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tableWrap {
+    overflow: visible;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table {
+    min-width: 0;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: grid;
+    gap: 9px;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "movement type"
+      "date date"
+      "responsible amount"
+      "actions actions";
+    gap: 8px 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .table td::before {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--color-text-subtle);
+    font-family: var(--font-code);
+    font-size: 0.54rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    content: attr(data-label);
+  }
+
+  .table td:nth-child(1) { grid-area: movement; }
+  .table td:nth-child(2) { grid-area: type; justify-self: end; text-align: right; }
+  .table td:nth-child(3) { grid-area: date; }
+  .table td:nth-child(4) { grid-area: responsible; }
+  .table td:nth-child(5) { grid-area: amount; justify-self: end; text-align: right; }
+  .table td:nth-child(6) { grid-area: actions; }
+  .table td:nth-child(6)::before { display: none; }
+
+  .table .inlineActions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .table tr {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "movement"
+      "type"
+      "date"
+      "responsible"
+      "amount"
+      "actions";
+  }
+
+  .table td:nth-child(2),
+  .table td:nth-child(5) {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .table .inlineActions {
+    width: 100%;
+  }
+
+  .table .inlineActions > * {
+    flex: 1;
+  }
+}

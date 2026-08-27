@@ -1,5 +1,6 @@
 .routePage {
   display: grid;
+  width: 100%;
   min-width: 0;
   gap: 24px;
   max-width: 1240px;
@@ -18,6 +19,10 @@
 .routeHeader {
   justify-content: space-between;
   gap: 24px;
+}
+
+.routeHeader > * {
+  min-width: 0;
 }
 
 .eyebrow {
@@ -285,6 +290,7 @@
 @media (max-width: 760px) {
   .routePage {
     gap: 18px;
+    padding-bottom: 18px;
   }
 
   .routeHeader {
@@ -303,6 +309,7 @@
 
   .routeHeader > .primaryButton {
     align-self: stretch;
+    width: 100%;
   }
 
   .tableCard {
@@ -378,6 +385,67 @@
 
   .metricGrid {
     grid-template-columns: 1fr;
+  }
+
+  .infoCard {
+    align-items: flex-start;
+  }
+
+  .cardHeading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .counter {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .routePage {
+    gap: 14px;
+  }
+
+  .tableCard {
+    padding: 12px;
+  }
+
+  .cardHeading {
+    gap: 8px;
+  }
+
+  .counter {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .tableWrap tr {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "description"
+      "category"
+      "date"
+      "type"
+      "amount"
+      "actions";
+  }
+
+  .tableWrap td:nth-child(4),
+  .tableWrap td:nth-child(5) {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .tableWrap td:nth-child(6) {
+    justify-self: stretch;
+  }
+
+  .tableWrap .rowActions {
+    width: 100%;
+  }
+
+  .tableWrap .rowActions > * {
+    flex: 1;
   }
 }
 

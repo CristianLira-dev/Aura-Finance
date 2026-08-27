@@ -689,3 +689,111 @@ tbody tr:hover {
     transition: none;
   }
 }
+
+@media (max-width: 640px) {
+  .tableScroll {
+    overflow: visible;
+  }
+
+  .tableScroll table,
+  .tableScroll tbody,
+  .tableScroll tr,
+  .tableScroll td {
+    display: block;
+    width: 100%;
+  }
+
+  .tableScroll table {
+    min-width: 0;
+  }
+
+  .tableScroll thead {
+    display: none;
+  }
+
+  .tableScroll tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .tableScroll tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "select status"
+      "date date"
+      "description description"
+      "category category"
+      "type amount";
+    gap: 9px 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .tableScroll tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tableScroll td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .tableScroll td::before {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--color-text-subtle);
+    font-family: var(--font-code);
+    font-size: 0.54rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    content: attr(data-label);
+  }
+
+  .tableScroll td:nth-child(1) { grid-area: select; width: auto; }
+  .tableScroll td:nth-child(2) { grid-area: date; }
+  .tableScroll td:nth-child(3) { grid-area: description; }
+  .tableScroll td:nth-child(4) { grid-area: category; }
+  .tableScroll td:nth-child(5) { grid-area: type; }
+  .tableScroll td:nth-child(6) { grid-area: amount; }
+  .tableScroll td:nth-child(7) { grid-area: status; justify-self: end; text-align: right; }
+
+  .tableScroll td:nth-child(1)::before {
+    display: inline-block;
+    margin-right: 7px;
+    margin-bottom: 0;
+  }
+
+  .tableScroll .cellInput,
+  .tableScroll .currencyInput {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .tableScroll td :global(.customSelect),
+  .tableScroll td :global(.datePicker),
+  .tableScroll td :global(.categoryCombobox) {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .tableScroll tr {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "select"
+      "status"
+      "date"
+      "description"
+      "category"
+      "type"
+      "amount";
+  }
+
+  .tableScroll td:nth-child(7) {
+    justify-self: start;
+    text-align: left;
+  }
+}

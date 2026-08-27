@@ -66,6 +66,8 @@ function Login() {
       compact
       topActionLabel="Criar conta"
       topActionTo="/registrar"
+      showBackAction={false}
+      showTopActionIcon={false}
     >
       <div className={styles.formIntro}>
         <p className={styles.formEyebrow}>ACESSO SEGURO</p>

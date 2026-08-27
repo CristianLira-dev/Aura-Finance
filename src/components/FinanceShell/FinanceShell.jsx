@@ -4,7 +4,7 @@ import ThemeToggle from "../Theme/ThemeToggle";
 import FinanceVisualPanel from "../FinanceVisualPanel/FinanceVisualPanel";
 import styles from "./FinanceShell.module.css";
 
-function FinanceShell({ children, visualMode = "login", topActionLabel, topActionTo = "/", topActionIcon = "right", compact = false }) {
+function FinanceShell({ children, visualMode = "login", topActionLabel, topActionTo = "/", topActionIcon = "right", showBackAction = true, showTopActionIcon = true, compact = false }) {
   return (
     <main className={`${styles.page} ${compact ? styles.compactPage : ""}`}>
       <section className={styles.shell}>
@@ -16,19 +16,21 @@ function FinanceShell({ children, visualMode = "login", topActionLabel, topActio
               <span>AuraFinance</span>
             </Link>
             <div className={styles.headerActions}>
-              <Link
-                to="/"
-                className={styles.topAction}
-                aria-label="Voltar para a Landing Page"
-                title="Voltar para a Landing Page"
-              >
-                <FaArrowLeft aria-hidden="true" />
-                <span>Voltar</span>
-              </Link>
+              {showBackAction && (
+                <Link
+                  to="/"
+                  className={styles.topAction}
+                  aria-label="Voltar para a Landing Page"
+                  title="Voltar para a Landing Page"
+                >
+                  <FaArrowLeft aria-hidden="true" />
+                  <span>Voltar</span>
+                </Link>
+              )}
               <ThemeToggle compact />
               <Link to={topActionTo} className={styles.topAction}>
                 <span>{topActionLabel}</span>
-                {topActionIcon === "left" ? <FaArrowLeft aria-hidden="true" /> : <FaArrowRight aria-hidden="true" />}
+                {showTopActionIcon && (topActionIcon === "left" ? <FaArrowLeft aria-hidden="true" /> : <FaArrowRight aria-hidden="true" />)}
               </Link>
             </div>
           </header>

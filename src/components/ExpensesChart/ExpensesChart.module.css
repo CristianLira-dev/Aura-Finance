@@ -1,4 +1,6 @@
 .content {
+  width: 100%;
+  min-width: 0;
   color: var(--color-text);
 }
 
@@ -11,6 +13,9 @@
 }
 
 .chartContainer {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 24px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);

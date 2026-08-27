@@ -64,6 +64,8 @@ function Register() {
       topActionLabel="Entrar"
       topActionTo="/login"
       topActionIcon="left"
+      showBackAction={false}
+      showTopActionIcon={false}
     >
       <div className={styles.formIntro}>
         <p className={styles.formEyebrow}>COMECE COM CLAREZA</p>

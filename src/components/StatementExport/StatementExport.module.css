@@ -1,5 +1,7 @@
 .content {
-  width: min(100%, 1180px);
+  width: 100%;
+  min-width: 0;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 40px 36px 56px;
 }
@@ -48,6 +50,7 @@
 
 .cardHeader {
   display: flex;
+  min-width: 0;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
@@ -172,8 +175,21 @@
 }
 
 @media (max-width: 560px) {
+  .content {
+    padding: 22px 14px 34px;
+  }
+
+  .card,
+  .formatCard {
+    padding: 16px;
+  }
+
   .cardHeader {
     flex-direction: column;
+  }
+
+  .readOnlyBadge {
+    align-self: flex-start;
   }
 
   .dateGrid {

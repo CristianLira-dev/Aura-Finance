@@ -21,6 +21,7 @@
 .mainContent {
   box-sizing: border-box;
   width: calc(100% - var(--sidebar-width));
+  min-width: 0;
   height: 100vh;
   height: 100dvh;
   margin-left: var(--sidebar-width);
@@ -46,6 +47,12 @@
   border-radius: 999px;
   background: var(--color-border-strong);
   background-clip: padding-box;
+}
+
+.mainContent > * {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (max-width: 1100px) {

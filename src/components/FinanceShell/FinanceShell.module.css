@@ -142,15 +142,23 @@
   }
 
   .formHeader {
+    align-items: flex-start;
     padding: 22px 20px 0;
+  }
+
+  .headerActions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .formBody {
     padding: 44px 20px 36px;
   }
 
-  .topAction span {
-    display: none;
+  .topAction {
+    min-height: 32px;
+    padding: 7px 9px;
+    font-size: 0.68rem;
   }
 }
 

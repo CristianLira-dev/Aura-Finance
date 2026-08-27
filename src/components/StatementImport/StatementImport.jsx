@@ -310,13 +310,13 @@ function StatementImport({ onPreview, onConfirm }) {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.importId} className={`${!row.selected ? styles.rowDisabled : ""} ${row.isDuplicate ? styles.rowDuplicate : ""}`}>
-                  <td><input type="checkbox" aria-label={`Importar ${row.description}`} checked={row.selected} onChange={(event) => updateRow(row.importId, "selected", event.target.checked)} /></td>
-                  <td><DatePicker id={`import-date-${row.importId}`} value={row.date} onChange={(value) => updateRow(row.importId, "date", value)} /></td>
-                  <td><input className={styles.cellInput} type="text" value={row.description} maxLength={300} onChange={(event) => updateRow(row.importId, "description", event.target.value)} /></td>
-                  <td><CategoryCombobox id={`import-category-${row.importId}`} type={row.type} value={row.category} onChange={(value) => updateRow(row.importId, "category", value)} /></td>
-                  <td><CustomSelect id={`import-type-${row.importId}`} value={row.type} options={TYPE_OPTIONS} onChange={(value) => updateRow(row.importId, "type", value)} ariaLabelledBy={`import-type-label-${row.importId}`} /></td>
-                  <td><CurrencyInput className={styles.currencyInput} value={row.amount} onValueChange={(value) => updateRow(row.importId, "amount", value)} aria-label={`Valor de ${row.description}`} /></td>
-                  <td>{row.isDuplicate ? <span className={styles.duplicateBadge}><FaTriangleExclamation aria-hidden="true" /> Duplicata?</span> : row.aiNeedsReview ? <span className={styles.reviewBadge}><FaTriangleExclamation aria-hidden="true" /> Revisar IA</span> : <span className={styles.newBadge}><FaCheck aria-hidden="true" /> Novo</span>}</td>
+                  <td data-label="Importar"><input type="checkbox" aria-label={`Importar ${row.description}`} checked={row.selected} onChange={(event) => updateRow(row.importId, "selected", event.target.checked)} /></td>
+                  <td data-label="Data"><DatePicker id={`import-date-${row.importId}`} value={row.date} onChange={(value) => updateRow(row.importId, "date", value)} /></td>
+                  <td data-label="Descrição"><input className={styles.cellInput} type="text" value={row.description} maxLength={300} onChange={(event) => updateRow(row.importId, "description", event.target.value)} /></td>
+                  <td data-label="Categoria"><CategoryCombobox id={`import-category-${row.importId}`} type={row.type} value={row.category} onChange={(value) => updateRow(row.importId, "category", value)} /></td>
+                  <td data-label="Tipo"><CustomSelect id={`import-type-${row.importId}`} value={row.type} options={TYPE_OPTIONS} onChange={(value) => updateRow(row.importId, "type", value)} ariaLabelledBy={`import-type-label-${row.importId}`} /></td>
+                  <td data-label="Valor"><CurrencyInput className={styles.currencyInput} value={row.amount} onValueChange={(value) => updateRow(row.importId, "amount", value)} aria-label={`Valor de ${row.description}`} /></td>
+                  <td data-label="Status">{row.isDuplicate ? <span className={styles.duplicateBadge}><FaTriangleExclamation aria-hidden="true" /> Duplicata?</span> : row.aiNeedsReview ? <span className={styles.reviewBadge}><FaTriangleExclamation aria-hidden="true" /> Revisar IA</span> : <span className={styles.newBadge}><FaCheck aria-hidden="true" /> Novo</span>}</td>
                 </tr>
               ))}
             </tbody>
