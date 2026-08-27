@@ -6,6 +6,7 @@ import TransactionModal from "../components/TransactionModal/TransactionModal";
 import { useFeedback } from "../components/Feedback/FeedbackContext";
 import styles from "./aura.module.css";
 import { getApiBase } from "../lib/apiBase";
+import { clearRequestCache, fetchWithCache } from "../lib/requestCache";
 
 function Aura() {
   const navigate = useNavigate();
@@ -45,20 +46,28 @@ function Aura() {
       throw new Error("Usuário não autenticado.");
     }
 
-    const headers = new Headers(options.headers || {});
-    headers.set("Authorization", `Bearer ${token}`);
-    headers.set("Cache-Control", "no-cache");
-    headers.set("Pragma", "no-cache");
+    const { forceRefresh = false, ...fetchOptions } = options;
+    const method = String(fetchOptions.method || "GET").toUpperCase();
+    const request = () => {
+      const headers = new Headers(fetchOptions.headers || {});
+      headers.set("Authorization", `Bearer ${token}`);
+      headers.set("Cache-Control", "no-cache");
+      headers.set("Pragma", "no-cache");
 
-    const url = new URL(API_BASE + path, window.location.origin);
-    url.searchParams.set("_t", String(Date.now()));
+      const url = new URL(API_BASE + path, window.location.origin);
+      url.searchParams.set("_t", String(Date.now()));
 
-    return fetch(url.toString(), {
-      ...options,
-      headers,
-      credentials: "include",
-      cache: "no-store",
-    });
+      return fetch(url.toString(), {
+        ...fetchOptions,
+        headers,
+        credentials: "include",
+        cache: "no-store",
+      });
+    };
+
+    if (method !== "GET") return request();
+    const cacheScope = localStorage.getItem("authEmail") || "session";
+    return fetchWithCache(path, request, { force: forceRefresh, scope: cacheScope });
   };
 
   const checkEmailVerification = async () => {
@@ -83,6 +92,7 @@ function Aura() {
     });
     if (!approved) return;
 
+    clearRequestCache();
     localStorage.removeItem("authToken");
     localStorage.removeItem("authName");
     localStorage.removeItem("authEmail");
@@ -101,26 +111,26 @@ function Aura() {
     return payload;
   };
 
-  const fetchTransactions = async () => {
-    const response = await authFetch("/api/transactions");
+  const fetchTransactions = async ({ force = false } = {}) => {
+    const response = await authFetch("/api/transactions", { forceRefresh: force });
     const data = await readJsonOrError(response, "Falha ao carregar transações.");
     setTransactions(data);
   };
 
-  const fetchScheduledTransactions = async () => {
-    const response = await authFetch("/api/scheduled-transactions");
+  const fetchScheduledTransactions = async ({ force = false } = {}) => {
+    const response = await authFetch("/api/scheduled-transactions", { forceRefresh: force });
     const data = await readJsonOrError(response, "Falha ao carregar agendamentos.");
     setScheduledTransactions(data);
   };
 
-  const fetchInvestmentBoxes = async () => {
-    const response = await authFetch("/api/investment-boxes");
+  const fetchInvestmentBoxes = async ({ force = false } = {}) => {
+    const response = await authFetch("/api/investment-boxes", { forceRefresh: force });
     const data = await readJsonOrError(response, "Falha ao carregar caixinhas de investimento.");
     setInvestmentBoxes(data);
   };
 
-  const fetchActivityLog = async () => {
-    const response = await authFetch("/api/activity-logs");
+  const fetchActivityLog = async ({ force = false } = {}) => {
+    const response = await authFetch("/api/activity-logs", { forceRefresh: force });
     const data = await readJsonOrError(response, "Falha ao carregar o histórico de atividades.");
     setActivityLog(data);
   };
@@ -173,7 +183,8 @@ function Aura() {
       body: JSON.stringify(newTransaction),
     });
     await readJsonOrError(response, "Erro ao salvar transação.");
-    await fetchTransactions();
+    clearRequestCache("/api/transactions");
+    await fetchTransactions({ force: true });
   };
 
   const handleAddScheduledTransaction = async (newScheduled) => {
@@ -183,7 +194,8 @@ function Aura() {
       body: JSON.stringify(newScheduled),
     });
     await readJsonOrError(response, "Erro ao salvar agendamento.");
-    await fetchScheduledTransactions();
+    clearRequestCache("/api/scheduled-transactions");
+    await fetchScheduledTransactions({ force: true });
   };
 
   const handleUpdateScheduledTransaction = async (id, scheduledData) => {
@@ -193,7 +205,8 @@ function Aura() {
       body: JSON.stringify(scheduledData),
     });
     const payload = await readJsonOrError(response, "Erro ao atualizar agendamento.");
-    await fetchScheduledTransactions();
+    clearRequestCache("/api/scheduled-transactions");
+    await fetchScheduledTransactions({ force: true });
     return payload;
   };
 
@@ -204,7 +217,9 @@ function Aura() {
       body: JSON.stringify({ name, cdiPercent }),
     });
     await readJsonOrError(response, "Erro ao criar caixinha.");
-    await Promise.all([fetchInvestmentBoxes(), fetchActivityLog()]);
+    clearRequestCache("/api/investment-boxes");
+    clearRequestCache("/api/activity-logs");
+    await Promise.all([fetchInvestmentBoxes({ force: true }), fetchActivityLog({ force: true })]);
   };
 
   const handleTransferToBox = async ({ boxId, amount }) => {
@@ -219,7 +234,9 @@ function Aura() {
         body: JSON.stringify({ amount }),
       });
       await readJsonOrError(response, "Erro ao transferir para caixinha.");
-      await Promise.all([fetchInvestmentBoxes(), fetchActivityLog()]);
+      clearRequestCache("/api/investment-boxes");
+      clearRequestCache("/api/activity-logs");
+      await Promise.all([fetchInvestmentBoxes({ force: true }), fetchActivityLog({ force: true })]);
       return { success: true };
     } catch (error) {
       console.error(error);
@@ -243,7 +260,9 @@ function Aura() {
       body: JSON.stringify({ transactions: importedTransactions }),
     });
     const result = await readJsonOrError(response, "Não foi possível importar o extrato.");
-    await Promise.all([fetchTransactions(), fetchActivityLog()]);
+    clearRequestCache("/api/transactions");
+    clearRequestCache("/api/activity-logs");
+    await Promise.all([fetchTransactions({ force: true }), fetchActivityLog({ force: true })]);
     return result;
   };
 
@@ -274,7 +293,8 @@ function Aura() {
       const payload = await response.json().catch(() => ({}));
       throw new Error(payload.error || "Erro ao excluir transação.");
     }
-    await fetchTransactions();
+    clearRequestCache("/api/transactions");
+    await fetchTransactions({ force: true });
   };
 
   const handleUpdateTransaction = async (id, transactionData) => {
@@ -284,7 +304,8 @@ function Aura() {
       body: JSON.stringify(transactionData),
     });
     const payload = await readJsonOrError(response, "Erro ao atualizar transação.");
-    await fetchTransactions();
+    clearRequestCache("/api/transactions");
+    await fetchTransactions({ force: true });
     return payload;
   };
 
