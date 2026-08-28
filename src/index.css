@@ -34,6 +34,7 @@
   --radius-xl: 16px;
   --shadow-inset: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   --shadow-panel: 0 22px 55px rgba(0, 0, 0, 0.2);
+  --z-dropdown: 11000;
   --theme-transition: background-color 260ms ease, color 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
   font-family: var(--font-body);
   color: var(--color-text);

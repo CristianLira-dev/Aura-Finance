@@ -154,7 +154,7 @@
 
 .categoryCombobox {
   position: relative;
-  z-index: 3;
+  z-index: var(--z-dropdown);
 }
 
 .categoryInputShell {
@@ -207,6 +207,7 @@
 
 .categoryMenu {
   position: absolute;
+  z-index: var(--z-dropdown);
   top: calc(100% + 7px);
   right: 0;
   left: 0;
