@@ -8,6 +8,7 @@ import CategoryCombobox from "../CategoryCombobox/CategoryCombobox";
 import { getApiBase } from "../../lib/apiBase";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import DatePicker from "../DatePicker/DatePicker";
+import { translateErrorMessage } from "../../lib/errorMessages";
 
 const getToday = () => new Date().toISOString().split("T")[0];
 
@@ -127,7 +128,7 @@ function TransactionModal({
       });
       const parsed = await response.json().catch(() => ({}));
 
-      if (!response.ok) throw new Error(parsed.error || "Não foi possível interpretar o lançamento.");
+      if (!response.ok) throw new Error(translateErrorMessage(parsed.error, "Não foi possível interpretar o lançamento."));
       if (typeof onAddTransaction !== "function") throw new Error("O salvamento automático não está disponível neste contexto.");
 
       const aiTransaction = {
@@ -159,11 +160,11 @@ function TransactionModal({
       if (parsedWithAi) {
         notify({
           title: "A IA interpretou, mas não salvou",
-          message: error.message || "Revise os dados no formulário e tente salvar manualmente.",
+          message: translateErrorMessage(error, "Revise os dados no formulário e tente salvar manualmente."),
           variant: "error",
         });
       } else {
-        setAiError(error.message || "Não foi possível usar a IA agora.");
+        setAiError(translateErrorMessage(error, "Não foi possível usar a IA agora."));
       }
     } finally {
       submissionLockRef.current = false;
@@ -276,7 +277,7 @@ function TransactionModal({
         : scheduleType === "none"
           ? "Tente adicionar a transação novamente."
           : "Tente salvar o agendamento novamente.";
-      notify({ title, message: error.message || fallback, variant: "error" });
+      notify({ title, message: translateErrorMessage(error, fallback), variant: "error" });
     } finally {
       submissionLockRef.current = false;
       setIsSubmitting(false);
