@@ -3,6 +3,7 @@ import { FaFileAlt, FaFileCsv, FaFilePdf, FaShieldAlt } from "react-icons/fa";
 import { useFeedback } from "../Feedback/FeedbackContext";
 import styles from "./StatementExport.module.css";
 import DatePicker from "../DatePicker/DatePicker";
+import { translateErrorMessage } from "../../lib/errorMessages";
 
 function getInitialDateRange() {
   const today = new Date();
@@ -66,7 +67,7 @@ function StatementExport({ onExport }) {
     } catch (error) {
       notify({
         title: "Não foi possível exportar",
-        message: error.message || "Tente novamente em instantes.",
+        message: translateErrorMessage(error, "Tente novamente em instantes."),
         variant: "error",
       });
     } finally {
