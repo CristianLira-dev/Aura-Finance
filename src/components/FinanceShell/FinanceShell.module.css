@@ -149,7 +149,7 @@
     padding: 44px 20px 36px;
   }
 
-  .topAction span {
+  .topAction:not(.topActionTextOnly) span {
     display: none;
   }
 }

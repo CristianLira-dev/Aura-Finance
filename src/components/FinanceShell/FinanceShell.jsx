@@ -28,7 +28,10 @@ function FinanceShell({ children, visualMode = "login", topActionLabel, topActio
                 </Link>
               )}
               <ThemeToggle compact />
-              <Link to={topActionTo} className={styles.topAction}>
+              <Link
+                to={topActionTo}
+                className={`${styles.topAction} ${!showTopActionIcon ? styles.topActionTextOnly : ""}`}
+              >
                 <span>{topActionLabel}</span>
                 {showTopActionIcon && (topActionIcon === "left" ? <FaArrowLeft aria-hidden="true" /> : <FaArrowRight aria-hidden="true" />)}
               </Link>
