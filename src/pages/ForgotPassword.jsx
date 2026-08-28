@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import FinanceShell from "../components/FinanceShell/FinanceShell";
 import { getApiBase } from "../lib/apiBase";
 import styles from "./Auth.module.css";
+import { translateErrorMessage } from "../lib/errorMessages";
 
 function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -24,7 +25,7 @@ function ForgotPassword() {
       });
       const data = await response.json();
       if (!response.ok) {
-        setError(data.error || "Não foi possível solicitar a recuperação.");
+        setError(translateErrorMessage(data.error, "Não foi possível solicitar a recuperação."));
         return;
       }
       setMessage(data.message || "Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação.");
