@@ -51,7 +51,7 @@ body,
 
 @media (max-width: 420px) {
   body {
-    min-width: 320px;
+    min-width: 0;
   }
 
   #root :where(button, input, select, textarea) {
