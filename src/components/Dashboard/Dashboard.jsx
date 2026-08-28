@@ -65,6 +65,9 @@ function Dashboard({
   const upcomingScheduled = [...scheduledTransactions]
     .sort((first, second) => new Date(first.nextDate) - new Date(second.nextDate))
     .slice(0, 4);
+  const recentTransactions = [...transactions]
+    .sort((first, second) => new Date(second.date) - new Date(first.date))
+    .slice(0, 5);
 
   const handleEdit = (record, recordType) => {
     if (record?.id) onEditTransaction?.(record, recordType);
@@ -182,6 +185,64 @@ function Dashboard({
             )}
           </div>
         </div>
+        <section className={`${styles.tableCard} ${styles.recentTransactions}`}>
+          <div className={styles.tableHeader}>
+            <div>
+              <p>Movimentações</p>
+              <h2>Registros recentes</h2>
+            </div>
+            <span>{recentTransactions.length} itens</span>
+          </div>
+          {recentTransactions.length ? (
+            <div className={styles.tableScroll}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Descrição</th>
+                    <th>Data</th>
+                    <th>Tipo</th>
+                    <th>Valor</th>
+                    {onEditTransaction ? <th>Ações</th> : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentTransactions.map((transaction) => (
+                    <tr key={transaction.id}>
+                      <td>
+                        <strong>{transaction.description}</strong>
+                        <small>{transaction.category}</small>
+                      </td>
+                      <td>{date.format(new Date(`${transaction.date}T00:00:00`))}</td>
+                      <td>
+                        <span className={styles.status}>
+                          {transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}
+                        </span>
+                      </td>
+                      <td className={`${styles.amount} ${styles[transaction.type]}`} style={{ "--movement-color": movementColors[transaction.type] }}>
+                        {isPrivate ? privacyMask : currency.format(transaction.amount)}
+                      </td>
+                      {onEditTransaction ? (
+                        <td>
+                          <button
+                            type="button"
+                            className={styles.actionButton}
+                            onClick={() => handleEdit(transaction, "transacao")}
+                            aria-label={`Editar registro ${transaction.description}`}
+                            title="Editar registro"
+                          >
+                            <FaEdit />
+                          </button>
+                        </td>
+                      ) : null}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className={styles.empty}>Nenhum registro recente.</p>
+          )}
+        </section>
       </div>
     </section>
   );

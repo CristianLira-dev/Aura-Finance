@@ -159,6 +159,9 @@
 
 .categoryCombobox {
   position: relative;
+}
+
+.categoryComboboxOpen {
   z-index: var(--z-dropdown);
 }
 

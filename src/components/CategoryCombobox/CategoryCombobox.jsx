@@ -66,7 +66,10 @@ function CategoryCombobox({ id, ariaLabelledBy, type, value, onChange, disabled 
   };
 
   return (
-    <div ref={containerRef} className={styles.categoryCombobox}>
+    <div
+      ref={containerRef}
+      className={`${styles.categoryCombobox} ${isOpen ? styles.categoryComboboxOpen : ""}`}
+    >
       <div className={`${styles.categoryInputShell} ${isOpen ? styles.categoryInputShellOpen : ""}`}>
         <input
           id={inputId}

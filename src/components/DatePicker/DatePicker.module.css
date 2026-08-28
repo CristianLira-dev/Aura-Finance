@@ -1,6 +1,5 @@
 .container {
   position: relative;
-  z-index: var(--z-dropdown);
   width: 100%;
 }
 

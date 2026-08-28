@@ -213,6 +213,10 @@
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.recentTransactions {
+  display: block;
+}
+
 .chartContainer:hover,
 .tableCard:hover {
   border-color: var(--color-blue);
@@ -591,6 +595,10 @@ td small {
 
   .overview {
     grid-template-columns: 1fr;
+  }
+
+  .recentTransactions {
+    display: none;
   }
 
   .chartContainer {
