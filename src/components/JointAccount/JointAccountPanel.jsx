@@ -19,6 +19,7 @@ import TransactionModal from "../TransactionModal/TransactionModal";
 import styles from "./JointAccountPanel.module.css";
 import { asArray, FRIENDLY_MEMBER_ERROR, normalizeJointDetails, safeDisplayName } from "./jointAccountUtils";
 import { createIdempotencyKey } from "../../lib/idempotency";
+import { translateErrorMessage } from "../../lib/errorMessages";
 
 const formatCurrency = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
 const formatDate = (value) => {
@@ -108,7 +109,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
         debugJointAccount("accounts:json-error", { message: parseError?.message });
         return [];
       });
-      if (!response.ok) throw new Error(data.error || "Não foi possível carregar as contas conjuntas.");
+      if (!response.ok) throw new Error(translateErrorMessage(data.error, "Não foi possível carregar as contas conjuntas."));
       const normalizedAccounts = asArray(data).filter((account) => account.id);
       const nextAccountId = normalizedAccounts.find((account) => account.id === selectedAccountId)?.id || normalizedAccounts[0]?.id || "";
       debugJointAccount("accounts:success", { count: normalizedAccounts.length, nextAccountId: nextAccountId || null });
@@ -138,7 +139,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
         debugJointAccount("invitations:json-error", { message: parseError?.message });
         return [];
       });
-      if (!response.ok) throw new Error(data.error || "Não foi possível carregar os convites.");
+      if (!response.ok) throw new Error(translateErrorMessage(data.error, "Não foi possível carregar os convites."));
       const normalizedInvitations = asArray(data);
       debugJointAccount("invitations:success", { count: normalizedInvitations.length });
       setInvitations(normalizedInvitations);
@@ -174,7 +175,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
       });
       if (!response.ok) {
         console.error("[joint-account] Resposta da API com erro:", response.status, data);
-        throw new Error(data.error || FRIENDLY_MEMBER_ERROR);
+        throw new Error(translateErrorMessage(data.error, FRIENDLY_MEMBER_ERROR));
       }
       debugJointAccount("details:payload", { requestId, accountId, section, hasAccount: Boolean(data?.account), rawMembers: Array.isArray(data?.members) ? data.members.length : null, rawInvitations: Array.isArray(data?.invitations) ? data.invitations.length : null });
       const normalized = normalizeJointDetails(data);
@@ -277,7 +278,7 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
       try {
         const response = await authFetch(`/api/joint-accounts/search-users?q=${encodeURIComponent(query)}`);
         const data = await response.json().catch(() => []);
-        if (!response.ok) throw new Error(data.error || "Não foi possível pesquisar usuários.");
+        if (!response.ok) throw new Error(translateErrorMessage(data.error, "Não foi possível pesquisar usuários."));
         setUserResults(asArray(data));
       } catch (requestError) { console.error("[joint-account] Falha ao pesquisar usuários:", requestError); setUserResults([]); }
       finally { setIsSearchingUsers(false); }
@@ -290,36 +291,36 @@ function JointAccountPanelContent({ authFetch, initialSection = "overview", onSe
   const refreshCurrentAccount = async () => { await Promise.all([fetchAccounts(), fetchInvitations(), fetchDetails(selectedAccountId, activeSection, true)]); };
   const handleCreateAccount = async (event) => {
     event.preventDefault(); if (!accountName.trim()) return; setIsSubmitting(true);
-    try { const response = await authFetch("/api/joint-accounts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: accountName }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível criar a conta conjunta."); setAccountName(""); setIsCreateFormOpen(false); await fetchAccounts(); setSelectedAccountId(data.id); notify({ title: "Conta conjunta criada", message: "O espaço compartilhado já está pronto para receber membros.", variant: "success" }); }
+    try { const response = await authFetch("/api/joint-accounts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: accountName }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(translateErrorMessage(data.error, "Não foi possível criar a conta conjunta.")); setAccountName(""); setIsCreateFormOpen(false); await fetchAccounts(); setSelectedAccountId(data.id); notify({ title: "Conta conjunta criada", message: "O espaço compartilhado já está pronto para receber membros.", variant: "success" }); }
     catch (requestError) { notify({ title: "Não foi possível criar", message: requestError.message, variant: "error" }); }
     finally { setIsSubmitting(false); }
   };
   const handleInvite = async (event) => {
     event.preventDefault(); if (!selectedUser || !selectedAccountId) return; setIsSubmitting(true);
-    try { const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/invitations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: selectedUser.id }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível enviar o convite."); setSelectedUser(null); setUserQuery(""); setUserResults([]); setIsInviteFormOpen(false); try { await fetchInvitations(); setInvitationsError(""); } catch (refreshError) { console.error("[joint-account] Convite enviado, mas a lista não pôde ser atualizada:", refreshError); setInvitationsError("Convite enviado, mas não foi possível atualizar a lista. Tente novamente."); } notify({ title: "Convite enviado", message: "A pessoa convidada verá o convite ao entrar no AuraFinance.", variant: "success" }); }
+    try { const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/invitations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: selectedUser.id }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(translateErrorMessage(data.error, "Não foi possível enviar o convite.")); setSelectedUser(null); setUserQuery(""); setUserResults([]); setIsInviteFormOpen(false); try { await fetchInvitations(); setInvitationsError(""); } catch (refreshError) { console.error("[joint-account] Convite enviado, mas a lista não pôde ser atualizada:", refreshError); setInvitationsError("Convite enviado, mas não foi possível atualizar a lista. Tente novamente."); } notify({ title: "Convite enviado", message: "A pessoa convidada verá o convite ao entrar no AuraFinance.", variant: "success" }); }
     catch (requestError) { notify({ title: "Não foi possível convidar", message: requestError.message, variant: "error" }); }
     finally { setIsSubmitting(false); }
   };
   const handleInvitation = async (invitation, action) => {
-    try { const response = await authFetch(`/api/joint-invitations/${invitation.id}/${action}`, { method: "POST" }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível atualizar o convite."); await Promise.all([fetchAccounts(), fetchInvitations()]); if (action === "accept") setSelectedAccountId(invitation.jointAccountId); notify({ title: action === "accept" ? "Convite aceito" : "Convite recusado", message: action === "accept" ? "A conta conjunta já está disponível no seu painel." : "O convite foi recusado.", variant: "success" }); return data; }
+    try { const response = await authFetch(`/api/joint-invitations/${invitation.id}/${action}`, { method: "POST" }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(translateErrorMessage(data.error, "Não foi possível atualizar o convite.")); await Promise.all([fetchAccounts(), fetchInvitations()]); if (action === "accept") setSelectedAccountId(invitation.jointAccountId); notify({ title: action === "accept" ? "Convite aceito" : "Convite recusado", message: action === "accept" ? "A conta conjunta já está disponível no seu painel." : "O convite foi recusado.", variant: "success" }); return data; }
     catch (requestError) { console.error("[joint-account] Falha ao atualizar convite:", requestError); notify({ title: "Não foi possível atualizar o convite", message: "Tente novamente em instantes.", variant: "error" }); return null; }
   };
   const handleRemoveMember = async (member) => {
     const approved = await confirm({ title: "Remover membro?", message: `${member.name} perderá o acesso a esta conta conjunta, mas o histórico será preservado.`, confirmLabel: "Remover membro" });
     if (!approved) return;
-    try { const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/members/${member.userId}`, { method: "DELETE" }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível remover o membro."); await refreshCurrentAccount(); notify({ title: "Membro removido", message: "O acesso foi encerrado com segurança.", variant: "success" }); }
+    try { const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/members/${member.userId}`, { method: "DELETE" }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(translateErrorMessage(data.error, "Não foi possível remover o membro.")); await refreshCurrentAccount(); notify({ title: "Membro removido", message: "O acesso foi encerrado com segurança.", variant: "success" }); }
     catch (requestError) { notify({ title: "Não foi possível remover", message: requestError.message, variant: "error" }); }
   };
   const handleAddTransaction = async (transaction, { idempotencyKey } = {}) => {
-    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions`, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey || createIdempotencyKey("joint-transaction") }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível salvar a movimentação conjunta."); await fetchDetails(selectedAccountId, activeSection, true); return data;
+    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions`, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey || createIdempotencyKey("joint-transaction") }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(translateErrorMessage(data.error, "Não foi possível salvar a movimentação conjunta.")); await fetchDetails(selectedAccountId, activeSection, true); return data;
   };
   const handleUpdateTransaction = async (transactionId, transaction, { idempotencyKey } = {}) => {
-    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions/${transactionId}`, { method: "PATCH", headers: { "Content-Type": "application/json", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível atualizar a movimentação conjunta."); await fetchDetails(selectedAccountId, activeSection, true); return data;
+    const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions/${transactionId}`, { method: "PATCH", headers: { "Content-Type": "application/json", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) }, body: JSON.stringify(transaction) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(translateErrorMessage(data.error, "Não foi possível atualizar a movimentação conjunta.")); await fetchDetails(selectedAccountId, activeSection, true); return data;
   };
   const handleDeleteTransaction = async (transaction) => {
     const approved = await confirm({ title: "Excluir movimentação?", message: `A movimentação “${transaction.description}” será removida da conta conjunta e registrada na auditoria.`, confirmLabel: "Excluir movimentação" });
     if (!approved) return;
-    try { const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions/${transaction.id}`, { method: "DELETE" }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Não foi possível excluir a movimentação."); await fetchDetails(selectedAccountId, activeSection, true); notify({ title: "Movimentação excluída", message: "A alteração foi registrada na atividade da conta.", variant: "success" }); }
+    try { const response = await authFetch(`/api/joint-accounts/${selectedAccountId}/transactions/${transaction.id}`, { method: "DELETE" }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(translateErrorMessage(data.error, "Não foi possível excluir a movimentação.")); await fetchDetails(selectedAccountId, activeSection, true); notify({ title: "Movimentação excluída", message: "A alteração foi registrada na atividade da conta.", variant: "success" }); }
     catch (requestError) { notify({ title: "Não foi possível excluir", message: requestError.message, variant: "error" }); }
   };
 
