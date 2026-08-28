@@ -7,6 +7,7 @@ import { useFeedback } from "../components/Feedback/FeedbackContext";
 import styles from "./aura.module.css";
 import { getApiBase } from "../lib/apiBase";
 import { clearRequestCache, fetchWithCache } from "../lib/requestCache";
+import { translateErrorMessage } from "../lib/errorMessages";
 
 function Aura() {
   const navigate = useNavigate();
@@ -99,7 +100,7 @@ function Aura() {
     }
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      throw new Error(data.error || "Não foi possível validar o e-mail.");
+      throw new Error(translateErrorMessage(data.error, "Não foi possível validar o e-mail."));
     }
     return false;
   };
@@ -275,7 +276,7 @@ function Aura() {
       return { success: true };
     } catch (error) {
       console.error(error);
-      return { error: error.message || "Erro ao transferir para a caixinha." };
+      return { error: translateErrorMessage(error, "Erro ao transferir para a caixinha." )};
     }
   };
 
