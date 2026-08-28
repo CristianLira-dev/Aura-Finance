@@ -59,7 +59,6 @@ export function AuraRecordsPage() {
 
 export function AuraIncomePage() { const { transactions } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="ENTRADAS" title="Receitas" description="Acompanhe suas fontes de renda e a evolução das entradas." /><IncomeChart transactions={transactions} /></section>; }
 export function AuraExpensesPage() { const { transactions } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="SAÍDAS" title="Despesas" description="Visualize a distribuição dos seus gastos e identifique oportunidades de organização." /><ExpensesChart transactions={transactions} /></section>; }
-export function AuraEvolutionPage() { const { transactions } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Evolução financeira" description="Observe como receitas, despesas e saldo acumulado se comportam ao longo do tempo." /><EvolutionChart transactions={transactions} /></section>; }
 export function AuraCategoriesPage() { const { transactions } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Categorias" description="Entenda quais categorias concentram seus gastos." /><ExpensesChart transactions={transactions} /></section>; }
 
 export function AuraInvestPage() {
