@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js";
 import { FaEdit, FaEye, FaEyeSlash } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
-import { useFeedback } from "../Feedback/FeedbackContext";
 import { usePrivacy } from "../Privacy/PrivacyContext";
 import { usePreferences } from "../Preferences/PreferencesContext";
 
@@ -23,15 +22,11 @@ function getTimeGreeting(date) {
 
 function Dashboard({
   transactions,
-  activityLog,
   totalInvested = 0,
   scheduledTransactions = [],
-  onDeleteTransaction,
-  onUpdateTransaction,
   onUpdateScheduledTransaction,
   onEditTransaction,
 }) {
-  const { notify } = useFeedback();
   const { isPrivate, privacyMask } = usePrivacy();
   const { movementColors } = usePreferences();
   const [currentTime, setCurrentTime] = useState(() => new Date());
@@ -66,14 +61,14 @@ function Dashboard({
     month: "short",
     year: "numeric",
   });
-  const currentPeriod = new Intl.DateTimeFormat("pt-BR", {
-    month: "short",
-    year: "numeric",
-  }).format(currentTime);
   const totalScheduled = scheduledTransactions.length;
   const upcomingScheduled = [...scheduledTransactions]
     .sort((first, second) => new Date(first.nextDate) - new Date(second.nextDate))
     .slice(0, 4);
+
+  const handleEdit = (record, recordType) => {
+    if (record?.id) onEditTransaction?.(record, recordType);
+  };
 
   const data = {
     labels: ["Receitas", "Despesas"],
@@ -87,18 +82,6 @@ function Dashboard({
   const options = {
     plugins: { legend: { position: "bottom", labels: { color: "#b9cde5" } } },
   };
-  const recordDetails = {
-    income: { label: "Receita", status: "Recebido", amountPrefix: "+" },
-    expense: { label: "Despesa", status: "Pago", amountPrefix: "-" },
-    investment: { label: "Investimento", status: "Aplicado", amountPrefix: "-" },
-    "investment-transfer": {
-      label: "Investimento",
-      status: "Transferido",
-      amountPrefix: "+",
-    },
-    "box-created": { label: "Caixinha", status: "Criada", amountPrefix: "" },
-  };
-
   function PrivacyToggle() {
     const { isPrivate, togglePrivacy } = usePrivacy();
     const label = isPrivate ? "Exibir valores" : "Ocultar valores";
