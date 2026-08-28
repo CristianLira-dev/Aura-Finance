@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import FinanceShell from "../components/FinanceShell/FinanceShell";
 import { getApiBase } from "../lib/apiBase";
 import styles from "./Auth.module.css";
+import { translateErrorMessage } from "../lib/errorMessages";
 
 function Login() {
   const navigate = useNavigate();
@@ -41,7 +42,7 @@ function Login() {
       }
 
       if (!response.ok) {
-        setError(data.error || "Não foi possível entrar na sua conta.");
+        setError(translateErrorMessage(data.error, "Não foi possível entrar na sua conta."));
         return;
       }
 
