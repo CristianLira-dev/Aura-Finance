@@ -67,9 +67,14 @@
 }
 
 .formGroup {
+  position: relative;
   display: grid;
   gap: 7px;
   margin-bottom: 16px;
+}
+
+.formGroup:focus-within {
+  z-index: var(--z-dropdown);
 }
 
 .formGroup label {

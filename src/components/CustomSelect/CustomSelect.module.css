@@ -3,6 +3,10 @@
   width: 100%;
 }
 
+.openContainer {
+  z-index: var(--z-dropdown);
+}
+
 .trigger {
   display: flex;
   width: 100%;

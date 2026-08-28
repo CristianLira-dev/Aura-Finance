@@ -89,7 +89,7 @@ function CustomSelect({
   };
 
   return (
-    <div ref={containerRef} className={styles.container}>
+    <div ref={containerRef} className={`${styles.container} ${isOpen ? styles.openContainer : ""}`}>
       <button
         id={selectId}
         type="button"
