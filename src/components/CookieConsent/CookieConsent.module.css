@@ -1,118 +1,18 @@
-.toast {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 1200;
-  display: flex;
-  width: min(520px, calc(100vw - 48px));
-  align-items: center;
-  gap: 14px;
-  padding: 16px 17px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 15px;
-  color: var(--color-text);
-  background: var(--color-surface-raised);
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22), var(--shadow-inset);
-  animation: cookieToastIn 220ms ease-out both;
-}
+undefined
 
-.icon {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid var(--color-accent-border);
-  border-radius: 10px;
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
-  font-size: 0.95rem;
-}
-
-.content {
-  min-width: 0;
-  flex: 1;
-}
-
-.content strong {
-  display: block;
-  color: var(--color-text-strong);
-  font-family: var(--font-display);
-  font-size: 0.82rem;
-  letter-spacing: -0.02em;
-}
-
-.content p {
-  margin: 4px 0 0;
-  color: var(--color-text-muted);
-  font-size: 0.72rem;
-  line-height: 1.45;
-}
-
-.acceptButton {
-  min-height: 34px;
-  flex: 0 0 auto;
-  padding: 8px 13px;
-  border: 1px solid var(--color-accent);
-  border-radius: 9px;
-  color: var(--color-accent-contrast);
-  background: var(--color-accent);
-  font-size: 0.72rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
-}
-
-.acceptButton:hover {
-  border-color: var(--color-accent-strong);
-  background: var(--color-accent-strong);
-  transform: translateY(-1px);
-}
-
-.acceptButton:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 3px;
-}
-
-.acceptButton:active {
-  transform: translateY(0) scale(0.98);
-}
-
-@keyframes cookieToastIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (max-width: 560px) {
+@media (max-width: 420px) {
   .toast {
-    right: 12px;
-    bottom: 12px;
-    width: calc(100vw - 24px);
-    align-items: flex-start;
-    gap: 10px;
-    padding: 14px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+    flex-wrap: wrap;
   }
 
-  .icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    font-size: 0.82rem;
-  }
-
-  .content p {
-    font-size: 0.68rem;
+  .content {
+    min-width: min(0, 100%);
   }
 
   .acceptButton {
-    min-height: 30px;
-    padding: 7px 10px;
-    font-size: 0.68rem;
+    width: 100%;
   }
 }
