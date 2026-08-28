@@ -63,6 +63,8 @@ O AuraFinance foi pensado para reduzir o trabalho manual de organização. Extra
 
 A pessoa mantém o controle sobre o que será salvo, podendo revisar categorias, datas, valores e possíveis duplicidades antes de concluir a operação.
 
+Quando a Ollama está configurada, o conteúdo textual do arquivo é enviado para uma análise semântica: a IA identifica movimentações mesmo quando o banco usa nomes de colunas diferentes, ordem de campos distinta, cabeçalhos ausentes ou texto convertido de PDF. O backend solicita uma lista estruturada de transações, valida cada data, valor, tipo e categoria e exibe o resultado na prévia editável. Se a IA estiver desativada ou não conseguir interpretar o arquivo, o parser local continua disponível como fallback para CSV, OFX e PDF com texto selecionável. Identificadores bancários, CPF, CNPJ e números longos são mascarados antes do envio ao provedor cloud.
+
 ### Exportação e portabilidade
 
 As informações financeiras podem ser utilizadas em diferentes contextos, permitindo que o usuário tenha mais liberdade para consultar, transportar e analisar seu histórico quando necessário.
@@ -123,7 +125,7 @@ Organize escolhas. Acompanhe o que importa. Planeje o próximo passo.
 
 O modal de novos lançamentos possui o modo **Adicionar com IA**. Ele envia uma descrição em linguagem natural ao backend, que interpreta o texto como receita, despesa ou investimento e, após uma resposta válida, registra automaticamente tipo, valor, descrição, categoria e data.
 
-A integração usa o Ollama no servidor. Em desenvolvimento local, é possível usar uma instância local com `OLLAMA_ENABLED=true` e `OLLAMA_MODEL=qwen3:4b`. Em produção, configure as variáveis no serviço backend do Render, nunca no frontend ou no Git:
+A integração usa o Ollama no servidor tanto para os registros em linguagem natural quanto para a análise semântica de extratos. Em desenvolvimento local, é possível usar uma instância local com `OLLAMA_ENABLED=true` e `OLLAMA_MODEL=qwen3:4b`. Em produção, configure as variáveis no serviço backend do Render, nunca no frontend ou no Git:
 
 ```env
 OLLAMA_ENABLED=true

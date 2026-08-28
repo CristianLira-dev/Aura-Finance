@@ -9,7 +9,7 @@ import {
 } from "./supabase.js";
 import { buildCsv, buildOfx, buildPdf } from "./statement-export.js";
 import { normalizeDescription, parseStatement, parseStatementPdf } from "./statement-import.js";
-import { enrichTransactionsWithOllama, parseTransactionWithOllama } from "./ollama.js";
+import { analyzeStatementWithOllama, parseTransactionWithOllama } from "./ollama.js";
 import { respondIdempotently } from "./idempotency.js";
 import { isEmailDeliveryConfigured } from "./email.js";
 import {
@@ -406,6 +406,8 @@ app.post("/api/statement/import/preview", authenticate, asyncRoute(async (req, r
   if (!["csv", "ofx", "pdf"].includes(format)) return res.status(400).json({ error: "Formato de extrato inválido. Use CSV, OFX ou PDF." });
 
   let parsed;
+  let deterministicError = null;
+  let aiSource = content;
   if (format === "pdf") {
     const base64Content = content.replace(/^data:application\/pdf;base64,/i, "").replace(/\s/g, "");
     if (!/^[A-Za-z0-9+/]*={0,2}$/.test(base64Content) || base64Content.length % 4 === 1) {
@@ -417,9 +419,27 @@ app.post("/api/statement/import/preview", authenticate, asyncRoute(async (req, r
     }
     if (pdfBuffer.length > MAX_STATEMENT_BYTES) return res.status(413).json({ error: "O arquivo excede o limite de 2 MB." });
     parsed = await parseStatementPdf(pdfBuffer);
+    aiSource = parsed.rawText || "";
   } else {
     if (Buffer.byteLength(content, "utf8") > MAX_STATEMENT_BYTES) return res.status(413).json({ error: "O arquivo excede o limite de 2 MB." });
-    parsed = parseStatement(content, format);
+    try {
+      parsed = parseStatement(content, format);
+    } catch (error) {
+      deterministicError = error;
+      parsed = { transactions: [], warnings: [error?.message || "O formato não foi reconhecido pelo parser local."] };
+    }
+  }
+
+  const aiResult = await analyzeStatementWithOllama(aiSource, format);
+  if (aiResult.transactions.length > 0) {
+    parsed = {
+      ...parsed,
+      transactions: aiResult.transactions,
+      warnings: aiResult.warnings || [],
+    };
+  } else if (parsed.transactions.length === 0) {
+    const errorMessage = aiResult.warnings?.[0] || deterministicError?.message || "Nenhuma transação válida foi encontrada no extrato.";
+    return res.status(422).json({ error: errorMessage, analysis: { provider: "ollama", enabled: aiResult.enabled, model: aiResult.model } });
   }
   const { data, error } = await getSupabaseAdmin()
     .from("transactions")
@@ -435,17 +455,9 @@ app.post("/api/statement/import/preview", authenticate, asyncRoute(async (req, r
     }),
     row.id,
   ]));
-  const categoryHints = Array.from(new Map((data || [])
-    .filter((row) => row.description && row.category)
-    .map((row) => [normalizeDescription(row.description), {
-      description: row.description,
-      category: row.category,
-      type: row.type,
-    }])).values());
-  const aiResult = await enrichTransactionsWithOllama(parsed.transactions, categoryHints);
   const parsedWarnings = [...(parsed.warnings || []), ...(aiResult.warnings || [])];
 
-  const transactions = aiResult.transactions.map((transaction, index) => {
+  const transactions = parsed.transactions.map((transaction, index) => {
     const key = statementTransactionKey(transaction);
     return {
       ...transaction,
@@ -464,7 +476,7 @@ app.post("/api/statement/import/preview", authenticate, asyncRoute(async (req, r
       provider: "ollama",
       enabled: aiResult.enabled,
       model: aiResult.model,
-      fallback: aiResult.warnings.length > 0,
+      fallback: aiResult.transactions.length === 0,
       needsReviewCount: transactions.filter((transaction) => transaction.aiNeedsReview).length,
     },
   });

@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, normalizeDescription, parseStatementAmount } from "./statement-import.js";
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, autoCategory, normalizeDescription, parseStatementAmount, parseStatementDate } from "./statement-import.js";
 
 const DEFAULT_LOCAL_URL = "http://127.0.0.1:11434";
 const DEFAULT_CLOUD_URL = "https://ollama.com";
@@ -19,6 +19,7 @@ const INVESTMENT_CATEGORIES = [
   "Outros",
 ];
 const REQUEST_TIMEOUT_MS = 30_000;
+const MAX_STATEMENT_SOURCE_LENGTH = 120_000;
 
 const TRANSACTION_PARSE_SCHEMA = {
   type: "object",
@@ -51,6 +52,34 @@ const AI_SCHEMA = {
           reason: { type: "string", maxLength: 240 },
         },
         required: ["index", "type", "category", "confidence", "needsReview", "reason"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["transactions"],
+  additionalProperties: false,
+};
+
+const STATEMENT_ANALYSIS_SCHEMA = {
+  type: "object",
+  properties: {
+    transactions: {
+      type: "array",
+      maxItems: 1000,
+      items: {
+        type: "object",
+        properties: {
+          date: { type: "string" },
+          amount: { type: ["number", "string"] },
+          description: { type: "string" },
+          type: { type: "string", enum: ["income", "expense", "investment"] },
+          category: { type: "string" },
+          externalId: { type: "string" },
+          confidence: { type: "number", minimum: 0, maximum: 1 },
+          needsReview: { type: "boolean" },
+          reason: { type: "string", maxLength: 240 },
+        },
+        required: ["date", "amount", "description", "type", "category", "confidence", "needsReview", "reason"],
         additionalProperties: false,
       },
     },
@@ -203,6 +232,138 @@ function applySuggestion(transaction, suggestion) {
   };
 }
 
+function redactStatementSource(source) {
+  return String(source || "")
+    .replace(/(<(?:ACCTID|ACCTKEY|BANKID|BRANCHID)>)[^<]*(<\/(?:ACCTID|ACCTKEY|BANKID|BRANCHID)>)/gi, "$1[dado omitido]$2")
+    .replace(/\b((?:cpf|cnpj|ag[êe]ncia|conta|cart[aã]o))\s*[:#-]?\s*[\d.\s/-]{5,}/gi, "$1: [dado omitido]")
+    .replace(/\b\d{11}\b/g, "[CPF omitido]")
+    .replace(/\b\d{14}\b/g, "[CNPJ omitido]")
+    .replace(/\b\d{12,19}\b/g, "[número omitido]");
+}
+
+function createStatementAnalysisPrompt(source, format) {
+  return [
+    "Analise o extrato financeiro entre os delimitadores e extraia todas as movimentações reais.",
+    "O arquivo pode ser CSV, OFX, PDF convertido em texto ou texto bancário sem cabeçalho padronizado.",
+    "Não dependa de nomes fixos de colunas: identifique semanticamente data, valor, descrição, tipo, categoria e identificador.",
+    "Ignore cabeçalhos, saldos, subtotais, totais, limites, tarifas informativas, números de conta e linhas que não sejam movimentações.",
+    "Não invente transações. Para cada movimentação, mantenha o valor absoluto positivo e use income para entrada, expense para saída e investment somente quando o próprio extrato indicar aplicação ou aporte.",
+    "Retorne amount como número JSON quando possível; se o formato exigir texto, inclua apenas o valor monetário original para validação posterior.",
+    "Converta datas brasileiras ou ISO para YYYY-MM-DD. Quando uma data não puder ser identificada, não inclua a linha.",
+    `Use somente estas categorias de receita: ${INCOME_CATEGORIES.join(", ")}.`,
+    `Use somente estas categorias de despesa: ${EXPENSE_CATEGORIES.join(", ")}.`,
+    `Use somente estas categorias de investimento: ${INVESTMENT_CATEGORIES.join(", ")}.`,
+    "Se a categoria ou tipo não puder ser determinado com segurança, use Outros e needsReview=true.",
+    `Formato informado: ${format}.`,
+    `<statement>\n${source}\n</statement>`,
+  ].join("\n");
+}
+
+function normalizeStatementAiTransaction(candidate, index) {
+  const type = normalizeTransactionType(candidate?.type ?? candidate?.tipo);
+  const amount = parseStatementAmount(candidate?.amount ?? candidate?.value ?? candidate?.valor);
+  const date = normalizeTransactionDate(candidate?.date ?? candidate?.data);
+  const description = String(candidate?.description ?? candidate?.descricao ?? candidate?.historico ?? "").trim().slice(0, 300);
+  const category = type
+    ? validCategory(candidate?.category ?? candidate?.categoria, type) || (type === "investment" ? "Outros" : autoCategory(description, type))
+    : null;
+  const confidence = normalizeConfidence(candidate?.confidence ?? candidate?.confianca);
+  const needsReview = Boolean(candidate?.needsReview ?? candidate?.revisar) || confidence < 0.72 || category === "Outros";
+
+  if (!type || !Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99 || !date || !description || !category) {
+    return { warning: `A IA ignorou a movimentação ${index + 1} por falta de data, valor, descrição ou tipo válido.` };
+  }
+
+  return {
+    transaction: {
+      date,
+      type,
+      amount: Number(Math.abs(amount).toFixed(2)),
+      description,
+      category,
+      externalId: String(candidate?.externalId ?? candidate?.id ?? candidate?.identificador ?? "").trim().slice(0, 120) || null,
+      aiConfidence: confidence,
+      aiNeedsReview: needsReview,
+      aiReason: String(candidate?.reason ?? candidate?.motivo ?? "").trim().slice(0, 240),
+    },
+  };
+}
+
+async function requestStatementAnalysis(source, format, config) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${config.baseUrl}/api/chat`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {}),
+      },
+      body: JSON.stringify({
+        model: config.model,
+        stream: false,
+        format: STATEMENT_ANALYSIS_SCHEMA,
+        options: { temperature: 0 },
+        messages: [
+          {
+            role: "system",
+            content: "Você é um analisador conservador de extratos. Retorne somente JSON válido conforme o schema e nunca invente movimentações.",
+          },
+          { role: "user", content: createStatementAnalysisPrompt(source, format) },
+        ],
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) throw createAiError(providerErrorMessage(response.status, config));
+    const payload = await response.json();
+    const content = payload?.message?.content;
+    if (typeof content !== "string" || !content.trim()) throw createAiError("O serviço de IA retornou uma resposta vazia.");
+    const parsed = parseModelJson(content);
+    if (!Array.isArray(parsed?.transactions)) throw createAiError("O serviço de IA retornou uma lista de transações inválida.");
+    return parsed.transactions;
+  } catch (error) {
+    if (error?.name === "AbortError") throw createAiError("O serviço de IA demorou demais para analisar o extrato.");
+    if (error?.statusCode) throw error;
+    throw createAiError("Não foi possível analisar o extrato com a IA.");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function analyzeStatementWithOllama(source, format = "unknown") {
+  const config = getOllamaConfig();
+  if (!config.enabled) return { transactions: [], enabled: false, model: config.model, warnings: [] };
+
+  const rawSource = String(source || "").trim();
+  if (!rawSource) return { transactions: [], enabled: true, model: config.model, warnings: ["O arquivo não possui texto suficiente para análise pela IA."] };
+
+  const limitedSource = rawSource.length > MAX_STATEMENT_SOURCE_LENGTH
+    ? `${rawSource.slice(0, 90_000)}\n[conteúdo intermediário omitido por limite de análise]\n${rawSource.slice(-30_000)}`
+    : rawSource;
+  const safeSource = redactStatementSource(limitedSource);
+
+  try {
+    const candidates = await requestStatementAnalysis(safeSource, format, config);
+    const warnings = [];
+    const transactions = [];
+    candidates.forEach((candidate, index) => {
+      const result = normalizeStatementAiTransaction(candidate, index);
+      if (result.transaction) transactions.push(result.transaction);
+      if (result.warning) warnings.push(result.warning);
+    });
+    if (transactions.length === 0) warnings.push("A IA não encontrou movimentações válidas no extrato.");
+    return { transactions, enabled: true, model: config.model, warnings };
+  } catch (error) {
+    return {
+      transactions: [],
+      enabled: true,
+      model: config.model,
+      warnings: [error?.message || "A análise do extrato pela IA falhou."],
+    };
+  }
+}
+
 function createTransactionParsePrompt(description) {
   const today = new Date().toISOString().slice(0, 10);
   return [
@@ -232,6 +393,8 @@ function validIsoDate(value) {
 
 function normalizeTransactionDate(value) {
   const rawDate = String(value || "").trim();
+  const parsedDate = parseStatementDate(rawDate);
+  if (parsedDate) return parsedDate;
   const isoDate = validIsoDate(rawDate);
   if (isoDate) return isoDate;
 
@@ -384,4 +547,4 @@ export async function enrichTransactionsWithOllama(transactions, categoryHints =
   };
 }
 
-export { AI_SCHEMA, TRANSACTION_PARSE_SCHEMA };
+export { AI_SCHEMA, STATEMENT_ANALYSIS_SCHEMA, TRANSACTION_PARSE_SCHEMA };

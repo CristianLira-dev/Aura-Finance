@@ -24,6 +24,7 @@ const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const TYPE_OPTIONS = [
   { value: "expense", label: "Despesa" },
   { value: "income", label: "Receita" },
+  { value: "investment", label: "Investimento" },
 ];
 
 function getFileFormat(file) {
@@ -64,12 +65,15 @@ function summarizeRows(rows) {
     if (row.type === "income") {
       summary.income += Number(row.amount) || 0;
       summary.incomeCount += 1;
+    } else if (row.type === "investment") {
+      summary.investment += Number(row.amount) || 0;
+      summary.investmentCount += 1;
     } else {
       summary.expense += Number(row.amount) || 0;
       summary.expenseCount += 1;
     }
     return summary;
-  }, { income: 0, expense: 0, incomeCount: 0, expenseCount: 0 });
+  }, { income: 0, expense: 0, investment: 0, incomeCount: 0, expenseCount: 0, investmentCount: 0 });
 }
 
 function StatementImport({ onPreview, onConfirm }) {
@@ -252,6 +256,11 @@ function StatementImport({ onPreview, onConfirm }) {
         <small>{summary.expenseCount} lançamento(s)</small>
       </div>
       <div className={styles.summaryItem}>
+        <span>Investimentos</span>
+        <strong>{formatCurrency(summary.investment)}</strong>
+        <small>{summary.investmentCount} lançamento(s)</small>
+      </div>
+      <div className={styles.summaryItem}>
         <span>Resultado líquido</span>
         <strong>{formatCurrency(summary.income - summary.expense)}</strong>
         <small>{duplicateCount ? `${duplicateCount} possível(is) duplicata(s)` : "Nenhuma duplicidade marcada"}</small>
@@ -276,7 +285,7 @@ function StatementImport({ onPreview, onConfirm }) {
       </div>
 
       {renderSummary()}
-      {analysis?.enabled ? (
+      {analysis?.enabled && !analysis?.fallback ? (
         <div className={styles.aiNotice} role="status">
           <FaRobot aria-hidden="true" />
           <div><strong>Análise Ollama aplicada</strong><span>{analysis.model} · {analysis.needsReviewCount || 0} registro(s) marcado(s) para revisão.</span></div>
@@ -284,7 +293,7 @@ function StatementImport({ onPreview, onConfirm }) {
       ) : (
         <div className={`${styles.aiNotice} ${styles.aiNoticeFallback}`} role="status">
           <FaRobot aria-hidden="true" />
-          <div><strong>Análise automática local</strong><span>A Ollama não está configurada; as categorias determinísticas continuam disponíveis.</span></div>
+          <div><strong>Análise automática local</strong><span>{analysis?.enabled ? "O Ollama não conseguiu extrair as movimentações; os dados locais foram usados para a prévia." : "A Ollama não está configurada; as categorias determinísticas continuam disponíveis."}</span></div>
         </div>
       )}
       {warnings.length > 0 && (

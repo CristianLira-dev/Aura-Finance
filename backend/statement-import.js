@@ -579,7 +579,14 @@ export async function parseStatementPdf(input) {
   const parser = new PDFParse({ data: buffer });
   try {
     const result = await parser.getText();
-    return parseStatementPdfText(result.text);
+    try {
+      return { ...parseStatementPdfText(result.text), rawText: result.text };
+    } catch (error) {
+      if (error?.code === "EMPTY_STATEMENT" && String(result.text || "").trim()) {
+        return { transactions: [], warnings: [error.message], rawText: result.text };
+      }
+      throw error;
+    }
   } catch (error) {
     if (error?.code === "EMPTY_STATEMENT") throw error;
     throw createImportError("Não foi possível ler o PDF. Use um extrato com texto selecionável e tente novamente.", "INVALID_PDF");

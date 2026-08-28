@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { enrichTransactionsWithOllama, isOllamaEnabled, parseTransactionWithOllama } from "../backend/ollama.js";
+import { analyzeStatementWithOllama, enrichTransactionsWithOllama, isOllamaEnabled, parseTransactionWithOllama } from "../backend/ollama.js";
 
 const originalEnvironment = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -251,5 +251,81 @@ describe("Ollama transaction enrichment", () => {
 
     const request = globalThis.fetch.mock.calls[0][1];
     expect(JSON.parse(request.body).model).toBe("gpt-oss:20b");
+  });
+});
+
+describe("Ollama statement analysis", () => {
+  it("extrai transações de colunas não padronizadas e normaliza os dados", async () => {
+    process.env.OLLAMA_ENABLED = "true";
+    process.env.OLLAMA_BASE_URL = "http://127.0.0.1:11434";
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        message: {
+          content: JSON.stringify({
+            transactions: [
+              {
+                date: "15/08/2026",
+                amount: 1234.56,
+                description: "PIX recebido de cliente",
+                type: "income",
+                category: "Vendas",
+                confidence: 0.91,
+                needsReview: false,
+                reason: "Entrada identificada pelo texto.",
+              },
+              {
+                date: "2026-08-16",
+                amount: 42.5,
+                description: "Compra no estabelecimento",
+                type: "expense",
+                category: "Outros",
+                confidence: 0.68,
+                needsReview: true,
+                reason: "Categoria sem evidência suficiente.",
+              },
+            ],
+          }),
+        },
+      }),
+    });
+
+    const result = await analyzeStatementWithOllama(
+      "Quando;Histórico bancário;Montante\\n15/08/2026;PIX recebido de cliente;1234,56\\n16/08/2026;Compra no estabelecimento;-42,50",
+      "csv",
+    );
+
+    expect(result.transactions).toHaveLength(2);
+    expect(result.transactions[0]).toMatchObject({ date: "2026-08-15", amount: 1234.56, type: "income", category: "Vendas" });
+    expect(result.transactions[1]).toMatchObject({ date: "2026-08-16", amount: 42.5, type: "expense", aiNeedsReview: true });
+    expect(JSON.parse(globalThis.fetch.mock.calls[0][1].body).messages[1].content).toContain("Histórico bancário");
+  });
+
+  it("mascara identificadores bancários antes de enviar o extrato ao provedor", async () => {
+    process.env.OLLAMA_ENABLED = "true";
+    process.env.OLLAMA_BASE_URL = "http://127.0.0.1:11434";
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ message: { content: JSON.stringify({ transactions: [] }) } }),
+    });
+
+    const result = await analyzeStatementWithOllama("Conta: 12345678\\nCPF: 12345678901\\nData;Valor\\n15/08/2026;-20", "csv");
+    const prompt = JSON.parse(globalThis.fetch.mock.calls[0][1].body).messages[1].content;
+
+    expect(result.transactions).toEqual([]);
+    expect(prompt).not.toContain("12345678");
+    expect(prompt).not.toContain("12345678901");
+    expect(prompt).toContain("dado omitido");
+  });
+
+  it("retorna warning e não quebra a prévia quando o provedor falha", async () => {
+    process.env.OLLAMA_ENABLED = "true";
+    process.env.OLLAMA_BASE_URL = "http://127.0.0.1:11434";
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error("offline"));
+
+    const result = await analyzeStatementWithOllama("Data incomum;Histórico;Montante\\n15/08/2026;Compra;10", "csv");
+
+    expect(result.transactions).toEqual([]);
+    expect(result.warnings[0]).toContain("Não foi possível analisar o extrato com a IA");
   });
 });
