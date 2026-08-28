@@ -9,7 +9,7 @@ undefined
   }
 
   .content {
-    min-width: min(0, 100%);
+    min-width: 0;
   }
 
   .acceptButton {
