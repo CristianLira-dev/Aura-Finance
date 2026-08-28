@@ -213,11 +213,6 @@ function EvolutionChart({ transactions }) {
   return (
     <section className={styles.content} aria-labelledby="evolution-title">
       <div className={styles.heading}>
-        <div>
-          <p className={styles.eyebrow}>Visão consolidada</p>
-          <h1 id="evolution-title">Evolução financeira</h1>
-          <p className={styles.description}>Acompanhe receitas, despesas e a evolução do saldo ao longo dos meses.</p>
-        </div>
         <div className={styles.balanceHighlight}>
           <span>Saldo atual</span>
           <strong className={currentBalance < 0 ? styles.negative : ""} style={{ "--movement-color": currentBalance < 0 ? movementColors.expense : movementColors.income }}>{isPrivate ? privacyMask : currencyFormatter.format(currentBalance)}</strong>
