@@ -7,6 +7,7 @@ import CurrencyInput from "../components/CurrencyInput/CurrencyInput";
 import DatePicker from "../components/DatePicker/DatePicker";
 import { getApiBase } from "../lib/apiBase";
 import styles from "./Auth.module.css";
+import { translateErrorMessage } from "../lib/errorMessages";
 
 const getToday = () => new Date().toISOString().split("T")[0];
 
@@ -68,7 +69,7 @@ function Records() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || "Não foi possível salvar o registro.");
+        setError(translateErrorMessage(data.error, "Não foi possível salvar o registro."));
         return;
       }
 
