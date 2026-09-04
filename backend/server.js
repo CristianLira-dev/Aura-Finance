@@ -147,6 +147,7 @@ function serializeScheduledTransaction(row) {
     category: row.category,
     nextDate: row.next_date,
     recurrence: row.recurrence,
+    debitsCount: Number(row.debits_count || 0),
     createdAt: row.created_at,
   };
 }

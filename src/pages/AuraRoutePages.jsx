@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { FaArrowUp, FaCalendarAlt, FaChartLine, FaFileAlt, FaPlus, FaShieldAlt } from "react-icons/fa";
+import { FaArrowUp, FaChartLine, FaFileAlt, FaPlus, FaShieldAlt } from "react-icons/fa";
 import Dashboard from "../components/Dashboard/Dashboard";
 import ExpensesChart from "../components/ExpensesChart/ExpensesChart";
 import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
@@ -52,7 +52,42 @@ export function AuraRecordsPage() {
         <div className={styles.cardHeading}><div><p className={styles.eyebrow}>MOVIMENTAÇÕES</p><h2>Registros financeiros</h2></div><span className={styles.counter}>{records.length} registros</span></div>
         {records.length ? <div className={styles.tableWrap}><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Tipo</th><th>Valor</th><th>Ações</th></tr></thead><tbody>{records.map((transaction) => <tr key={transaction.id}><td data-label="Descrição"><strong>{transaction.description || "Movimentação"}</strong></td><td data-label="Categoria">{transaction.category || "Sem categoria"}</td><td data-label="Data">{formatDate(transaction.date)}</td><td data-label="Tipo"><span className={`${styles.typeBadge} ${styles[transaction.type]}`}>{transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}</span></td><td data-label="Valor" className={styles.amount}>{transaction.type === "expense" ? "−" : "+"}{formatCurrency(transaction.amount)}</td><td data-label="Ações"><div className={styles.rowActions}><button type="button" className={styles.textAction} onClick={() => onEditTransaction(transaction, "transacao")}>Editar</button><button type="button" className={styles.deleteAction} onClick={() => onDeleteTransaction(transaction.id)}>Excluir</button></div></td></tr>)}</tbody></table></div> : <div className={styles.emptyState}><FaFileAlt /><strong>Nenhum registro encontrado</strong><p>Crie seu primeiro lançamento para começar a acompanhar sua vida financeira.</p><button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Adicionar registro</button></div>}
       </section>
-      {scheduledTransactions.length ? <section className={styles.infoCard}><FaCalendarAlt /><div><strong>{scheduledTransactions.length} lançamento(s) programado(s)</strong><p>Os agendamentos continuam disponíveis no dashboard e no fluxo de edição.</p></div></section> : null}
+      {scheduledTransactions.length ? (
+        <section className={styles.scheduledCard} aria-labelledby="scheduled-records-title">
+          <div className={styles.cardHeading}>
+            <div>
+              <p className={styles.eyebrow}>LANÇAMENTOS PROGRAMADOS</p>
+              <h2 id="scheduled-records-title">Detalhes dos agendamentos</h2>
+            </div>
+            <span className={styles.counter}>{scheduledTransactions.length} itens</span>
+          </div>
+          <div className={styles.scheduledList}>
+            {scheduledTransactions.map((item) => {
+              const typeLabel = item.type === "income" ? "Receita" : "Despesa";
+              const recurrenceLabel = item.recurrence === "monthly" ? "Mensal" : "Uma vez";
+              const debitsCount = Number.isFinite(Number(item.debitsCount)) ? Number(item.debitsCount) : 0;
+              return (
+                <article className={styles.scheduledItem} key={item.id}>
+                  <div className={styles.scheduledItemHeader}>
+                    <div className={styles.scheduledTitle}>
+                      <span>Nome / descrição</span>
+                      <h3>{item.description || "Lançamento programado"}</h3>
+                    </div>
+                    <span className={`${styles.typeBadge} ${styles[item.type]}`}>{typeLabel}</span>
+                  </div>
+                  <div className={styles.scheduledDetails}>
+                    <div><span>Valor</span><strong className={styles.amount}>{formatCurrency(item.amount)}</strong></div>
+                    <div><span>Categoria</span><strong>{item.category || "Sem categoria"}</strong></div>
+                    <div><span>Próximo débito</span><strong>{formatDate(item.nextDate)}</strong></div>
+                    <div><span>Recorrência</span><strong>{recurrenceLabel}</strong></div>
+                    <div><span>Débitos realizados</span><strong>{debitsCount} vez(es)</strong></div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
     </section>
   );
 }
