@@ -66,7 +66,7 @@ export function AuraInvestPage() {
   const { transactions } = useAuraContext();
   const investments = transactions.filter((transaction) => transaction.type === "investment");
   const total = investments.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
-  return <section className={styles.routePage}><RouteHeader eyebrow="INVESTIMENTOS" title="Visão de investimentos" description="Acompanhe a evolução das aplicações e o total direcionado para investimentos." /><div className={styles.metricGrid}><article><FaChartLine /><span>Total investido</span><strong>{formatCurrency(total)}</strong></article><article><FaArrowUp /><span>Movimentações</span><strong>{investments.length}</strong></article><article><FaShieldAlt /><span>Estratégia</span><strong>Diversificação</strong></article></div><EvolutionChart transactions={investments} /></section>;
+  return <section className={styles.routePage}><RouteHeader eyebrow="INVESTIMENTOS" title="Visão de investimentos" description="Acompanhe a evolução das aplicações e o total direcionado para investimentos." /><div className={styles.metricGrid}><article className={styles.metricInvested}><FaChartLine /><span>Total investido</span><strong>{formatCurrency(total)}</strong></article><article className={styles.metricMovements}><FaArrowUp /><span>Movimentações</span><strong>{investments.length}</strong></article><article className={styles.metricStrategy}><FaShieldAlt /><span>Estratégia</span><strong>Diversificação</strong></article></div><EvolutionChart transactions={investments} /></section>;
 }
 
 export function AuraBoxInvestPage() {
