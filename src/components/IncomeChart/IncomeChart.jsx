@@ -30,7 +30,7 @@ function IncomeChart({ transactions }) {
     labels: categories,
     datasets: [
       {
-        label: "Receitas por Categoria",
+        label: "Receitas",
         data: amounts,
         backgroundColor: withAlpha(movementColors.income, 0.58),
         borderColor: movementColors.income,
@@ -62,7 +62,6 @@ function IncomeChart({ transactions }) {
   };
   return (
     <section className={styles.content}>
-      <h1>Receitas por categoria</h1>
       <div className={styles.chartContainer}>
         <Bar data={data} options={options} />
       </div>

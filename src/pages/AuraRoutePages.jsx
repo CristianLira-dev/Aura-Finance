@@ -71,7 +71,7 @@ export function AuraInvestPage() {
 
 export function AuraBoxInvestPage() {
   const { investmentBoxes, availableBalance, onCreateBox, onTransfer } = useAuraContext();
-  return <section className={styles.routePage}><RouteHeader eyebrow="BOXINVEST" title="Carteira de investimentos" description="Gerencie suas caixinhas e acompanhe o planejamento do seu patrimônio." /><InvestmentBoxes boxes={investmentBoxes} availableBalance={availableBalance} onCreateBox={onCreateBox} onTransfer={onTransfer} /></section>;
+  return <section className={styles.routePage}><RouteHeader eyebrow="CAIXINHAS" title="Caixinhas" /><InvestmentBoxes boxes={investmentBoxes} availableBalance={availableBalance} onCreateBox={onCreateBox} onTransfer={onTransfer} /></section>;
 }
 export function AuraStatementPage() { const { onExportStatement } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="DOCUMENTOS" title="Extrato" description="Exporte seu histórico financeiro em PDF, CSV ou OFX." /><StatementExport onExport={onExportStatement} /></section>; }
 export function AuraImportPage() { const { onImportPreview, onImportConfirm } = useAuraContext(); return <section className={styles.routePage}><RouteHeader eyebrow="IMPORTAÇÃO" title="Importar extrato" description="Analise um arquivo bancário, revise os lançamentos e confirme a importação." /><StatementImport onPreview={onImportPreview} onConfirm={onImportConfirm} /></section>; }

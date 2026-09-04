@@ -23,7 +23,7 @@ const menuItems = [
   { id: "expenses", label: "Despesas", path: "/aura/despesas", icon: <FaMoneyBillWave /> },
   { id: "income", label: "Receitas", path: "/aura/receitas", icon: <FaWallet /> },
   { id: "invest", label: "Investimentos", path: "/aura/invest", icon: <FaChartLine /> },
-  { id: "boxinvest", label: "BoxInvest", path: "/aura/boxinvest", icon: <FaPiggyBank /> },
+  { id: "boxinvest", label: "Caixinhas", path: "/aura/boxinvest", icon: <FaPiggyBank /> },
   { id: "joint-account", label: "Conta conjunta", path: "/aura/contaconjunta", icon: <FaUsers /> },
   { id: "evolution", label: "Evolução", path: "/aura/evolucao", icon: <FaChartPie /> },
   { id: "statement", label: "Extrato", path: "/aura/extrato", icon: <FaFileAlt /> },
@@ -33,7 +33,7 @@ const menuItems = [
 const mobileItems = [
   { id: "dashboard", label: "Início", path: "/aura", icon: <FaHome /> },
   { id: "records", label: "Registros", path: "/aura/registros", icon: <FaFileAlt /> },
-  { id: "boxinvest", label: "Planejamento", path: "/aura/boxinvest", icon: <FaPiggyBank /> },
+  { id: "boxinvest", label: "Caixinhas", path: "/aura/boxinvest", icon: <FaPiggyBank /> },
   { id: "evolution", label: "Relatórios", path: "/aura/evolucao", icon: <FaChartPie /> },
   { id: "settings", label: "Mais", icon: <FaEllipsisH /> },
 ];
