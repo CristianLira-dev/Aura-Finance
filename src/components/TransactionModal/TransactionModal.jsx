@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MdClose } from "react-icons/md";
 import styles from "./TransactionModal.module.css";
 import { useFeedback } from "../Feedback/FeedbackContext";
@@ -37,6 +37,7 @@ function TransactionModal({
   onUpdateScheduledTransaction,
   transaction = null,
   allowScheduling = true,
+  initialType = "expense",
 }) {
   const { notify } = useFeedback();
   const [mode, setMode] = useState("manual");
@@ -58,6 +59,20 @@ function TransactionModal({
   const isEditing = Boolean(transaction);
   const isEditingScheduled = isEditing && Boolean(transaction?.nextDate);
 
+  const resetForm = useCallback((nextType = initialType) => {
+    setType(nextType);
+    setAmount("");
+    setDescription("");
+    setCategory("");
+    setNotes("");
+    setDate(getToday());
+    setScheduleType("none");
+    setNextDate(getToday());
+    setRecurrence("one-time");
+    setAiDescription("");
+    setAiError("");
+  }, [initialType]);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -75,22 +90,8 @@ function TransactionModal({
       return;
     }
 
-    resetForm();
-  }, [isOpen, transaction]);
-
-  const resetForm = () => {
-    setType("expense");
-    setAmount("");
-    setDescription("");
-    setCategory("");
-    setNotes("");
-    setDate(getToday());
-    setScheduleType("none");
-    setNextDate(getToday());
-    setRecurrence("one-time");
-    setAiDescription("");
-    setAiError("");
-  };
+    resetForm(initialType);
+  }, [initialType, isOpen, resetForm, transaction]);
 
   useEffect(() => {
     if (type === "investment") setScheduleType("none");

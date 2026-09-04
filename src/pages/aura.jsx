@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Outlet, useNavigate, useParams } from "react-router-dom";
+import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar/Sidebar";
 import FloatingButton from "../components/FloatingButton/FloatingButton";
 import TransactionModal from "../components/TransactionModal/TransactionModal";
@@ -10,6 +10,7 @@ import { clearRequestCache, fetchWithCache } from "../lib/requestCache";
 import { translateErrorMessage } from "../lib/errorMessages";
 
 function Aura() {
+  const location = useLocation();
   const navigate = useNavigate();
   const { confirm, notify } = useFeedback();
   const { recordType, id } = useParams();
@@ -394,6 +395,7 @@ function Aura() {
         onClose={() => setModalOpen(false)}
         onAddTransaction={handleAddTransaction}
         onAddScheduledTransaction={handleAddScheduledTransaction}
+        initialType={location.pathname === "/aura/receitas" ? "income" : "expense"}
       />
       <TransactionModal
         isOpen={Boolean(editingTransaction)}
