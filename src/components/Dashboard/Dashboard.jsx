@@ -88,7 +88,6 @@ function Dashboard({
     }],
   };
   const options = {
-    animation: { duration: 2000, easing: "easeOutQuart" },
     plugins: { legend: { position: "bottom", labels: { color: "#b9cde5" } } },
   };
   function PrivacyToggle() {
