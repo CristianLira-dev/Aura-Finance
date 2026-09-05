@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import FinanceShell from "../components/FinanceShell/FinanceShell";
 import { useFeedback } from "../components/Feedback/FeedbackContext";
 import { getApiBase } from "../lib/apiBase";
+import { inspectJwtAccessToken, storeAuthSession } from "../lib/authToken";
 import { translateErrorMessage } from "../lib/errorMessages";
 import { processScheduledTransactionsOnLogin } from "../lib/scheduledProcessing";
 import styles from "./Auth.module.css";
@@ -15,7 +16,9 @@ function Login() {
   const [email, setEmail] = useState(() => localStorage.getItem("authEmail") || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => location.state?.sessionExpired
+    ? "Sua sessão expirou. Entre novamente para continuar."
+    : "");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (event) => {
@@ -33,12 +36,19 @@ function Login() {
       const data = await response.json();
 
       if (response.status === 428 && data.requiresEmailVerification) {
+        const pendingInspection = inspectJwtAccessToken(data.pendingToken, { minValiditySeconds: 30 });
+        if (!pendingInspection.valid) {
+          setError("A sessão temporária de verificação é inválida ou expirou. Faça login novamente.");
+          return;
+        }
+
         try {
-          if (data.pendingToken) sessionStorage.setItem("authPendingVerificationToken", data.pendingToken);
+          sessionStorage.setItem("authPendingVerificationToken", pendingInspection.token);
           sessionStorage.setItem("authPendingVerificationName", data.name || email);
           sessionStorage.setItem("authPendingVerificationEmail", email);
         } catch {
-          // O fluxo continua disponível; o usuário poderá repetir o login se o armazenamento estiver bloqueado.
+          setError("Não foi possível preparar a verificação neste navegador. Habilite o armazenamento da sessão e tente novamente.");
+          return;
         }
         localStorage.setItem("authEmail", email);
         navigate(`/verify-email?email_client=${encodeURIComponent(email)}&purpose=periodic&return_to=/aura`, { replace: true });
@@ -50,11 +60,17 @@ function Login() {
         return;
       }
 
+      const tokenInspection = inspectJwtAccessToken(data.token, { minValiditySeconds: 60 });
+      if (!tokenInspection.valid) {
+        setError("O servidor retornou uma sessão inválida ou próxima da expiração. Entre novamente.");
+        return;
+      }
+
       let scheduledSummary;
       try {
         scheduledSummary = await processScheduledTransactionsOnLogin({
           apiBase,
-          token: data.token,
+          token: tokenInspection.token,
         });
       } catch (processingError) {
         setError(translateErrorMessage(
@@ -64,9 +80,11 @@ function Login() {
         return;
       }
 
-      localStorage.setItem("authToken", data.token);
-      localStorage.setItem("authName", data.name);
-      localStorage.setItem("authEmail", email);
+      storeAuthSession({
+        token: tokenInspection.token,
+        name: data.name,
+        email,
+      });
 
       if (scheduledSummary.processed > 0) {
         const movements = [];
