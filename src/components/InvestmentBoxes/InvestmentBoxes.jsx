@@ -4,6 +4,7 @@ import styles from "./InvestmentBoxes.module.css";
 import CustomSelect from "../CustomSelect/CustomSelect";
 import CurrencyInput from "../CurrencyInput/CurrencyInput";
 import { usePrivacy } from "../Privacy/PrivacyContext";
+import AnimatedNumber from "../AnimatedNumber/AnimatedNumber";
 import { createIdempotencyKey } from "../../lib/idempotency";
 
 const currency = new Intl.NumberFormat("pt-BR", {
@@ -85,6 +86,10 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
     }
   };
 
+  const animatedCurrency = (value) => (
+    <AnimatedNumber value={value} duration={2000} formatter={(current) => currency.format(current)} />
+  );
+
   return (
     <section className={styles.content}>
       <div className={styles.heading}>
@@ -98,7 +103,7 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
       <div className={styles.topGrid}>
         <div className={styles.balanceCard}>
           <span>Saldo disponível para transferir</span>
-          <strong>{isPrivate ? privacyMask : currency.format(availableBalance)}</strong>
+          <strong>{isPrivate ? privacyMask : animatedCurrency(availableBalance)}</strong>
           <small>Valores em caixinhas não são despesas.</small>
         </div>
         <form className={styles.formCard} onSubmit={handleCreate}>
@@ -135,9 +140,9 @@ function InvestmentBoxes({ boxes, availableBalance, onCreateBox, onTransfer }) {
                   <span className={styles.icon}><FaPiggyBank /></span>
                   <div>
                     <h3>{box.name}</h3>
-                    <p>{box.cdiPercent}% do CDI</p>
+                    <p><AnimatedNumber value={box.cdiPercent} duration={2000} round suffix="% do CDI" /></p>
                   </div>
-                  <strong>{isPrivate ? privacyMask : currency.format(box.amount)}</strong>
+                  <strong>{isPrivate ? privacyMask : animatedCurrency(box.amount)}</strong>
                 </article>
               ))}
             </div>
