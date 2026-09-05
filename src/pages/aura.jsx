@@ -20,6 +20,7 @@ function Aura() {
   const [investmentBoxes, setInvestmentBoxes] = useState([]);
   const [activityLog, setActivityLog] = useState([]);
   const [isModalOpen, setModalOpen] = useState(false);
+  const [isDataLoading, setIsDataLoading] = useState(true);
   const sessionExpiryHandledRef = useRef(false);
 
   useEffect(() => {
@@ -158,8 +159,12 @@ function Aura() {
   };
 
   useEffect(() => {
-    if (!getAuthToken()) return;
+    if (!getAuthToken()) {
+      setIsDataLoading(false);
+      return;
+    }
 
+    setIsDataLoading(true);
     checkEmailVerification()
       .then((required) => {
         if (required) return null;
@@ -170,7 +175,8 @@ function Aura() {
           fetchActivityLog(),
         ]);
       })
-      .catch((error) => console.error(error));
+      .catch((error) => console.error(error))
+      .finally(() => setIsDataLoading(false));
     // A carga inicial é intencionalmente executada apenas ao montar o painel.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -378,6 +384,7 @@ function Aura() {
     activityLog,
     totalInvested,
     scheduledTransactions,
+    isLoading: isDataLoading,
     onDeleteTransaction: handleDeleteTransaction,
     onUpdateTransaction: handleUpdateTransaction,
     onUpdateScheduledTransaction: handleUpdateScheduledTransaction,
@@ -400,6 +407,7 @@ function Aura() {
           investmentBoxes,
           activityLog,
           availableBalance,
+          isDataLoading,
           dashboardProps,
           openTransactionModal: () => setModalOpen(true),
           onEditTransaction: openEditRoute,
