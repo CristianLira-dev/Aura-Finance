@@ -1,10 +1,16 @@
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   createCalendarDays,
   formatBrDate,
+  formatBrMonth,
   formatIsoDate,
+  formatIsoMonth,
   parseBrDate,
+  parseBrMonth,
   parseIsoDate,
+  parseIsoMonth,
 } from "../src/lib/date";
 import { calculateDatePickerPosition } from "../src/components/DatePicker/position";
 
@@ -12,6 +18,13 @@ describe("Date Picker utilities", () => {
   it("converte datas entre ISO e o formato brasileiro", () => {
     expect(formatBrDate("2026-08-16")).toBe("16/08/2026");
     expect(formatIsoDate(parseBrDate("16/08/2026"))).toBe("2026-08-16");
+  });
+
+  it("converte meses entre ISO e o formato brasileiro", () => {
+    expect(formatBrMonth("2026-09")).toBe("09/2026");
+    expect(formatIsoMonth(parseBrMonth("09/2026"))).toBe("2026-09");
+    expect(parseIsoMonth("2026-13")).toBeNull();
+    expect(parseBrMonth("00/2026")).toBeNull();
   });
 
   it("rejeita datas inexistentes e formatos incompletos", () => {
@@ -64,5 +77,15 @@ describe("Date Picker utilities", () => {
     expect(position.placement).toBe("below");
     expect(position.top).toBe(12);
     expect(position.top + position.maxHeight).toBeLessThanOrEqual(408);
+  });
+
+  it("usa o DatePicker customizado no campo de mês de início", () => {
+    const modalPath = fileURLToPath(new URL("../src/components/TransactionModal/TransactionModal.jsx", import.meta.url));
+    const source = fs.readFileSync(modalPath, "utf8");
+    const monthFieldIndex = source.indexOf('id="transaction-reference-month"');
+
+    expect(monthFieldIndex).toBeGreaterThan(-1);
+    expect(source.slice(monthFieldIndex, monthFieldIndex + 400)).toContain('selectionMode="month"');
+    expect(source).not.toContain('type="month"');
   });
 });
