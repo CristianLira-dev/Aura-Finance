@@ -138,7 +138,7 @@ function Dashboard({
         </div>
         <div className={`${styles.cardagendados} ${styles.scheduled}`}>
           <span>Programados</span>
-          <strong><AnimatedNumber value={totalScheduled} duration={2000} round /></strong>
+          <strong>{totalScheduled}</strong>
         </div>
         <div className={`${styles.cardsaldo} ${styles.balance}`} style={{ "--movement-color": movementColors.other }}>
           <span>Saldo</span>
@@ -151,7 +151,7 @@ function Dashboard({
           <div className={styles.scheduledPanel}>
             <div className={styles.scheduledHeader}>
               <p>Próximos lançamentos</p>
-              <span><AnimatedNumber value={upcomingScheduled.length} duration={2000} round /> itens</span>
+              <span>{upcomingScheduled.length} itens</span>
             </div>
             {upcomingScheduled.length ? (
               <ul className={styles.scheduledList}>
@@ -191,7 +191,7 @@ function Dashboard({
               <p>Movimentações</p>
               <h2>Registros recentes</h2>
             </div>
-            <span><AnimatedNumber value={recentTransactions.length} duration={2000} round /> itens</span>
+            <span>{recentTransactions.length} itens</span>
           </div>
           {recentTransactions.length ? (
             <div className={styles.tableScroll}>
@@ -219,7 +219,7 @@ function Dashboard({
                         </span>
                       </td>
                       <td className={`${styles.amount} ${styles[transaction.type]}`} style={{ "--movement-color": movementColors[transaction.type] }}>
-                        {isPrivate ? privacyMask : animatedCurrency(transaction.amount)}
+                        {isPrivate ? privacyMask : currency.format(transaction.amount)}
                       </td>
                       {onEditTransaction ? (
                         <td>
