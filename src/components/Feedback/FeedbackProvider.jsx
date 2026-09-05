@@ -20,18 +20,25 @@ function playNotificationTone(variant) {
     const context = new AudioContextClass();
     const oscillator = context.createOscillator();
     const gain = context.createGain();
-    const frequency = variant === "error" ? 220 : variant === "warning" ? 392 : 523;
+    const frequency = variant === "error"
+      ? 523
+      : variant === "warning"
+        ? 659
+        : variant === "success"
+          ? 988
+          : 784;
 
     oscillator.type = "sine";
     oscillator.frequency.setValueAtTime(frequency, context.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(frequency * 1.08, context.currentTime + 0.12);
     gain.gain.setValueAtTime(0.0001, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.045, context.currentTime + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.15);
+    gain.gain.exponentialRampToValueAtTime(0.11, context.currentTime + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.18);
 
     oscillator.connect(gain);
     gain.connect(context.destination);
     oscillator.start();
-    oscillator.stop(context.currentTime + 0.16);
+    oscillator.stop(context.currentTime + 0.19);
     oscillator.addEventListener("ended", () => context.close());
   } catch {
     // O aviso visual permanece disponível quando o navegador bloqueia o áudio.
