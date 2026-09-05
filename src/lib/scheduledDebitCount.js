@@ -28,6 +28,7 @@ export function countScheduledRealizedTransactions(schedule, transactions = []) 
   const automaticMarkerPrefix = scheduleId ? `${AUTO_SCHEDULE_PREFIX}:${scheduleId}:` : "";
 
   let automaticCount = 0;
+  let flexiblePaidCount = 0;
   let hasImmediateRecurringEntry = false;
 
   for (const transaction of Array.isArray(transactions) ? transactions : []) {
@@ -36,12 +37,22 @@ export function countScheduledRealizedTransactions(schedule, transactions = []) 
       automaticCount += 1;
       continue;
     }
+
+    if (
+      scheduleId
+      && String(transaction?.sourceScheduleId || "") === scheduleId
+      && String(transaction?.status || "PAID").toUpperCase() === "PAID"
+    ) {
+      flexiblePaidCount += 1;
+      continue;
+    }
+
     if (!hasImmediateRecurringEntry && matchesImmediateRecurringTransaction(schedule, transaction)) {
       hasImmediateRecurringEntry = true;
     }
   }
 
-  const observedCount = automaticCount + (hasImmediateRecurringEntry ? 1 : 0);
+  const observedCount = automaticCount + flexiblePaidCount + (hasImmediateRecurringEntry ? 1 : 0);
   return Math.max(persistedCount, observedCount);
 }
 
