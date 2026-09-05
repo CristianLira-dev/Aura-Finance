@@ -19,7 +19,7 @@ function signToken(overrides = {}) {
     iat: NOW_SECONDS - 10,
     exp: NOW_SECONDS + 3600,
     ...overrides,
-  }, TEST_SECRET, { algorithm: "HS256", noTimestamp: true });
+  }, TEST_SECRET, { algorithm: "HS256" });
 }
 
 function createStorage(initial = {}) {
