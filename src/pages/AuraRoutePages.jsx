@@ -9,7 +9,6 @@ import InvestmentBoxes from "../components/InvestmentBoxes/InvestmentBoxes";
 import JointAccountPanel from "../components/JointAccount/JointAccountPanel";
 import StatementExport from "../components/StatementExport/StatementExport";
 import StatementImport from "../components/StatementImport/StatementImport";
-import AnimatedNumber from "../components/AnimatedNumber/AnimatedNumber";
 import DataSkeleton from "../components/Loading/DataSkeleton";
 import { getApiBase } from "../lib/apiBase";
 import { countScheduledRealizedTransactions } from "../lib/scheduledDebitCount";
@@ -63,9 +62,9 @@ export function AuraRecordsPage() {
         {[{ id: "all", label: "Todos" }, { id: "income", label: "Receitas" }, { id: "expense", label: "Despesas" }, { id: "investment", label: "Investimentos" }].map((item) => <button key={item.id} type="button" className={filter === item.id ? styles.filterActive : styles.filterButton} onClick={() => setFilter(item.id)}>{item.label}</button>)}
       </div>
       <section className={styles.tableCard}>
-        <div className={styles.cardHeading}><div><p className={styles.eyebrow}>MOVIMENTAÇÕES</p><h2>Registros financeiros</h2></div><span className={styles.counter}><AnimatedNumber value={records.length} duration={2000} round suffix=" registros" /></span></div>
+        <div className={styles.cardHeading}><div><p className={styles.eyebrow}>MOVIMENTAÇÕES</p><h2>Registros financeiros</h2></div><span className={styles.counter}>{records.length} registros</span></div>
         {records.length ? <>
-          <div className={styles.tableWrap}><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Tipo</th><th>Valor</th><th>Ações</th></tr></thead><tbody>{visibleRecords.map((transaction) => <tr key={transaction.id}><td data-label="Descrição"><strong>{transaction.description || "Movimentação"}</strong></td><td data-label="Categoria">{transaction.category || "Sem categoria"}</td><td data-label="Data">{formatDate(transaction.date)}</td><td data-label="Tipo"><span className={`${styles.typeBadge} ${styles[transaction.type]}`}>{transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}</span></td><td data-label="Valor" className={styles.amount}><AnimatedNumber value={transaction.amount} duration={2000} prefix={transaction.type === "expense" ? "−" : "+"} formatter={formatCurrency} /></td><td data-label="Ações"><div className={styles.rowActions}><button type="button" className={styles.textAction} onClick={() => onEditTransaction(transaction, "transacao")}>Editar</button><button type="button" className={styles.deleteAction} onClick={() => onDeleteTransaction(transaction.id)}>Excluir</button></div></td></tr>)}</tbody></table></div>{visibleRecordsCount < records.length ? <button type="button" className={styles.loadMoreButton} onClick={() => setVisibleRecordsCount((current) => current + 10)}>Ver mais</button> : null}
+          <div className={styles.tableWrap}><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Tipo</th><th>Valor</th><th>Ações</th></tr></thead><tbody>{visibleRecords.map((transaction) => <tr key={transaction.id}><td data-label="Descrição"><strong>{transaction.description || "Movimentação"}</strong></td><td data-label="Categoria">{transaction.category || "Sem categoria"}</td><td data-label="Data">{formatDate(transaction.date)}</td><td data-label="Tipo"><span className={`${styles.typeBadge} ${styles[transaction.type]}`}>{transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}</span></td><td data-label="Valor" className={styles.amount}>{transaction.type === "expense" ? "−" : "+"}{formatCurrency(transaction.amount)}</td><td data-label="Ações"><div className={styles.rowActions}><button type="button" className={styles.textAction} onClick={() => onEditTransaction(transaction, "transacao")}>Editar</button><button type="button" className={styles.deleteAction} onClick={() => onDeleteTransaction(transaction.id)}>Excluir</button></div></td></tr>)}</tbody></table></div>{visibleRecordsCount < records.length ? <button type="button" className={styles.loadMoreButton} onClick={() => setVisibleRecordsCount((current) => current + 10)}>Ver mais</button> : null}
         </> : <div className={styles.emptyState}><FaFileAlt /><strong>Nenhum registro encontrado</strong><p>Crie seu primeiro lançamento para começar a acompanhar sua vida financeira.</p><button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Adicionar registro</button></div>}
       </section>
       {scheduledTransactions.length ? (
@@ -75,7 +74,7 @@ export function AuraRecordsPage() {
               <p className={styles.eyebrow}>LANÇAMENTOS PROGRAMADOS</p>
               <h2 id="scheduled-records-title">Detalhes dos agendamentos</h2>
             </div>
-            <span className={styles.counter}><AnimatedNumber value={scheduledTransactions.length} duration={2000} round suffix=" itens" /></span>
+            <span className={styles.counter}>{scheduledTransactions.length} itens</span>
           </div>
           <div className={styles.scheduledList}>
             {visibleScheduledTransactions.map((item) => {
@@ -100,11 +99,11 @@ export function AuraRecordsPage() {
                     </div>
                   </div>
                   <div className={styles.scheduledDetails}>
-                    <div><span>Valor</span><strong className={styles.amount}><AnimatedNumber value={item.amount} duration={2000} formatter={formatCurrency} /></strong></div>
+                    <div><span>Valor</span><strong className={styles.amount}>{formatCurrency(item.amount)}</strong></div>
                     <div><span>Categoria</span><strong>{item.category || "Sem categoria"}</strong></div>
                     <div><span>Próximo débito</span><strong>{formatDate(item.nextDate)}</strong></div>
                     <div><span>Recorrência</span><strong>{recurrenceLabel}</strong></div>
-                    <div><span>Débitos realizados</span><strong><AnimatedNumber value={debitsCount} duration={2000} round suffix=" vez(es)" /></strong></div>
+                    <div><span>Débitos realizados</span><strong>{debitsCount} vez(es)</strong></div>
                   </div>
                 </article>
               );
@@ -131,7 +130,7 @@ export function AuraInvestPage() {
   if (isDataLoading) return <DataSkeleton variant="chart" />;
   const investments = transactions.filter((transaction) => transaction.type === "investment");
   const total = investments.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
-  return <section className={styles.routePage}><RouteHeader eyebrow="INVESTIMENTOS" title="Visão de investimentos" description="Acompanhe a evolução das aplicações e o total direcionado para investimentos." /><div className={styles.metricGrid}><article className={styles.metricInvested}><FaChartLine /><span>Total investido</span><strong><AnimatedNumber value={total} duration={2000} formatter={formatCurrency} /></strong></article><article className={styles.metricMovements}><FaArrowUp /><span>Movimentações</span><strong><AnimatedNumber value={investments.length} duration={2000} round /></strong></article><article className={styles.metricStrategy}><FaShieldAlt /><span>Estratégia</span><strong>Diversificação</strong></article></div><EvolutionChart transactions={investments} /></section>;
+  return <section className={styles.routePage}><RouteHeader eyebrow="INVESTIMENTOS" title="Visão de investimentos" description="Acompanhe a evolução das aplicações e o total direcionado para investimentos." /><div className={styles.metricGrid}><article className={styles.metricInvested}><FaChartLine /><span>Total investido</span><strong>{formatCurrency(total)}</strong></article><article className={styles.metricMovements}><FaArrowUp /><span>Movimentações</span><strong>{investments.length}</strong></article><article className={styles.metricStrategy}><FaShieldAlt /><span>Estratégia</span><strong>Diversificação</strong></article></div><EvolutionChart transactions={investments} /></section>;
 }
 
 export function AuraBoxInvestPage() {
