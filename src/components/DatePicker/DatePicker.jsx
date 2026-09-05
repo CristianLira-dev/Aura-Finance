@@ -150,8 +150,10 @@ function DatePicker({
   const isAllowedDate = (date) => {
     if (!date) return false;
     const comparableDate = isMonthMode ? startOfMonth(date) : date;
-    if (minDate && comparableDate < startOfMonth(minDate)) return false;
-    if (maxDate && comparableDate > (isMonthMode ? startOfMonth(maxDate) : maxDate)) return false;
+    const minimumDate = minDate ? (isMonthMode ? startOfMonth(minDate) : minDate) : null;
+    const maximumDate = maxDate ? (isMonthMode ? startOfMonth(maxDate) : maxDate) : null;
+    if (minimumDate && comparableDate < minimumDate) return false;
+    if (maximumDate && comparableDate > maximumDate) return false;
     return true;
   };
 
