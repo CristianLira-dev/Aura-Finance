@@ -4,16 +4,26 @@ import { FaCalendarAlt, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import {
   createCalendarDays,
   formatBrDate,
+  formatBrMonth,
   formatIsoDate,
+  formatIsoMonth,
   formatMonthYear,
   isSameCalendarDate,
+  isSameCalendarMonth,
   parseBrDate,
+  parseBrMonth,
   parseIsoDate,
+  parseIsoMonth,
 } from "../../lib/date";
 import { calculateDatePickerPosition } from "./position";
 import styles from "./DatePicker.module.css";
 
 const weekDays = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const monthLabels = Array.from({ length: 12 }, (_, month) => (
+  new Intl.DateTimeFormat("pt-BR", { month: "short" })
+    .format(new Date(2026, month, 1))
+    .replace(".", "")
+));
 
 function startOfMonth(date) {
   return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -23,11 +33,15 @@ function shiftMonth(date, amount) {
   return new Date(date.getFullYear(), date.getMonth() + amount, 1);
 }
 
+function shiftYear(date, amount) {
+  return new Date(date.getFullYear() + amount, date.getMonth(), 1);
+}
+
 function getViewportSize() {
   const viewport = window.visualViewport;
   return {
     width: viewport?.width || document.documentElement.clientWidth || window.innerWidth,
-    height: viewport?.height || window.innerHeight,
+    height: viewport?.height || document.documentElement.clientHeight || window.innerHeight,
   };
 }
 
@@ -37,30 +51,50 @@ function DatePicker({
   onChange,
   min,
   max,
-  placeholder = "DD/MM/AAAA",
+  placeholder,
   ariaLabelledBy,
   disabled = false,
+  selectionMode = "date",
 }) {
   const generatedId = useId();
   const inputId = id || `date-picker-${generatedId}`;
   const containerRef = useRef(null);
   const calendarRef = useRef(null);
   const calendarInteractionRef = useRef(false);
-  const selectedDate = useMemo(() => parseIsoDate(value), [value]);
-  const minDate = useMemo(() => parseIsoDate(min), [min]);
-  const maxDate = useMemo(() => parseIsoDate(max), [max]);
+  const isMonthMode = selectionMode === "month";
+
+  const selectedDate = useMemo(
+    () => (isMonthMode ? parseIsoMonth(value) : parseIsoDate(value)),
+    [isMonthMode, value],
+  );
+  const minDate = useMemo(
+    () => (isMonthMode ? parseIsoMonth(String(min || "").slice(0, 7)) : parseIsoDate(min)),
+    [isMonthMode, min],
+  );
+  const maxDate = useMemo(
+    () => (isMonthMode ? parseIsoMonth(String(max || "").slice(0, 7)) : parseIsoDate(max)),
+    [isMonthMode, max],
+  );
+
+  const formatDisplayValue = (nextValue) => (
+    isMonthMode ? formatBrMonth(nextValue) : formatBrDate(nextValue)
+  );
+
   const [isOpen, setIsOpen] = useState(false);
-  const [draftValue, setDraftValue] = useState(formatBrDate(value));
+  const [draftValue, setDraftValue] = useState(() => formatDisplayValue(value));
   const [viewDate, setViewDate] = useState(() => startOfMonth(selectedDate || minDate || new Date()));
   const [error, setError] = useState("");
   const [calendarPosition, setCalendarPosition] = useState(null);
 
-  const calendarDays = useMemo(() => createCalendarDays(viewDate), [viewDate]);
+  const calendarDays = useMemo(
+    () => (isMonthMode ? [] : createCalendarDays(viewDate)),
+    [isMonthMode, viewDate],
+  );
 
   useEffect(() => {
-    setDraftValue(formatBrDate(value));
+    setDraftValue(isMonthMode ? formatBrMonth(value) : formatBrDate(value));
     if (!isOpen && selectedDate) setViewDate(startOfMonth(selectedDate));
-  }, [value, selectedDate, isOpen]);
+  }, [isMonthMode, value, selectedDate, isOpen]);
 
   useEffect(() => {
     const handlePointerDownOutside = (event) => {
@@ -111,12 +145,13 @@ function DatePicker({
       window.visualViewport?.removeEventListener("scroll", updatePosition);
       resizeObserver?.disconnect();
     };
-  }, [isOpen, viewDate, error, draftValue]);
+  }, [isOpen, viewDate, error, draftValue, isMonthMode]);
 
   const isAllowedDate = (date) => {
     if (!date) return false;
-    if (minDate && date < minDate) return false;
-    if (maxDate && date > maxDate) return false;
+    const comparableDate = isMonthMode ? startOfMonth(date) : date;
+    if (minDate && comparableDate < startOfMonth(minDate)) return false;
+    if (maxDate && comparableDate > (isMonthMode ? startOfMonth(maxDate) : maxDate)) return false;
     return true;
   };
 
@@ -128,25 +163,30 @@ function DatePicker({
 
   const selectDate = (date) => {
     if (!isAllowedDate(date)) {
-      setError("Escolha uma data dentro do período permitido.");
+      setError(isMonthMode
+        ? "Escolha um mês dentro do período permitido."
+        : "Escolha uma data dentro do período permitido.");
       return;
     }
 
-    onChange(formatIsoDate(date));
-    setDraftValue(formatBrDate(date));
+    const nextValue = isMonthMode ? formatIsoMonth(date) : formatIsoDate(date);
+    onChange(nextValue);
+    setDraftValue(isMonthMode ? formatBrMonth(date) : formatBrDate(date));
     setError("");
     closeCalendar();
   };
 
   const commitDraft = () => {
     if (!draftValue.trim()) {
-      setError("Informe uma data.");
+      setError(isMonthMode ? "Informe um mês." : "Informe uma data.");
       return;
     }
 
-    const parsedDate = parseBrDate(draftValue);
+    const parsedDate = isMonthMode ? parseBrMonth(draftValue) : parseBrDate(draftValue);
     if (!parsedDate) {
-      setError("Digite uma data válida no formato DD/MM/AAAA.");
+      setError(isMonthMode
+        ? "Digite um mês válido no formato MM/AAAA."
+        : "Digite uma data válida no formato DD/MM/AAAA.");
       return;
     }
 
@@ -154,28 +194,39 @@ function DatePicker({
   };
 
   const handleInputChange = (event) => {
-    const digits = event.target.value.replace(/\D/g, "").slice(0, 8);
+    const maxDigits = isMonthMode ? 6 : 8;
+    const digits = event.target.value.replace(/\D/g, "").slice(0, maxDigits);
     let formatted = digits;
-    if (digits.length > 2) formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
-    if (digits.length > 4) formatted = `${formatted.slice(0, 5)}/${formatted.slice(5)}`;
+
+    if (isMonthMode) {
+      if (digits.length > 2) formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    } else {
+      if (digits.length > 2) formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      if (digits.length > 4) formatted = `${formatted.slice(0, 5)}/${formatted.slice(5)}`;
+    }
 
     setDraftValue(formatted);
     setError("");
 
-    if (digits.length === 8) {
-      const parsedDate = parseBrDate(formatted);
+    if (digits.length === maxDigits) {
+      const parsedDate = isMonthMode ? parseBrMonth(formatted) : parseBrDate(formatted);
       if (!parsedDate) {
-        setError("Digite uma data válida no formato DD/MM/AAAA.");
+        setError(isMonthMode
+          ? "Digite um mês válido no formato MM/AAAA."
+          : "Digite uma data válida no formato DD/MM/AAAA.");
       } else if (!isAllowedDate(parsedDate)) {
-        setError("Escolha uma data dentro do período permitido.");
+        setError(isMonthMode
+          ? "Escolha um mês dentro do período permitido."
+          : "Escolha uma data dentro do período permitido.");
       }
     }
   };
 
   const handleInputKeyDown = (event) => {
+    const completeLength = isMonthMode ? 7 : 10;
     if (event.key === "ArrowDown" || event.key === "Enter") {
       event.preventDefault();
-      if (event.key === "Enter" && isOpen && draftValue.length === 10) {
+      if (event.key === "Enter" && isOpen && draftValue.length === completeLength) {
         commitDraft();
       } else {
         setIsOpen(true);
@@ -203,13 +254,16 @@ function DatePicker({
 
     window.setTimeout(() => {
       if (calendarInteractionRef.current || calendarRef.current?.contains(document.activeElement)) return;
-      if (draftValue.length === 10) commitDraft();
+      const completeLength = isMonthMode ? 7 : 10;
+      if (draftValue.length === completeLength) commitDraft();
     }, 0);
   };
 
-  const moveMonth = (amount) => {
+  const movePeriod = (amount) => {
     setCalendarPosition(null);
-    setViewDate((currentDate) => shiftMonth(currentDate, amount));
+    setViewDate((currentDate) => (
+      isMonthMode ? shiftYear(currentDate, amount) : shiftMonth(currentDate, amount)
+    ));
   };
 
   const today = useMemo(() => new Date(), []);
@@ -220,7 +274,7 @@ function DatePicker({
       id={`${inputId}-calendar`}
       className={styles.calendar}
       role="dialog"
-      aria-label="Calendário"
+      aria-label={isMonthMode ? "Seletor de mês" : "Calendário"}
       data-placement={calendarPosition?.placement || "below"}
       style={{
         top: `${calendarPosition?.top ?? 0}px`,
@@ -233,56 +287,96 @@ function DatePicker({
       onPointerUp={() => { calendarInteractionRef.current = false; }}
     >
       <div className={styles.calendarHeader}>
-        <button type="button" className={styles.navButton} onClick={() => moveMonth(-1)} aria-label="Mês anterior">
+        <button
+          type="button"
+          className={styles.navButton}
+          onClick={() => movePeriod(-1)}
+          aria-label={isMonthMode ? "Ano anterior" : "Mês anterior"}
+        >
           <FaChevronLeft aria-hidden="true" />
         </button>
         <div className={styles.monthLabel} aria-live="polite">
-          {formatMonthYear(viewDate)}
+          {isMonthMode ? viewDate.getFullYear() : formatMonthYear(viewDate)}
         </div>
-        <button type="button" className={styles.navButton} onClick={() => moveMonth(1)} aria-label="Próximo mês">
+        <button
+          type="button"
+          className={styles.navButton}
+          onClick={() => movePeriod(1)}
+          aria-label={isMonthMode ? "Próximo ano" : "Próximo mês"}
+        >
           <FaChevronRight aria-hidden="true" />
         </button>
       </div>
 
       <div className={styles.calendarToolbar}>
-        <span>Selecione uma data</span>
+        <span>{isMonthMode ? "Selecione um mês" : "Selecione uma data"}</span>
         <button type="button" className={styles.todayButton} onClick={() => selectDate(today)} disabled={!isAllowedDate(today)}>
-          Hoje
+          {isMonthMode ? "Este mês" : "Hoje"}
         </button>
       </div>
 
-      <div className={styles.weekdays} aria-hidden="true">
-        {weekDays.map((day) => <span key={day}>{day}</span>)}
-      </div>
+      {isMonthMode ? (
+        <div className={styles.monthsGrid} role="grid" aria-label={`Meses de ${viewDate.getFullYear()}`}>
+          {monthLabels.map((label, monthIndex) => {
+            const monthDate = new Date(viewDate.getFullYear(), monthIndex, 1);
+            const isSelected = isSameCalendarMonth(monthDate, selectedDate);
+            const isCurrentMonth = isSameCalendarMonth(monthDate, today);
+            const isDisabled = !isAllowedDate(monthDate);
+            return (
+              <button
+                key={`${viewDate.getFullYear()}-${monthIndex}`}
+                type="button"
+                role="gridcell"
+                aria-label={formatMonthYear(monthDate)}
+                aria-selected={isSelected}
+                disabled={isDisabled}
+                className={`${styles.monthButton} ${isSelected ? styles.selectedDay : ""} ${isCurrentMonth ? styles.today : ""}`}
+                onClick={() => selectDate(monthDate)}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          <div className={styles.weekdays} aria-hidden="true">
+            {weekDays.map((day) => <span key={day}>{day}</span>)}
+          </div>
 
-      <div className={styles.daysGrid} role="grid" aria-label={formatMonthYear(viewDate)}>
-        {calendarDays.map(({ date, outsideMonth }) => {
-          const isoDate = formatIsoDate(date);
-          const isSelected = isSameCalendarDate(date, selectedDate);
-          const isToday = isSameCalendarDate(date, today);
-          const isDisabled = !isAllowedDate(date);
-          return (
-            <button
-              key={isoDate}
-              type="button"
-              role="gridcell"
-              aria-label={formatBrDate(date)}
-              aria-selected={isSelected}
-              disabled={isDisabled}
-              className={`${styles.dayButton} ${outsideMonth ? styles.outsideMonth : ""} ${isSelected ? styles.selectedDay : ""} ${isToday ? styles.today : ""}`}
-              onClick={() => selectDate(date)}
-            >
-              {date.getDate()}
-            </button>
-          );
-        })}
-      </div>
+          <div className={styles.daysGrid} role="grid" aria-label={formatMonthYear(viewDate)}>
+            {calendarDays.map(({ date, outsideMonth }) => {
+              const isoDate = formatIsoDate(date);
+              const isSelected = isSameCalendarDate(date, selectedDate);
+              const isToday = isSameCalendarDate(date, today);
+              const isDisabled = !isAllowedDate(date);
+              return (
+                <button
+                  key={isoDate}
+                  type="button"
+                  role="gridcell"
+                  aria-label={formatBrDate(date)}
+                  aria-selected={isSelected}
+                  disabled={isDisabled}
+                  className={`${styles.dayButton} ${outsideMonth ? styles.outsideMonth : ""} ${isSelected ? styles.selectedDay : ""} ${isToday ? styles.today : ""}`}
+                  onClick={() => selectDate(date)}
+                >
+                  {date.getDate()}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   ) : null;
 
   return (
     <div ref={containerRef} className={styles.container}>
-      <div className={`${styles.inputShell} ${isOpen ? styles.inputShellOpen : ""} ${error ? styles.inputShellError : ""}`}>
+      <div
+        className={`${styles.inputShell} ${isOpen ? styles.inputShellOpen : ""} ${error ? styles.inputShellError : ""}`}
+        onClick={handleOpen}
+      >
         <input
           id={inputId}
           className={styles.input}
@@ -292,8 +386,8 @@ function DatePicker({
           value={draftValue}
           disabled={disabled}
           autoComplete="off"
-          placeholder={placeholder}
-          aria-label={ariaLabelledBy ? undefined : "Data"}
+          placeholder={placeholder || (isMonthMode ? "MM/AAAA" : "DD/MM/AAAA")}
+          aria-label={ariaLabelledBy ? undefined : (isMonthMode ? "Mês" : "Data")}
           aria-labelledby={ariaLabelledBy}
           aria-autocomplete="none"
           aria-expanded={isOpen}
