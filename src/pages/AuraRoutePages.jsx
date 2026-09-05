@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { FaArrowUp, FaChartLine, FaFileAlt, FaPlus, FaShieldAlt } from "react-icons/fa";
+import { FaArrowUp, FaChartLine, FaEdit, FaFileAlt, FaPlus, FaShieldAlt, FaTrash } from "react-icons/fa";
 import Dashboard from "../components/Dashboard/Dashboard";
 import ExpensesChart from "../components/ExpensesChart/ExpensesChart";
 import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
@@ -38,9 +38,15 @@ export function AuraDashboardPage() {
 }
 
 export function AuraRecordsPage() {
-  const { transactions, scheduledTransactions, onEditTransaction, onDeleteTransaction, openTransactionModal } = useAuraContext();
+  const { transactions, scheduledTransactions, onEditTransaction, onDeleteTransaction, onDeleteScheduledTransaction, openTransactionModal } = useAuraContext();
   const [filter, setFilter] = useState("all");
+  const [visibleScheduledCount, setVisibleScheduledCount] = useState(5);
   const records = useMemo(() => transactions.filter((transaction) => filter === "all" || transaction.type === filter), [transactions, filter]);
+  const visibleScheduledTransactions = scheduledTransactions.slice(0, visibleScheduledCount);
+
+  useEffect(() => {
+    setVisibleScheduledCount(5);
+  }, [scheduledTransactions.length]);
 
   return (
     <section className={styles.routePage}>
@@ -62,7 +68,7 @@ export function AuraRecordsPage() {
             <span className={styles.counter}>{scheduledTransactions.length} itens</span>
           </div>
           <div className={styles.scheduledList}>
-            {scheduledTransactions.map((item) => {
+            {visibleScheduledTransactions.map((item) => {
               const typeLabel = item.type === "income" ? "Receita" : "Despesa";
               const recurrenceLabel = item.recurrence === "monthly" ? "Mensal" : "Uma vez";
               const debitsCount = Number.isFinite(Number(item.debitsCount)) ? Number(item.debitsCount) : 0;
@@ -73,7 +79,15 @@ export function AuraRecordsPage() {
                       <span>Nome / descrição</span>
                       <h3>{item.description || "Lançamento programado"}</h3>
                     </div>
-                    <span className={`${styles.typeBadge} ${styles[item.type]}`}>{typeLabel}</span>
+                    <div className={styles.scheduledActions}>
+                      <span className={`${styles.typeBadge} ${styles[item.type]}`}>{typeLabel}</span>
+                      <button type="button" className={styles.scheduledAction} onClick={() => onEditTransaction(item, "agendamento")} aria-label={`Editar agendamento ${item.description || "programado"}`} title="Editar agendamento">
+                        <FaEdit aria-hidden="true" />
+                      </button>
+                      <button type="button" className={`${styles.scheduledAction} ${styles.scheduledDeleteAction}`} onClick={() => onDeleteScheduledTransaction?.(item.id)} aria-label={`Excluir agendamento ${item.description || "programado"}`} title="Excluir agendamento">
+                        <FaTrash aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                   <div className={styles.scheduledDetails}>
                     <div><span>Valor</span><strong className={styles.amount}>{formatCurrency(item.amount)}</strong></div>
@@ -86,6 +100,11 @@ export function AuraRecordsPage() {
               );
             })}
           </div>
+          {visibleScheduledCount < scheduledTransactions.length ? (
+            <button type="button" className={styles.loadMoreButton} onClick={() => setVisibleScheduledCount((current) => current + 10)}>
+              Ver mais
+            </button>
+          ) : null}
         </section>
       ) : null}
     </section>

@@ -226,6 +226,30 @@ function Aura() {
     await fetchScheduledTransactions({ force: true });
   };
 
+  const handleDeleteScheduledTransaction = async (id) => {
+    const scheduled = scheduledTransactions.find((item) => String(item.id) === String(id));
+    const approved = await confirm({
+      title: "Excluir lançamento programado?",
+      message: `O agendamento “${scheduled?.description || "Lançamento programado"}” será removido da sua agenda.`,
+      confirmLabel: "Excluir agendamento",
+    });
+    if (!approved) return false;
+
+    const response = await authFetch(`/api/scheduled-transactions/${id}`, { method: "DELETE" });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error || "Erro ao excluir agendamento.");
+    }
+    clearRequestCache("/api/scheduled-transactions");
+    await fetchScheduledTransactions({ force: true });
+    notify({
+      title: "Agendamento excluído",
+      message: "O lançamento programado foi removido com sucesso.",
+      variant: "success",
+    });
+    return true;
+  };
+
   const handleUpdateScheduledTransaction = async (id, scheduledData, { idempotencyKey } = {}) => {
     const response = await authFetch(`/api/scheduled-transactions/${id}`, {
       method: "PATCH",
@@ -382,6 +406,7 @@ function Aura() {
           onDeleteTransaction: handleDeleteTransaction,
           onUpdateTransaction: handleUpdateTransaction,
           onUpdateScheduledTransaction: handleUpdateScheduledTransaction,
+          onDeleteScheduledTransaction: handleDeleteScheduledTransaction,
           onCreateBox: handleCreateBox,
           onTransfer: handleTransferToBox,
           onImportPreview: handleImportPreview,

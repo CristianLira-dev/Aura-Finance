@@ -311,8 +311,43 @@
   font-size: 0.98rem;
 }
 
+.scheduledActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
 .scheduledItemHeader .typeBadge {
   flex: 0 0 auto;
+}
+
+.scheduledAction {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.scheduledAction:hover,
+.scheduledAction:focus-visible {
+  border-color: var(--color-accent-blue);
+  background: rgba(117, 170, 249, 0.12);
+  color: var(--color-accent-blue);
+}
+
+.scheduledDeleteAction:hover,
+.scheduledDeleteAction:focus-visible {
+  border-color: var(--color-danger);
+  background: rgba(230, 120, 114, 0.12);
+  color: var(--color-danger);
 }
 
 .scheduledDetails {
@@ -339,6 +374,31 @@
 .scheduledDetails .amount {
   color: var(--color-text) !important;
   font-family: var(--font-code);
+}
+
+.loadMoreButton {
+  display: block;
+  min-width: 140px;
+  margin: 16px auto 0;
+  padding: 10px 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.loadMoreButton:hover,
+.loadMoreButton:focus-visible {
+  border-color: var(--color-accent-blue);
+  background: rgba(117, 170, 249, 0.14);
+}
+
+.loadMoreButton:active {
+  transform: translateY(1px);
 }
 
 .metricGrid {
@@ -530,6 +590,12 @@
     gap: 10px;
   }
 
+  .scheduledActions {
+    align-self: stretch;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
   .scheduledItemHeader .typeBadge {
     align-self: flex-start;
   }
@@ -576,6 +642,11 @@
   .tableWrap .rowActions > * {
     flex: 1;
   }
+
+  .scheduledAction {
+    width: 34px;
+    height: 34px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -583,7 +654,9 @@
   .filterButton,
   .filterActive,
   .textAction,
-  .deleteAction {
+  .deleteAction,
+  .scheduledAction,
+  .loadMoreButton {
     transition: none;
   }
 }
