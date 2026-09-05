@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Aura from "./pages/aura";
 import Login from "./pages/Login";
@@ -25,11 +26,44 @@ import { PrivacyProvider } from "./components/Privacy/PrivacyProvider";
 import { ThemeProvider } from "./components/Theme/ThemeProvider";
 import { PreferencesProvider } from "./components/Preferences/PreferencesProvider";
 import CookieConsent from "./components/CookieConsent/CookieConsent";
+import { clearAuthSession, getStoredAuthInspection } from "./lib/authToken";
+
+const MAX_TIMEOUT_MS = 2_147_483_647;
 
 function RequireAuth({ children }) {
-  const token = localStorage.getItem("authToken");
   const location = useLocation();
-  return token ? children : <Navigate to="/login" replace state={{ from: location }} />;
+  const [, setSessionRevision] = useState(0);
+  const inspection = getStoredAuthInspection(localStorage, { clockToleranceSeconds: 0 });
+
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key === "authToken" || event.key === null) {
+        setSessionRevision((current) => current + 1);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
+
+  useEffect(() => {
+    if (!inspection.valid) {
+      clearAuthSession(localStorage, { preserveEmail: true });
+      return undefined;
+    }
+
+    const remaining = Math.max(0, inspection.expiresAt - Date.now());
+    const timeoutId = window.setTimeout(
+      () => setSessionRevision((current) => current + 1),
+      Math.min(remaining + 100, MAX_TIMEOUT_MS),
+    );
+
+    return () => window.clearTimeout(timeoutId);
+  }, [inspection.expiresAt, inspection.valid]);
+
+  return inspection.valid
+    ? children
+    : <Navigate to="/login" replace state={{ from: location, sessionExpired: inspection.reason === "expired" }} />;
 }
 
 function App() {
