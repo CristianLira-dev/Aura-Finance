@@ -40,13 +40,16 @@ export function AuraDashboardPage() {
 export function AuraRecordsPage() {
   const { transactions, scheduledTransactions, onEditTransaction, onDeleteTransaction, onDeleteScheduledTransaction, openTransactionModal } = useAuraContext();
   const [filter, setFilter] = useState("all");
+  const [visibleRecordsCount, setVisibleRecordsCount] = useState(5);
   const [visibleScheduledCount, setVisibleScheduledCount] = useState(5);
   const records = useMemo(() => transactions.filter((transaction) => filter === "all" || transaction.type === filter), [transactions, filter]);
+  const visibleRecords = records.slice(0, visibleRecordsCount);
   const visibleScheduledTransactions = scheduledTransactions.slice(0, visibleScheduledCount);
 
   useEffect(() => {
+    setVisibleRecordsCount(5);
     setVisibleScheduledCount(5);
-  }, [scheduledTransactions.length]);
+  }, [filter, scheduledTransactions.length, transactions.length]);
 
   return (
     <section className={styles.routePage}>
@@ -56,7 +59,9 @@ export function AuraRecordsPage() {
       </div>
       <section className={styles.tableCard}>
         <div className={styles.cardHeading}><div><p className={styles.eyebrow}>MOVIMENTAÇÕES</p><h2>Registros financeiros</h2></div><span className={styles.counter}>{records.length} registros</span></div>
-        {records.length ? <div className={styles.tableWrap}><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Tipo</th><th>Valor</th><th>Ações</th></tr></thead><tbody>{records.map((transaction) => <tr key={transaction.id}><td data-label="Descrição"><strong>{transaction.description || "Movimentação"}</strong></td><td data-label="Categoria">{transaction.category || "Sem categoria"}</td><td data-label="Data">{formatDate(transaction.date)}</td><td data-label="Tipo"><span className={`${styles.typeBadge} ${styles[transaction.type]}`}>{transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}</span></td><td data-label="Valor" className={styles.amount}>{transaction.type === "expense" ? "−" : "+"}{formatCurrency(transaction.amount)}</td><td data-label="Ações"><div className={styles.rowActions}><button type="button" className={styles.textAction} onClick={() => onEditTransaction(transaction, "transacao")}>Editar</button><button type="button" className={styles.deleteAction} onClick={() => onDeleteTransaction(transaction.id)}>Excluir</button></div></td></tr>)}</tbody></table></div> : <div className={styles.emptyState}><FaFileAlt /><strong>Nenhum registro encontrado</strong><p>Crie seu primeiro lançamento para começar a acompanhar sua vida financeira.</p><button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Adicionar registro</button></div>}
+        {records.length ? <>
+          <div className={styles.tableWrap}><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Tipo</th><th>Valor</th><th>Ações</th></tr></thead><tbody>{visibleRecords.map((transaction) => <tr key={transaction.id}><td data-label="Descrição"><strong>{transaction.description || "Movimentação"}</strong></td><td data-label="Categoria">{transaction.category || "Sem categoria"}</td><td data-label="Data">{formatDate(transaction.date)}</td><td data-label="Tipo"><span className={`${styles.typeBadge} ${styles[transaction.type]}`}>{transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}</span></td><td data-label="Valor" className={styles.amount}>{transaction.type === "expense" ? "−" : "+"}{formatCurrency(transaction.amount)}</td><td data-label="Ações"><div className={styles.rowActions}><button type="button" className={styles.textAction} onClick={() => onEditTransaction(transaction, "transacao")}>Editar</button><button type="button" className={styles.deleteAction} onClick={() => onDeleteTransaction(transaction.id)}>Excluir</button></div></td></tr>)}</tbody></table></div>{visibleRecordsCount < records.length ? <button type="button" className={styles.loadMoreButton} onClick={() => setVisibleRecordsCount((current) => current + 10)}>Ver mais</button> : null}
+        </> : <div className={styles.emptyState}><FaFileAlt /><strong>Nenhum registro encontrado</strong><p>Crie seu primeiro lançamento para começar a acompanhar sua vida financeira.</p><button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Adicionar registro</button></div>}
       </section>
       {scheduledTransactions.length ? (
         <section className={styles.scheduledCard} aria-labelledby="scheduled-records-title">
