@@ -75,7 +75,18 @@ function AnimatedNumber({
     : (round ? Math.round(displayValue) : displayValue).toLocaleString("pt-BR");
 
   return (
-    <span className={className} aria-label={finalLabel}>
+    <span
+      className={className}
+      aria-label={finalLabel}
+      style={{
+        color: "inherit",
+        fontFamily: "inherit",
+        fontSize: "inherit",
+        fontWeight: "inherit",
+        letterSpacing: "inherit",
+        lineHeight: "inherit",
+      }}
+    >
       {prefix}{renderedValue}{suffix}
     </span>
   );
