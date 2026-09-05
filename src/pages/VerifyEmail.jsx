@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import FinanceShell from "../components/FinanceShell/FinanceShell";
 import { getApiBase } from "../lib/apiBase";
+import { getStoredAuthInspection, inspectJwtAccessToken, storeAuthSession } from "../lib/authToken";
 import styles from "./Auth.module.css";
 import { translateErrorMessage } from "../lib/errorMessages";
 
@@ -17,6 +18,12 @@ function VerifyEmail() {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
+
+  const clearPendingSession = () => {
+    sessionStorage.removeItem("authPendingVerificationToken");
+    sessionStorage.removeItem("authPendingVerificationName");
+    sessionStorage.removeItem("authPendingVerificationEmail");
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -44,20 +51,28 @@ function VerifyEmail() {
           const pendingToken = sessionStorage.getItem("authPendingVerificationToken");
           const pendingName = sessionStorage.getItem("authPendingVerificationName");
           const pendingEmail = sessionStorage.getItem("authPendingVerificationEmail") || email;
+          const inspection = inspectJwtAccessToken(pendingToken, { minValiditySeconds: 15 });
 
-          if (pendingToken) {
-            localStorage.setItem("authToken", pendingToken);
-            localStorage.setItem("authName", pendingName || pendingEmail);
-            localStorage.setItem("authEmail", pendingEmail);
-            sessionStorage.removeItem("authPendingVerificationToken");
-            sessionStorage.removeItem("authPendingVerificationName");
-            sessionStorage.removeItem("authPendingVerificationEmail");
+          if (!inspection.valid) {
+            clearPendingSession();
+            setMessage("E-mail verificado com sucesso, mas sua sessão temporária expirou. Entre novamente.");
+            destination = "/login";
+          } else {
+            storeAuthSession({
+              token: inspection.token,
+              name: pendingName || pendingEmail,
+              email: pendingEmail,
+            });
+            clearPendingSession();
+            destination = "/aura";
           }
-
-          if (localStorage.getItem("authToken")) destination = "/aura";
         } catch {
-          // O redirecionamento padrão continua disponível quando o armazenamento está bloqueado.
+          clearPendingSession();
+          setMessage("E-mail verificado com sucesso, mas não foi possível restaurar a sessão neste navegador.");
+          destination = "/login";
         }
+      } else if (getStoredAuthInspection(localStorage, { clockToleranceSeconds: 0 }).valid) {
+        destination = "/aura";
       }
 
       window.setTimeout(() => navigate(destination, { replace: true }), 700);
