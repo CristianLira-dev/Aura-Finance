@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run dev:web\" \"npm run dev:api\"",
-    "dev:api": "node --watch backend/server.js",
+    "dev:api": "node --watch backend/runtime.js",
     "dev:web": "vite",
     "dev:full": "npm run dev",
-    "start": "node backend/server.js",
+    "start": "node backend/runtime.js",
     "test": "vitest run tests",
     "build": "vite build",
     "lint": "eslint .",
@@ -40,7 +40,7 @@
   "devDependencies": {
     "@eslint/js": "^9.9.0",
     "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
+    "@types/react-dom": "^18.3.3",
     "@vitejs/plugin-react": "^4.3.1",
     "eslint": "^9.9.0",
     "eslint-plugin-react": "^7.35.0",
