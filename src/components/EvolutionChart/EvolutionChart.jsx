@@ -13,6 +13,7 @@ import {
 import styles from "./EvolutionChart.module.css";
 import { usePrivacy } from "../Privacy/PrivacyContext";
 import { usePreferences, withAlpha } from "../Preferences/PreferencesContext";
+import AnimatedNumber from "../AnimatedNumber/AnimatedNumber";
 
 ChartJS.register(
   CategoryScale,
@@ -164,7 +165,7 @@ function EvolutionChart({ transactions }) {
     responsive: true,
     maintainAspectRatio: false,
     interaction: { intersect: false, mode: "index" },
-    animation: { duration: 420, easing: "easeOutQuart" },
+    animation: { duration: 2000, easing: "easeOutQuart" },
     plugins: {
       legend: {
         position: "bottom",
@@ -210,12 +211,16 @@ function EvolutionChart({ transactions }) {
     },
   };
 
+  const animatedCurrency = (value, formatter = currencyFormatter.format.bind(currencyFormatter)) => (
+    <AnimatedNumber value={value} duration={2000} formatter={formatter} />
+  );
+
   return (
     <section className={styles.content} aria-labelledby="evolution-title">
       <div className={styles.heading}>
-          <div className={styles.balanceHighlight} style={{ "--metric-color": movementColors.investment, "--metric-tint": withAlpha(movementColors.investment, 0.1) }}>
-            <span>Saldo atual</span>
-            <strong style={{ "--movement-color": movementColors.investment }}>{isPrivate ? privacyMask : currencyFormatter.format(currentBalance)}</strong>
+        <div className={styles.balanceHighlight} style={{ "--metric-color": movementColors.investment, "--metric-tint": withAlpha(movementColors.investment, 0.1) }}>
+          <span>Saldo atual</span>
+          <strong style={{ "--movement-color": movementColors.investment }}>{isPrivate ? privacyMask : animatedCurrency(currentBalance)}</strong>
         </div>
       </div>
 
@@ -224,16 +229,16 @@ function EvolutionChart({ transactions }) {
           <div className={styles.metrics} aria-label="Resumo da evolução financeira">
             <article className={styles.metricCard} style={{ "--metric-color": movementColors.income, "--metric-tint": withAlpha(movementColors.income, 0.1) }}>
               <span>Receitas no período</span>
-              <strong style={{ "--movement-color": movementColors.income }}>{isPrivate ? privacyMask : currencyFormatter.format(evolution.totalIncome)}</strong>
+              <strong style={{ "--movement-color": movementColors.income }}>{isPrivate ? privacyMask : animatedCurrency(evolution.totalIncome)}</strong>
             </article>
             <article className={styles.metricCard} style={{ "--metric-color": movementColors.expense, "--metric-tint": withAlpha(movementColors.expense, 0.1) }}>
               <span>Despesas no período</span>
-              <strong style={{ "--movement-color": movementColors.expense }}>{isPrivate ? privacyMask : currencyFormatter.format(evolution.totalExpense)}</strong>
+              <strong style={{ "--movement-color": movementColors.expense }}>{isPrivate ? privacyMask : animatedCurrency(evolution.totalExpense)}</strong>
             </article>
             <article className={styles.metricCard} style={{ "--metric-color": movementColors.transfer, "--metric-tint": withAlpha(movementColors.transfer, 0.1) }}>
               <span>Variação no último mês</span>
               <strong style={{ "--movement-color": movementColors.transfer }}>
-                {isPrivate ? privacyMask : `${monthlyVariation > 0 ? "+" : ""}${currencyFormatter.format(monthlyVariation)}`}
+                {isPrivate ? privacyMask : animatedCurrency(monthlyVariation, (current) => `${monthlyVariation > 0 ? "+" : ""}${currencyFormatter.format(current)}`)}
               </strong>
             </article>
           </div>
