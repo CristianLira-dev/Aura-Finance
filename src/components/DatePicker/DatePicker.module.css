@@ -10,6 +10,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
+  cursor: text;
   transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
@@ -36,6 +37,7 @@
   outline: 0;
   color: var(--color-text);
   background: transparent;
+  cursor: text;
   font: inherit;
 }
 
@@ -138,7 +140,8 @@
 
 .navButton:focus-visible,
 .todayButton:focus-visible,
-.dayButton:focus-visible {
+.dayButton:focus-visible,
+.monthButton:focus-visible {
   outline: 2px solid var(--color-blue);
   outline-offset: 2px;
 }
@@ -166,29 +169,56 @@
   text-transform: uppercase;
 }
 
-.dayButton {
+.daysGrid,
+.monthsGrid {
+  width: 100%;
+}
+
+.monthsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  padding-top: 2px;
+}
+
+.dayButton,
+.monthButton {
   position: relative;
   display: grid;
-  min-height: 34px;
   place-items: center;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--color-text);
   background: transparent;
-  font-size: 0.78rem;
   transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
 }
 
-.dayButton:hover:not(:disabled) {
+.dayButton {
+  min-height: 34px;
+  font-size: 0.78rem;
+}
+
+.monthButton {
+  min-height: 42px;
+  padding: 8px 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.dayButton:hover:not(:disabled),
+.monthButton:hover:not(:disabled) {
   border-color: var(--color-border-strong);
   background: var(--color-surface-hover);
 }
 
-.dayButton:active:not(:disabled) {
+.dayButton:active:not(:disabled),
+.monthButton:active:not(:disabled) {
   transform: scale(0.94);
 }
 
-.dayButton:disabled {
+.dayButton:disabled,
+.monthButton:disabled {
   cursor: not-allowed;
   opacity: 0.28;
 }
@@ -241,6 +271,11 @@
   .dayButton {
     min-height: 32px;
   }
+
+  .monthButton {
+    min-height: 40px;
+    font-size: 0.72rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -248,7 +283,8 @@
   .inputShell,
   .navButton,
   .todayButton,
-  .dayButton {
+  .dayButton,
+  .monthButton {
     animation: none;
     transition: none;
   }
