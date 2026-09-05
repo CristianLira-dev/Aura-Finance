@@ -67,6 +67,34 @@ describe("contagem de lançamentos programados realizados", () => {
     expect(countScheduledRealizedTransactions(schedule, transactions)).toBe(2);
   });
 
+  it("só conta um lembrete flexível depois que ele recebe baixa manual", () => {
+    const flexibleSchedule = {
+      id: "cabelo",
+      type: "expense",
+      amount: 80,
+      description: "Corte de cabelo",
+      category: "Cuidados pessoais",
+      debitsCount: 0,
+    };
+    const pending = {
+      id: "reminder-1",
+      type: "expense",
+      amount: 80,
+      status: "PENDING",
+      sourceScheduleId: "cabelo",
+      referenceMonth: "2026-09",
+      date: null,
+    };
+    const paid = {
+      ...pending,
+      status: "PAID",
+      date: "2026-09-05",
+    };
+
+    expect(countScheduledRealizedTransactions(flexibleSchedule, [pending])).toBe(0);
+    expect(countScheduledRealizedTransactions(flexibleSchedule, [paid])).toBe(1);
+  });
+
   it("preserva uma contagem persistida maior que a observada nos registros", () => {
     expect(countScheduledRealizedTransactions({ ...schedule, debitsCount: 4 }, [])).toBe(4);
   });
