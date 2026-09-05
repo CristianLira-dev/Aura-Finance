@@ -10,22 +10,6 @@ import {
 } from "../../lib/currency";
 import styles from "./CurrencyInput.module.css";
 
-function countDigitsBeforePosition(value, position) {
-  return value.slice(0, position).replace(/\D/g, "").length;
-}
-
-function getCaretPositionForDigitCount(value, digitCount) {
-  if (digitCount <= 0) return 0;
-
-  let currentDigitCount = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    if (/\d/.test(value[index])) currentDigitCount += 1;
-    if (currentDigitCount === digitCount) return index + 1;
-  }
-
-  return value.length;
-}
-
 function CurrencyInput({
   id,
   value,
@@ -81,11 +65,8 @@ function CurrencyInput({
   };
 
   const handleChange = (event) => {
-    const rawValue = event.target.value;
-    const rawDigits = rawValue.replace(/\D/g, "");
-    const cents = digitsToCents(rawDigits);
-
-    commitCents(cents);
+    const rawDigits = event.target.value.replace(/\D/g, "");
+    commitCents(digitsToCents(rawDigits));
   };
 
   const handleKeyDown = (event) => {
@@ -115,8 +96,7 @@ function CurrencyInput({
   const handlePaste = (event) => {
     event.preventDefault();
     const pastedDigits = event.clipboardData?.getData("text") || "";
-    const nextCents = appendDigitsToCents(centsRef.current, pastedDigits);
-    commitCents(nextCents);
+    commitCents(appendDigitsToCents(centsRef.current, pastedDigits));
   };
 
   const handleCut = (event) => {
