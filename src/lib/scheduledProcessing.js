@@ -1,6 +1,8 @@
 const DEFAULT_TIME_ZONE = "America/Sao_Paulo";
 const MAX_CATCH_UP_OCCURRENCES = 600;
 const AUTO_SCHEDULE_PREFIX = "[aura:auto-scheduled]";
+const FLEXIBLE_REMINDER_NOTE = "[aura:flexible-reminder]";
+const SCHEDULE_MODE_FLEXIBLE = "FLEXIBLE_MONTH";
 
 function normalizeApiBase(apiBase = "") {
   return String(apiBase || "").replace(/\/$/, "");
@@ -42,6 +44,13 @@ export function addMonthsKeepingDay(value, amount = 1, anchorDay) {
   ].join("-");
 }
 
+export function addMonthsToReferenceMonth(value, amount = 1) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}$/.test(value)) return null;
+  const [year, month] = value.split("-").map(Number);
+  const target = new Date(Date.UTC(year, month - 1 + amount, 1));
+  return `${target.getUTCFullYear()}-${String(target.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
 export function buildScheduledDuePlan(schedule, today = getCurrentIsoDate()) {
   const nextDate = String(schedule?.nextDate || schedule?.next_date || "");
   const recurrence = schedule?.recurrence;
@@ -73,8 +82,43 @@ export function buildScheduledDuePlan(schedule, today = getCurrentIsoDate()) {
   return { dueDates, nextDate: cursor, completed: false };
 }
 
+export function buildFlexibleReminderPlan(schedule, today = getCurrentIsoDate()) {
+  const currentMonth = String(today).slice(0, 7);
+  const nextReferenceMonth = String(schedule?.nextReferenceMonth || schedule?.next_reference_month || "").slice(0, 7);
+  const recurrence = schedule?.recurrence;
+
+  if (!/^\d{4}-\d{2}$/.test(nextReferenceMonth) || nextReferenceMonth > currentMonth) {
+    return { referenceMonths: [], nextReferenceMonth, completed: false };
+  }
+
+  if (recurrence === "one-time") {
+    return { referenceMonths: [nextReferenceMonth], nextReferenceMonth: null, completed: true };
+  }
+
+  if (recurrence !== "monthly") {
+    return { referenceMonths: [], nextReferenceMonth, completed: false };
+  }
+
+  const referenceMonths = [];
+  let cursor = nextReferenceMonth;
+  while (cursor <= currentMonth) {
+    referenceMonths.push(cursor);
+    if (referenceMonths.length > MAX_CATCH_UP_OCCURRENCES) {
+      throw new Error("Há lembretes recorrentes antigos demais para processar automaticamente.");
+    }
+    cursor = addMonthsToReferenceMonth(cursor, 1);
+    if (!cursor) throw new Error("Não foi possível calcular o próximo mês do lembrete.");
+  }
+
+  return { referenceMonths, nextReferenceMonth: cursor, completed: false };
+}
+
 export function getAutomaticScheduleMarker(scheduleId, dueDate) {
   return `${AUTO_SCHEDULE_PREFIX}:${scheduleId}:${dueDate}`;
+}
+
+function getFlexibleReminderKey(scheduleId, referenceMonth) {
+  return `${String(scheduleId)}:${referenceMonth}`;
 }
 
 export async function processScheduledTransactionsOnLogin({
@@ -91,12 +135,12 @@ export async function processScheduledTransactionsOnLogin({
   const headers = { Authorization: `Bearer ${token}`, "Cache-Control": "no-cache" };
 
   const [scheduledResponse, transactionsResponse] = await Promise.all([
-    fetchImpl(`${base}/api/scheduled-transactions?_login=${encodeURIComponent(today)}`, {
+    fetchImpl(`${base}/api/financial-schedules?_login=${encodeURIComponent(today)}`, {
       headers,
       credentials: "include",
       cache: "no-store",
     }),
-    fetchImpl(`${base}/api/transactions?_login=${encodeURIComponent(today)}`, {
+    fetchImpl(`${base}/api/financial-transactions?_login=${encodeURIComponent(today)}`, {
       headers,
       credentials: "include",
       cache: "no-store",
@@ -105,10 +149,16 @@ export async function processScheduledTransactionsOnLogin({
 
   const schedules = await readJson(scheduledResponse, "Não foi possível carregar os lançamentos programados.");
   const transactions = await readJson(transactionsResponse, "Não foi possível conferir os lançamentos já processados.");
+  const transactionList = Array.isArray(transactions) ? transactions : [];
   const existingMarkers = new Set(
-    (Array.isArray(transactions) ? transactions : [])
+    transactionList
       .map((transaction) => String(transaction?.notes || "").trim())
       .filter((notes) => notes.startsWith(AUTO_SCHEDULE_PREFIX)),
+  );
+  const existingFlexibleReminders = new Set(
+    transactionList
+      .filter((transaction) => transaction?.sourceScheduleId && transaction?.referenceMonth)
+      .map((transaction) => getFlexibleReminderKey(transaction.sourceScheduleId, transaction.referenceMonth)),
   );
 
   const summary = {
@@ -116,10 +166,78 @@ export async function processScheduledTransactionsOnLogin({
     processed: 0,
     incomes: 0,
     expenses: 0,
+    remindersCreated: 0,
     schedulesUpdated: 0,
   };
 
   for (const schedule of Array.isArray(schedules) ? schedules : []) {
+    const isFlexible = schedule?.scheduleMode === SCHEDULE_MODE_FLEXIBLE;
+
+    if (isFlexible) {
+      const plan = buildFlexibleReminderPlan(schedule, today);
+      if (!plan.referenceMonths.length) continue;
+
+      for (const referenceMonth of plan.referenceMonths) {
+        const reminderKey = getFlexibleReminderKey(schedule.id, referenceMonth);
+        if (existingFlexibleReminders.has(reminderKey)) continue;
+
+        const reminderResponse = await fetchImpl(`${base}/api/reminder-transactions`, {
+          method: "POST",
+          headers: {
+            ...headers,
+            "Content-Type": "application/json",
+            "Idempotency-Key": `reminder-${schedule.id}-${referenceMonth}`,
+          },
+          credentials: "include",
+          cache: "no-store",
+          body: JSON.stringify({
+            type: "expense",
+            amount: Number(schedule.amount),
+            description: schedule.description || schedule.category || "Despesa recorrente",
+            category: schedule.category || "Recorrente",
+            notes: `${FLEXIBLE_REMINDER_NOTE}:${schedule.id}:${referenceMonth}`,
+            referenceMonth,
+            sourceScheduleId: schedule.id,
+          }),
+        });
+        await readJson(reminderResponse, "Não foi possível criar um lembrete mensal pendente.");
+        existingFlexibleReminders.add(reminderKey);
+        summary.remindersCreated += 1;
+      }
+
+      if (plan.completed) {
+        const deleteResponse = await fetchImpl(`${base}/api/scheduled-transactions/${schedule.id}`, {
+          method: "DELETE",
+          headers,
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!deleteResponse.ok && deleteResponse.status !== 404) {
+          await readJson(deleteResponse, "Não foi possível concluir o lembrete programado.");
+        }
+      } else {
+        const updateResponse = await fetchImpl(`${base}/api/reminder-schedules/${schedule.id}`, {
+          method: "PATCH",
+          headers: { ...headers, "Content-Type": "application/json" },
+          credentials: "include",
+          cache: "no-store",
+          body: JSON.stringify({
+            type: "expense",
+            amount: Number(schedule.amount),
+            description: schedule.description || schedule.category || "Despesa recorrente",
+            category: schedule.category || "Recorrente",
+            nextReferenceMonth: plan.nextReferenceMonth,
+            recurrence: schedule.recurrence,
+            scheduleMode: SCHEDULE_MODE_FLEXIBLE,
+          }),
+        });
+        await readJson(updateResponse, "Não foi possível atualizar o próximo mês do lembrete.");
+      }
+
+      summary.schedulesUpdated += 1;
+      continue;
+    }
+
     const plan = buildScheduledDuePlan(schedule, today);
     if (!plan.dueDates.length) continue;
 
@@ -186,3 +304,5 @@ export async function processScheduledTransactionsOnLogin({
 
   return summary;
 }
+
+export { AUTO_SCHEDULE_PREFIX, FLEXIBLE_REMINDER_NOTE };
