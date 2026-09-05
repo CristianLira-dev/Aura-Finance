@@ -10,7 +10,25 @@ import { createIdempotencyKey } from "../../lib/idempotency";
 import DatePicker from "../DatePicker/DatePicker";
 import { translateErrorMessage } from "../../lib/errorMessages";
 
-const getToday = () => new Date().toISOString().split("T")[0];
+const padDatePart = (value) => String(value).padStart(2, "0");
+const getToday = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${padDatePart(now.getMonth() + 1)}-${padDatePart(now.getDate())}`;
+};
+
+const addMonthsToDate = (value, amount = 1) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return value;
+  const [year, month, day] = value.split("-").map(Number);
+  const firstDay = new Date(year, month - 1 + amount, 1);
+  const lastDay = new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 0).getDate();
+  return `${firstDay.getFullYear()}-${padDatePart(firstDay.getMonth() + 1)}-${padDatePart(Math.min(day, lastDay))}`;
+};
+
+const formatDatePtBr = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return value || "—";
+  const [year, month, day] = value.split("-");
+  return `${day}/${month}/${year}`;
+};
 
 const transactionTypeOptions = [
   { value: "expense", label: "Despesa" },
@@ -55,6 +73,7 @@ function TransactionModal({
   const [aiError, setAiError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionLockRef = useRef(false);
+  const recurringSubmissionKeyRef = useRef("");
 
   const isEditing = Boolean(transaction);
   const isEditingScheduled = isEditing && Boolean(transaction?.nextDate);
@@ -71,6 +90,7 @@ function TransactionModal({
     setRecurrence("one-time");
     setAiDescription("");
     setAiError("");
+    recurringSubmissionKeyRef.current = "";
   }, [initialType]);
 
   useEffect(() => {
@@ -87,6 +107,7 @@ function TransactionModal({
       setNextDate(transaction.nextDate || getToday());
       setRecurrence(transaction.recurrence || "one-time");
       setMode("manual");
+      recurringSubmissionKeyRef.current = "";
       return;
     }
 
@@ -186,7 +207,10 @@ function TransactionModal({
       return;
     }
 
-    if (scheduleType !== "none" && !nextDate) {
+    const today = getToday();
+    const isScheduledFlow = isEditingScheduled || scheduleType !== "none";
+
+    if (isScheduledFlow && !nextDate) {
       notify({
         title: "Data necessária",
         message: "Escolha uma data para o agendamento.",
@@ -195,25 +219,52 @@ function TransactionModal({
       return;
     }
 
+    if (isScheduledFlow && nextDate < today) {
+      notify({
+        title: "Data não permitida",
+        message: "Contas programadas ou recorrentes não podem começar em uma data passada.",
+        variant: "warning",
+      });
+      return;
+    }
+
     const effectiveDescription = description || category || (type === "expense" ? "Despesa" : type === "investment" ? "Investimento" : "Receita");
-    const idempotencyKey = createIdempotencyKey(`transaction-${type}`);
+    const isRecurringToday = isScheduledFlow && recurrence === "monthly" && nextDate === today;
+    const scheduledNextDate = isRecurringToday ? addMonthsToDate(nextDate, 1) : nextDate;
+    const idempotencyKey = isRecurringToday
+      ? (recurringSubmissionKeyRef.current || (recurringSubmissionKeyRef.current = createIdempotencyKey(`recurring-${type}`)))
+      : createIdempotencyKey(`transaction-${type}`);
     submissionLockRef.current = true;
     setIsSubmitting(true);
 
     try {
       if (isEditing) {
         if (isEditingScheduled) {
+          if (isRecurringToday) {
+            await onAddTransaction?.({
+              type,
+              amount: Number(amount),
+              description: effectiveDescription,
+              category,
+              notes: "Lançamento gerado automaticamente a partir de uma conta recorrente.",
+              date: today,
+            }, { idempotencyKey });
+          }
+
           await onUpdateScheduledTransaction?.(transaction.id, {
             type,
             amount: Number(amount),
             description: effectiveDescription,
             category,
-            nextDate,
+            nextDate: scheduledNextDate,
             recurrence,
           }, { idempotencyKey });
+
           notify({
-            title: "Agendamento atualizado",
-            message: "O pagamento programado foi salvo com sucesso.",
+            title: isRecurringToday ? "Lançamento realizado" : "Agendamento atualizado",
+            message: isRecurringToday
+              ? `O lançamento de hoje foi registrado. A próxima cobrança será em ${formatDatePtBr(scheduledNextDate)}.`
+              : "O pagamento programado foi salvo com sucesso.",
             variant: "success",
           });
         } else {
@@ -231,6 +282,7 @@ function TransactionModal({
             variant: "success",
           });
         }
+        recurringSubmissionKeyRef.current = "";
         handleClose();
         return;
       }
@@ -253,19 +305,34 @@ function TransactionModal({
         return;
       }
 
+      if (isRecurringToday) {
+        await onAddTransaction?.({
+          type,
+          amount: Number(amount),
+          description: effectiveDescription,
+          category,
+          notes: "Lançamento gerado automaticamente a partir de uma conta recorrente.",
+          date: today,
+        }, { idempotencyKey });
+      }
+
       await onAddScheduledTransaction?.({
         type,
         amount: Number(amount),
         description: effectiveDescription,
         category,
-        nextDate,
+        nextDate: scheduledNextDate,
         recurrence,
       }, { idempotencyKey });
+
       notify({
-        title: "Agendamento salvo",
-        message: "O lançamento recorrente foi adicionado à sua agenda.",
+        title: isRecurringToday ? "Lançamento realizado e recorrência criada" : "Agendamento salvo",
+        message: isRecurringToday
+          ? `O lançamento de hoje foi registrado imediatamente. A próxima cobrança será em ${formatDatePtBr(scheduledNextDate)}.`
+          : "O lançamento recorrente foi adicionado à sua agenda.",
         variant: "success",
       });
+      recurringSubmissionKeyRef.current = "";
       handleClose();
     } catch (error) {
       const title = isEditing
@@ -399,6 +466,7 @@ function TransactionModal({
                     id="transaction-next-date"
                     value={nextDate}
                     onChange={setNextDate}
+                    min={getToday()}
                     ariaLabelledBy="transaction-next-date-label"
                   />
                 </div>
