@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { createJwtValidationError, inspectJwtAccessToken } from "./jwt-token.js";
 
 const supabaseUrl = process.env.SUPABASE_URL;
 // Supabase mudou a nomenclatura das chaves ao introduzir as publishable keys.
@@ -28,6 +29,47 @@ const clientOptions = {
 
 let adminClient;
 let publicClient;
+
+function installAccessTokenGuard(client) {
+  if (!client?.auth?.getUser || client.auth.__auraJwtGuardInstalled) return client;
+
+  const getUserFromSupabase = client.auth.getUser.bind(client.auth);
+  client.auth.getUser = async (accessToken) => {
+    const inspection = inspectJwtAccessToken(accessToken);
+    if (!inspection.valid) {
+      return {
+        data: { user: null },
+        error: createJwtValidationError(inspection),
+      };
+    }
+
+    // Esta chamada é a autoridade criptográfica: o Supabase verifica assinatura,
+    // validade da sessão e revogação do access token recebido.
+    const result = await getUserFromSupabase(inspection.token);
+    if (result?.error || !result?.data?.user) return result;
+
+    if (String(result.data.user.id) !== String(inspection.claims.sub)) {
+      return {
+        data: { user: null },
+        error: createJwtValidationError({
+          reason: "subject_mismatch",
+          message: "Token JWT não corresponde ao usuário autenticado.",
+        }),
+      };
+    }
+
+    return result;
+  };
+
+  Object.defineProperty(client.auth, "__auraJwtGuardInstalled", {
+    value: true,
+    configurable: false,
+    enumerable: false,
+    writable: false,
+  });
+
+  return client;
+}
 
 export function validateSupabaseEnvironment() {
   requireEnvironment("SUPABASE_URL", supabaseUrl);
@@ -59,6 +101,7 @@ export function getSupabasePublic() {
       requireEnvironment("SUPABASE_PUBLISHABLE_KEY (ou SUPABASE_ANON_KEY)", supabasePublishableKey),
       clientOptions,
     );
+    installAccessTokenGuard(publicClient);
   }
   return publicClient;
 }
