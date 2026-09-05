@@ -3,6 +3,7 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import FinanceShell from "../components/FinanceShell/FinanceShell";
 import { getApiBase } from "../lib/apiBase";
+import { inspectJwtAccessToken, storeAuthSession } from "../lib/authToken";
 import styles from "./Auth.module.css";
 import { translateErrorMessage } from "../lib/errorMessages";
 
@@ -47,9 +48,13 @@ function Register() {
         return;
       }
 
-      localStorage.setItem("authToken", data.token);
-      localStorage.setItem("authName", data.name);
-      localStorage.setItem("authEmail", email);
+      const inspection = inspectJwtAccessToken(data.token, { minValiditySeconds: 60 });
+      if (!inspection.valid) {
+        setError("A conta foi criada, mas a sessão retornada é inválida. Entre pela tela de login.");
+        return;
+      }
+
+      storeAuthSession({ token: inspection.token, name: data.name, email });
       navigate(location.state?.from?.pathname || "/aura", { replace: true });
     } catch {
       setError("Não foi possível conectar ao servidor. Tente novamente.");
