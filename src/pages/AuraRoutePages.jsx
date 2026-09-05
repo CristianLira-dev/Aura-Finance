@@ -10,6 +10,7 @@ import JointAccountPanel from "../components/JointAccount/JointAccountPanel";
 import StatementExport from "../components/StatementExport/StatementExport";
 import StatementImport from "../components/StatementImport/StatementImport";
 import { getApiBase } from "../lib/apiBase";
+import { countScheduledRealizedTransactions } from "../lib/scheduledDebitCount";
 import styles from "./auraRoutes.module.css";
 
 const formatCurrency = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
@@ -76,7 +77,7 @@ export function AuraRecordsPage() {
             {visibleScheduledTransactions.map((item) => {
               const typeLabel = item.type === "income" ? "Receita" : "Despesa";
               const recurrenceLabel = item.recurrence === "monthly" ? "Mensal" : "Uma vez";
-              const debitsCount = Number.isFinite(Number(item.debitsCount)) ? Number(item.debitsCount) : 0;
+              const debitsCount = countScheduledRealizedTransactions(item, transactions);
               return (
                 <article className={styles.scheduledItem} key={item.id}>
                   <div className={styles.scheduledItemHeader}>
