@@ -539,13 +539,15 @@ function TransactionModal({
 
                 {type === "expense" && noFixedDate ? (
                   <div className={styles.formGroup}>
-                    <label htmlFor="transaction-reference-month">Mês de início</label>
-                    <input
+                    <label id="transaction-reference-month-label" htmlFor="transaction-reference-month">Mês de início</label>
+                    <DatePicker
                       id="transaction-reference-month"
-                      type="month"
                       value={referenceMonth}
+                      onChange={setReferenceMonth}
                       min={getCurrentMonth()}
-                      onChange={(event) => setReferenceMonth(event.target.value)}
+                      selectionMode="month"
+                      placeholder="MM/AAAA"
+                      ariaLabelledBy="transaction-reference-month-label"
                     />
                   </div>
                 ) : (
