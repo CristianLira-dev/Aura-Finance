@@ -1,3 +1,4 @@
+import jwt from "jsonwebtoken";
 import { beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 
@@ -46,6 +47,31 @@ describe("API de dados financeiros", () => {
 
     expect(response.status).toBe(401);
     expect(response.body).toEqual({ error: "Autenticação obrigatória." });
+  });
+
+  it("rejeita bearer token que não possui estrutura JWT", async () => {
+    const response = await request(app)
+      .get("/api/transactions")
+      .set("Authorization", "Bearer token-invalido");
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({ error: "Sessão inválida ou expirada." });
+  });
+
+  it("rejeita JWT expirado antes de consultar uma sessão protegida", async () => {
+    const token = jwt.sign({
+      sub: "11111111-1111-4111-8111-111111111111",
+      aud: "authenticated",
+      role: "authenticated",
+      exp: Math.floor(Date.now() / 1000) - 120,
+    }, process.env.JWT_SECRET, { algorithm: "HS256" });
+
+    const response = await request(app)
+      .get("/api/transactions")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({ error: "Sessão inválida ou expirada." });
   });
 
   it("desabilita cache nas respostas da API autenticada", async () => {
