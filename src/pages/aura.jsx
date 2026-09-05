@@ -8,6 +8,9 @@ import styles from "./aura.module.css";
 import { getApiBase } from "../lib/apiBase";
 import { clearRequestCache, fetchWithCache } from "../lib/requestCache";
 import { translateErrorMessage } from "../lib/errorMessages";
+import { createIdempotencyKey } from "../lib/idempotency";
+import { processScheduledTransactionsOnLogin } from "../lib/scheduledProcessing";
+import { isFinanciallyEffectiveTransaction, SCHEDULE_MODE } from "../lib/transactions";
 
 function Aura() {
   const location = useLocation();
@@ -135,13 +138,13 @@ function Aura() {
   };
 
   const fetchTransactions = async ({ force = false } = {}) => {
-    const response = await authFetch("/api/transactions", { forceRefresh: force });
+    const response = await authFetch("/api/financial-transactions", { forceRefresh: force });
     const data = await readJsonOrError(response, "Falha ao carregar transações.");
     setTransactions(data);
   };
 
   const fetchScheduledTransactions = async ({ force = false } = {}) => {
-    const response = await authFetch("/api/scheduled-transactions", { forceRefresh: force });
+    const response = await authFetch("/api/financial-schedules", { forceRefresh: force });
     const data = await readJsonOrError(response, "Falha ao carregar agendamentos.");
     setScheduledTransactions(data);
   };
@@ -190,19 +193,26 @@ function Aura() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const totalIncome = transactions
+  const effectiveTransactions = transactions.filter(isFinanciallyEffectiveTransaction);
+  const totalIncome = effectiveTransactions
     .filter((transaction) => transaction.type === "income")
     .reduce((total, transaction) => total + transaction.amount, 0);
-  const totalExpense = transactions
+  const totalExpense = effectiveTransactions
     .filter((transaction) => transaction.type === "expense")
     .reduce((total, transaction) => total + transaction.amount, 0);
   const totalInvested = investmentBoxes
     .filter((box) => box.active)
     .reduce((total, box) => total + box.amount, 0)
-    + transactions
+    + effectiveTransactions
       .filter((transaction) => transaction.type === "investment")
       .reduce((total, transaction) => total + transaction.amount, 0);
   const availableBalance = totalIncome - totalExpense - totalInvested;
+
+  const refreshFinancialData = async () => {
+    clearRequestCache("/api/financial-transactions");
+    clearRequestCache("/api/financial-schedules");
+    await Promise.all([fetchTransactions({ force: true }), fetchScheduledTransactions({ force: true })]);
+  };
 
   const handleAddTransaction = async (newTransaction, { idempotencyKey } = {}) => {
     const response = await authFetch("/api/transactions", {
@@ -214,12 +224,14 @@ function Aura() {
       body: JSON.stringify(newTransaction),
     });
     await readJsonOrError(response, "Erro ao salvar transação.");
-    clearRequestCache("/api/transactions");
+    clearRequestCache("/api/financial-transactions");
     await fetchTransactions({ force: true });
   };
 
   const handleAddScheduledTransaction = async (newScheduled, { idempotencyKey } = {}) => {
-    const response = await authFetch("/api/scheduled-transactions", {
+    const isFlexibleReminder = newScheduled?.scheduleMode === SCHEDULE_MODE.FLEXIBLE_MONTH;
+    const endpoint = isFlexibleReminder ? "/api/reminder-schedules" : "/api/scheduled-transactions";
+    const response = await authFetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -228,8 +240,12 @@ function Aura() {
       body: JSON.stringify(newScheduled),
     });
     await readJsonOrError(response, "Erro ao salvar agendamento.");
-    clearRequestCache("/api/scheduled-transactions");
-    await fetchScheduledTransactions({ force: true });
+
+    if (isFlexibleReminder) {
+      await processScheduledTransactionsOnLogin({ apiBase: API_BASE, token: getAuthToken() });
+    }
+
+    await refreshFinancialData();
   };
 
   const handleDeleteScheduledTransaction = async (id) => {
@@ -246,7 +262,7 @@ function Aura() {
       const payload = await response.json().catch(() => ({}));
       throw new Error(payload.error || "Erro ao excluir agendamento.");
     }
-    clearRequestCache("/api/scheduled-transactions");
+    clearRequestCache("/api/financial-schedules");
     await fetchScheduledTransactions({ force: true });
     notify({
       title: "Agendamento excluído",
@@ -257,7 +273,13 @@ function Aura() {
   };
 
   const handleUpdateScheduledTransaction = async (id, scheduledData, { idempotencyKey } = {}) => {
-    const response = await authFetch(`/api/scheduled-transactions/${id}`, {
+    const currentSchedule = scheduledTransactions.find((item) => String(item.id) === String(id));
+    const isFlexibleReminder = scheduledData?.scheduleMode === SCHEDULE_MODE.FLEXIBLE_MONTH
+      || currentSchedule?.scheduleMode === SCHEDULE_MODE.FLEXIBLE_MONTH;
+    const endpoint = isFlexibleReminder
+      ? `/api/reminder-schedules/${id}`
+      : `/api/scheduled-transactions/${id}`;
+    const response = await authFetch(endpoint, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -266,8 +288,36 @@ function Aura() {
       body: JSON.stringify(scheduledData),
     });
     const payload = await readJsonOrError(response, "Erro ao atualizar agendamento.");
-    clearRequestCache("/api/scheduled-transactions");
+    clearRequestCache("/api/financial-schedules");
     await fetchScheduledTransactions({ force: true });
+    return payload;
+  };
+
+  const handleMarkTransactionPaid = async (id) => {
+    const transaction = transactions.find((item) => String(item.id) === String(id));
+    const approved = await confirm({
+      title: "Marcar despesa como paga?",
+      message: `A despesa “${transaction?.description || "Despesa pendente"}” passará a afetar seu saldo com a data de hoje.`,
+      confirmLabel: "Marcar como pago",
+    });
+    if (!approved) return false;
+
+    const response = await authFetch(`/api/transactions/${id}/pay`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": createIdempotencyKey(`pay-reminder-${id}`),
+      },
+      body: JSON.stringify({}),
+    });
+    const payload = await readJsonOrError(response, "Não foi possível dar baixa na despesa.");
+    clearRequestCache("/api/financial-transactions");
+    await fetchTransactions({ force: true });
+    notify({
+      title: "Despesa paga",
+      message: "A baixa foi registrada e o valor agora faz parte do saldo e do histórico financeiro.",
+      variant: "success",
+    });
     return payload;
   };
 
@@ -327,7 +377,7 @@ function Aura() {
       body: JSON.stringify({ transactions: importedTransactions }),
     });
     const result = await readJsonOrError(response, "Não foi possível importar o extrato.");
-    clearRequestCache("/api/transactions");
+    clearRequestCache("/api/financial-transactions");
     clearRequestCache("/api/activity-logs");
     await Promise.all([fetchTransactions({ force: true }), fetchActivityLog({ force: true })]);
     return result;
@@ -360,7 +410,7 @@ function Aura() {
       const payload = await response.json().catch(() => ({}));
       throw new Error(payload.error || "Erro ao excluir transação.");
     }
-    clearRequestCache("/api/transactions");
+    clearRequestCache("/api/financial-transactions");
     await fetchTransactions({ force: true });
   };
 
@@ -374,13 +424,13 @@ function Aura() {
       body: JSON.stringify(transactionData),
     });
     const payload = await readJsonOrError(response, "Erro ao atualizar transação.");
-    clearRequestCache("/api/transactions");
+    clearRequestCache("/api/financial-transactions");
     await fetchTransactions({ force: true });
     return payload;
   };
 
   const dashboardProps = {
-    transactions,
+    transactions: effectiveTransactions,
     activityLog,
     totalInvested,
     scheduledTransactions,
@@ -403,6 +453,7 @@ function Aura() {
         <Outlet context={{
           authFetch,
           transactions,
+          effectiveTransactions,
           scheduledTransactions,
           investmentBoxes,
           activityLog,
@@ -413,6 +464,7 @@ function Aura() {
           onEditTransaction: openEditRoute,
           onDeleteTransaction: handleDeleteTransaction,
           onUpdateTransaction: handleUpdateTransaction,
+          onMarkTransactionPaid: handleMarkTransactionPaid,
           onUpdateScheduledTransaction: handleUpdateScheduledTransaction,
           onDeleteScheduledTransaction: handleDeleteScheduledTransaction,
           onCreateBox: handleCreateBox,
