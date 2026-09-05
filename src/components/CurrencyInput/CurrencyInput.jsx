@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  appendDigitToCents,
+  appendDigitsToCents,
   centsToNumber,
   digitsToCents,
   formatCurrencyFromCents,
   numberToCents,
+  removeLastDigitFromCents,
 } from "../../lib/currency";
 import styles from "./CurrencyInput.module.css";
 
@@ -33,39 +36,106 @@ function CurrencyInput({
   ...props
 }) {
   const inputRef = useRef(null);
+  const centsRef = useRef(
+    value === "" || value === null || value === undefined
+      ? 0
+      : numberToCents(value),
+  );
   const [displayValue, setDisplayValue] = useState(() => (
     value === "" || value === null || value === undefined
       ? ""
       : formatCurrencyFromCents(numberToCents(value))
   ));
 
+  const moveCaretToEnd = () => {
+    requestAnimationFrame(() => {
+      const input = inputRef.current;
+      if (!input) return;
+
+      const end = input.value.length;
+      if (input.selectionStart !== end || input.selectionEnd !== end) {
+        input.setSelectionRange(end, end);
+      }
+    });
+  };
+
   useEffect(() => {
+    const nextCents = value === "" || value === null || value === undefined
+      ? 0
+      : numberToCents(value);
+    centsRef.current = nextCents;
+
     if (document.activeElement === inputRef.current) return;
 
     const nextValue = value === "" || value === null || value === undefined
       ? ""
-      : formatCurrencyFromCents(numberToCents(value));
+      : formatCurrencyFromCents(nextCents);
     setDisplayValue(nextValue);
   }, [value]);
 
+  const commitCents = (cents) => {
+    centsRef.current = cents;
+    setDisplayValue(formatCurrencyFromCents(cents));
+    onValueChange(centsToNumber(cents));
+    moveCaretToEnd();
+  };
+
   const handleChange = (event) => {
     const rawValue = event.target.value;
-    const digitsBeforeCaret = countDigitsBeforePosition(rawValue, event.target.selectionStart || 0);
     const rawDigits = rawValue.replace(/\D/g, "");
     const cents = digitsToCents(rawDigits);
-    const nextDisplayValue = rawDigits ? formatCurrencyFromCents(cents) : "";
 
-    setDisplayValue(nextDisplayValue);
-    onValueChange(centsToNumber(cents));
+    commitCents(cents);
+  };
 
-    requestAnimationFrame(() => {
-      const caretPosition = getCaretPositionForDigitCount(nextDisplayValue, digitsBeforeCaret);
-      inputRef.current?.setSelectionRange(caretPosition, caretPosition);
-    });
+  const handleKeyDown = (event) => {
+    if (/^\d$/.test(event.key)) {
+      event.preventDefault();
+      commitCents(appendDigitToCents(centsRef.current, event.key));
+      return;
+    }
+
+    if (event.key === "Backspace" || event.key === "Delete") {
+      event.preventDefault();
+      commitCents(removeLastDigitFromCents(centsRef.current));
+      return;
+    }
+
+    if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      moveCaretToEnd();
+      return;
+    }
+
+    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+    }
+  };
+
+  const handlePaste = (event) => {
+    event.preventDefault();
+    const pastedDigits = event.clipboardData?.getData("text") || "";
+    const nextCents = appendDigitsToCents(centsRef.current, pastedDigits);
+    commitCents(nextCents);
+  };
+
+  const handleCut = (event) => {
+    event.preventDefault();
+    moveCaretToEnd();
+  };
+
+  const handleDrop = (event) => {
+    event.preventDefault();
+    moveCaretToEnd();
+  };
+
+  const handleSelection = () => {
+    moveCaretToEnd();
   };
 
   return (
     <input
+      {...props}
       ref={inputRef}
       id={id}
       type="text"
@@ -76,7 +146,13 @@ function CurrencyInput({
       placeholder={placeholder}
       disabled={disabled}
       onChange={handleChange}
-      {...props}
+      onKeyDown={handleKeyDown}
+      onPaste={handlePaste}
+      onCut={handleCut}
+      onDrop={handleDrop}
+      onFocus={handleSelection}
+      onClick={handleSelection}
+      onSelect={handleSelection}
     />
   );
 }
