@@ -51,7 +51,11 @@ async function initDatabase() {
       amount VARCHAR(255) NOT NULL,
       description VARCHAR(255) NOT NULL,
       category VARCHAR(255) NOT NULL,
-      date DATE NOT NULL,
+      date DATE DEFAULT NULL,
+      referenceMonth DATE DEFAULT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'PAID',
+      sourceScheduleId VARCHAR(255) DEFAULT NULL,
+      paidAt DATETIME DEFAULT NULL,
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -65,7 +69,9 @@ async function initDatabase() {
       amount VARCHAR(255) NOT NULL,
       description VARCHAR(255) NOT NULL,
       category VARCHAR(255) NOT NULL,
-      nextDate DATE NOT NULL,
+      nextDate DATE DEFAULT NULL,
+      nextReferenceMonth DATE DEFAULT NULL,
+      scheduleMode VARCHAR(32) NOT NULL DEFAULT 'FIXED_DATE',
       recurrence VARCHAR(255) NOT NULL,
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
