@@ -79,6 +79,14 @@ function Login() {
         });
       }
 
+      if (scheduledSummary.remindersCreated > 0) {
+        notify({
+          title: "Lembretes mensais disponíveis",
+          message: `${scheduledSummary.remindersCreated} despesa(s) sem data fixa aguardam sua baixa manual e ainda não afetam o saldo.`,
+          variant: "info",
+        });
+      }
+
       navigate(location.state?.from?.pathname || "/aura", { replace: true });
     } catch {
       setError("Não foi possível conectar ao servidor. Tente novamente.");
