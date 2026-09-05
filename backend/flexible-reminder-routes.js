@@ -16,6 +16,12 @@ function databaseError(error) {
   return wrapped;
 }
 
+function toIsoDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) ? null : value;
+}
+
 function toReferenceMonth(value) {
   const normalized = String(value || "").trim();
   if (/^\d{4}-\d{2}$/.test(normalized)) return normalized;
@@ -93,15 +99,29 @@ async function authenticate(req, res, next) {
   return next();
 }
 
-function validateFlexibleSchedule(body) {
-  if (body?.type !== "expense") return "Lembretes sem data fixa estão disponíveis apenas para despesas.";
+function validateScheduleBase(body) {
+  if (!["income", "expense"].includes(body?.type)) return "Tipo de transação inválido.";
   if (!validMoney(body?.amount)) return "O valor deve ser maior que zero.";
   const description = String(body?.description || "").trim();
   const category = String(body?.category || "").trim();
   if (!description || description.length > 300) return "A descrição deve ter entre 1 e 300 caracteres.";
   if (!category || category.length > 100) return "A categoria deve ter entre 1 e 100 caracteres.";
   if (!["one-time", "monthly"].includes(body?.recurrence)) return "A recorrência informada é inválida.";
+  return null;
+}
+
+function validateFlexibleSchedule(body) {
+  const baseError = validateScheduleBase(body);
+  if (baseError) return baseError;
+  if (body?.type !== "expense") return "Lembretes sem data fixa estão disponíveis apenas para despesas.";
   if (!toReferenceMonth(body?.nextReferenceMonth || body?.referenceMonth)) return "Informe um mês de referência válido.";
+  return null;
+}
+
+function validateFixedSchedule(body) {
+  const baseError = validateScheduleBase(body);
+  if (baseError) return baseError;
+  if (!toIsoDate(body?.nextDate)) return "A data informada é inválida.";
   return null;
 }
 
@@ -162,6 +182,52 @@ export function registerFlexibleReminderRoutes(app) {
       if (error) throw databaseError(error);
       return { status: 201, body: serializeSchedule(data) };
     });
+  }));
+
+  app.patch("/api/financial-schedules/:id", authenticate, asyncRoute(async (req, res) => {
+    const mode = req.body?.scheduleMode === SCHEDULE_MODE_FLEXIBLE
+      ? SCHEDULE_MODE_FLEXIBLE
+      : SCHEDULE_MODE_FIXED;
+    const validationError = mode === SCHEDULE_MODE_FLEXIBLE
+      ? validateFlexibleSchedule(req.body)
+      : validateFixedSchedule(req.body);
+    if (validationError) return res.status(400).json({ error: validationError });
+
+    const updatePayload = mode === SCHEDULE_MODE_FLEXIBLE
+      ? {
+          type: "expense",
+          amount: Number(req.body.amount),
+          description: String(req.body.description).trim(),
+          category: String(req.body.category).trim(),
+          next_date: null,
+          recurrence: req.body.recurrence,
+          schedule_mode: SCHEDULE_MODE_FLEXIBLE,
+          next_reference_month: toReferenceMonthDate(req.body.nextReferenceMonth || req.body.referenceMonth),
+        }
+      : {
+          type: req.body.type,
+          amount: Number(req.body.amount),
+          description: String(req.body.description).trim(),
+          category: String(req.body.category).trim(),
+          next_date: req.body.nextDate,
+          recurrence: req.body.recurrence,
+          schedule_mode: SCHEDULE_MODE_FIXED,
+          next_reference_month: null,
+        };
+
+    const { data, error } = await getSupabaseAdmin()
+      .from("scheduled_transactions")
+      .update(updatePayload)
+      .eq("id", req.params.id)
+      .eq("user_id", req.user.id)
+      .select()
+      .single();
+
+    if (error) {
+      if (error.code === "PGRST116") return res.status(404).json({ error: "Agendamento não encontrado." });
+      throw databaseError(error);
+    }
+    return res.json(serializeSchedule(data));
   }));
 
   app.patch("/api/reminder-schedules/:id", authenticate, asyncRoute(async (req, res) => {
