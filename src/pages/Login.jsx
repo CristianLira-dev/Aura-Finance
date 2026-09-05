@@ -2,13 +2,16 @@ import { useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import FinanceShell from "../components/FinanceShell/FinanceShell";
+import { useFeedback } from "../components/Feedback/FeedbackContext";
 import { getApiBase } from "../lib/apiBase";
-import styles from "./Auth.module.css";
 import { translateErrorMessage } from "../lib/errorMessages";
+import { processScheduledTransactionsOnLogin } from "../lib/scheduledProcessing";
+import styles from "./Auth.module.css";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { notify } = useFeedback();
   const [email, setEmail] = useState(() => localStorage.getItem("authEmail") || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -21,7 +24,8 @@ function Login() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(getApiBase() + "/api/login", {
+      const apiBase = getApiBase();
+      const response = await fetch(apiBase + "/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -46,9 +50,35 @@ function Login() {
         return;
       }
 
+      let scheduledSummary;
+      try {
+        scheduledSummary = await processScheduledTransactionsOnLogin({
+          apiBase,
+          token: data.token,
+        });
+      } catch (processingError) {
+        setError(translateErrorMessage(
+          processingError,
+          "Seu acesso foi validado, mas não foi possível atualizar os lançamentos programados. Tente entrar novamente.",
+        ));
+        return;
+      }
+
       localStorage.setItem("authToken", data.token);
       localStorage.setItem("authName", data.name);
       localStorage.setItem("authEmail", email);
+
+      if (scheduledSummary.processed > 0) {
+        const movements = [];
+        if (scheduledSummary.expenses > 0) movements.push(`${scheduledSummary.expenses} despesa(s)`);
+        if (scheduledSummary.incomes > 0) movements.push(`${scheduledSummary.incomes} receita(s)`);
+        notify({
+          title: "Lançamentos programados atualizados",
+          message: `${movements.join(" e ")} foram processadas até a data de hoje.`,
+          variant: "success",
+        });
+      }
+
       navigate(location.state?.from?.pathname || "/aura", { replace: true });
     } catch {
       setError("Não foi possível conectar ao servidor. Tente novamente.");
