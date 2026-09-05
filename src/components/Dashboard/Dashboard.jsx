@@ -5,6 +5,8 @@ import { FaEdit, FaEye, FaEyeSlash } from "react-icons/fa";
 import styles from "./Dashboard.module.css";
 import { usePrivacy } from "../Privacy/PrivacyContext";
 import { usePreferences } from "../Preferences/PreferencesContext";
+import AnimatedNumber from "../AnimatedNumber/AnimatedNumber";
+import DataSkeleton from "../Loading/DataSkeleton";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -26,6 +28,7 @@ function Dashboard({
   scheduledTransactions = [],
   onUpdateScheduledTransaction,
   onEditTransaction,
+  isLoading = false,
 }) {
   const { isPrivate, privacyMask } = usePrivacy();
   const { movementColors } = usePreferences();
@@ -44,6 +47,8 @@ function Dashboard({
       window.removeEventListener("storage", updateUserName);
     };
   }, []);
+
+  if (isLoading) return <DataSkeleton variant="dashboard" />;
 
   const greeting = `${getTimeGreeting(currentTime)}, ${firstName} 👋`;
   const totalIncome = transactions
@@ -77,32 +82,37 @@ function Dashboard({
     labels: ["Receitas", "Despesas"],
     datasets: [{
       data: [totalIncome, totalExpense],
-        backgroundColor: [movementColors.income, movementColors.expense],
+      backgroundColor: [movementColors.income, movementColors.expense],
       borderColor: ["#102b4d", "#102b4d"],
       borderWidth: 3,
     }],
   };
   const options = {
+    animation: { duration: 2000, easing: "easeOutQuart" },
     plugins: { legend: { position: "bottom", labels: { color: "#b9cde5" } } },
   };
   function PrivacyToggle() {
-    const { isPrivate, togglePrivacy } = usePrivacy();
-    const label = isPrivate ? "Exibir valores" : "Ocultar valores";
+    const { isPrivate: privacyEnabled, togglePrivacy } = usePrivacy();
+    const label = privacyEnabled ? "Exibir valores" : "Ocultar valores";
 
     return (
       <button
         type="button"
         className={styles.privacyToggle}
         onClick={togglePrivacy}
-        aria-pressed={isPrivate}
+        aria-pressed={privacyEnabled}
         aria-label={label}
         title={label}
       >
-        <span className={styles.icon}>{isPrivate ? <FaEyeSlash /> : <FaEye />}</span>
+        <span className={styles.icon}>{privacyEnabled ? <FaEyeSlash /> : <FaEye />}</span>
         <span>{label}</span>
       </button>
     );
   }
+
+  const animatedCurrency = (value) => (
+    <AnimatedNumber value={value} duration={2000} formatter={(current) => currency.format(current)} />
+  );
 
   return (
     <section className={styles.content}>
@@ -116,33 +126,23 @@ function Dashboard({
       <div className={styles.summaryCards}>
         <div className={`${styles.cardreceita} ${styles.income}`} style={{ "--movement-color": movementColors.income }}>
           <span>Receitas</span>
-          <strong>
-            {isPrivate ? privacyMask : currency.format(totalIncome)}
-          </strong>
+          <strong>{isPrivate ? privacyMask : animatedCurrency(totalIncome)}</strong>
         </div>
         <div className={`${styles.cardinvestimento} ${styles.invest}`} style={{ "--movement-color": movementColors.investment }}>
           <span>Investimentos</span>
-          <strong>
-            {isPrivate ? privacyMask : currency.format(totalInvested)}
-          </strong>
+          <strong>{isPrivate ? privacyMask : animatedCurrency(totalInvested)}</strong>
         </div>
         <div className={`${styles.carddespesa} ${styles.expense}`} style={{ "--movement-color": movementColors.expense }}>
           <span>Despesas</span>
-          <strong>
-            {isPrivate ? privacyMask : currency.format(totalExpense)}
-          </strong>
+          <strong>{isPrivate ? privacyMask : animatedCurrency(totalExpense)}</strong>
         </div>
         <div className={`${styles.cardagendados} ${styles.scheduled}`}>
           <span>Programados</span>
-          <strong>{totalScheduled}</strong>
+          <strong><AnimatedNumber value={totalScheduled} duration={2000} round /></strong>
         </div>
         <div className={`${styles.cardsaldo} ${styles.balance}`} style={{ "--movement-color": movementColors.other }}>
           <span>Saldo</span>
-          <strong>
-            {isPrivate
-              ? privacyMask
-              : currency.format(totalIncome - totalExpense - totalInvested)}
-          </strong>
+          <strong>{isPrivate ? privacyMask : animatedCurrency(totalIncome - totalExpense - totalInvested)}</strong>
         </div>
       </div>
       <div className={styles.overview}>
@@ -151,7 +151,7 @@ function Dashboard({
           <div className={styles.scheduledPanel}>
             <div className={styles.scheduledHeader}>
               <p>Próximos lançamentos</p>
-              <span>{upcomingScheduled.length} itens</span>
+              <span><AnimatedNumber value={upcomingScheduled.length} duration={2000} round /> itens</span>
             </div>
             {upcomingScheduled.length ? (
               <ul className={styles.scheduledList}>
@@ -191,7 +191,7 @@ function Dashboard({
               <p>Movimentações</p>
               <h2>Registros recentes</h2>
             </div>
-            <span>{recentTransactions.length} itens</span>
+            <span><AnimatedNumber value={recentTransactions.length} duration={2000} round /> itens</span>
           </div>
           {recentTransactions.length ? (
             <div className={styles.tableScroll}>
@@ -219,7 +219,7 @@ function Dashboard({
                         </span>
                       </td>
                       <td className={`${styles.amount} ${styles[transaction.type]}`} style={{ "--movement-color": movementColors[transaction.type] }}>
-                        {isPrivate ? privacyMask : currency.format(transaction.amount)}
+                        {isPrivate ? privacyMask : animatedCurrency(transaction.amount)}
                       </td>
                       {onEditTransaction ? (
                         <td>
