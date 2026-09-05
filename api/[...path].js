@@ -1,4 +1,4 @@
-import { app } from "../backend/server.js";
+import { app } from "../backend/runtime.js";
 
 function normalizeApiPath(req) {
   const currentUrl = req.url || "/";
@@ -15,4 +15,3 @@ export default function vercelHandler(req, res) {
   normalizeApiPath(req);
   return app(req, res);
 }
-
