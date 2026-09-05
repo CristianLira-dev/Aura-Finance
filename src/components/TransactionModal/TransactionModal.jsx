@@ -9,12 +9,14 @@ import { getApiBase } from "../../lib/apiBase";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import DatePicker from "../DatePicker/DatePicker";
 import { translateErrorMessage } from "../../lib/errorMessages";
+import { SCHEDULE_MODE } from "../../lib/transactions";
 
 const padDatePart = (value) => String(value).padStart(2, "0");
 const getToday = () => {
   const now = new Date();
   return `${now.getFullYear()}-${padDatePart(now.getMonth() + 1)}-${padDatePart(now.getDate())}`;
 };
+const getCurrentMonth = () => getToday().slice(0, 7);
 
 const addMonthsToDate = (value, amount = 1) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return value;
@@ -28,6 +30,13 @@ const formatDatePtBr = (value) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return value || "—";
   const [year, month, day] = value.split("-");
   return `${day}/${month}/${year}`;
+};
+
+const formatReferenceMonthPtBr = (value) => {
+  if (!/^\d{4}-\d{2}$/.test(value || "")) return value || "—";
+  const [year, month] = value.split("-").map(Number);
+  return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(new Date(Date.UTC(year, month - 1, 1)));
 };
 
 const transactionTypeOptions = [
@@ -68,6 +77,8 @@ function TransactionModal({
   const [scheduleType, setScheduleType] = useState("none");
   const [nextDate, setNextDate] = useState(getToday());
   const [recurrence, setRecurrence] = useState("one-time");
+  const [noFixedDate, setNoFixedDate] = useState(false);
+  const [referenceMonth, setReferenceMonth] = useState(getCurrentMonth());
   const [aiDescription, setAiDescription] = useState("");
   const [isLoadingAi, setIsLoadingAi] = useState(false);
   const [aiError, setAiError] = useState("");
@@ -76,7 +87,11 @@ function TransactionModal({
   const recurringSubmissionKeyRef = useRef("");
 
   const isEditing = Boolean(transaction);
-  const isEditingScheduled = isEditing && Boolean(transaction?.nextDate);
+  const isEditingScheduled = isEditing && Boolean(
+    transaction?.nextDate
+    || transaction?.nextReferenceMonth
+    || transaction?.scheduleMode,
+  );
 
   const resetForm = useCallback((nextType = initialType) => {
     setType(nextType);
@@ -88,6 +103,8 @@ function TransactionModal({
     setScheduleType("none");
     setNextDate(getToday());
     setRecurrence("one-time");
+    setNoFixedDate(false);
+    setReferenceMonth(getCurrentMonth());
     setAiDescription("");
     setAiError("");
     recurringSubmissionKeyRef.current = "";
@@ -97,25 +114,29 @@ function TransactionModal({
     if (!isOpen) return;
 
     if (transaction) {
+      const flexibleSchedule = transaction.scheduleMode === SCHEDULE_MODE.FLEXIBLE_MONTH;
       setType(transaction.type || "expense");
       setAmount(transaction.amount ?? "");
       setDescription(transaction.description || "");
       setCategory(transaction.category || "");
       setNotes(transaction.notes || "");
       setDate(transaction.date || transaction.nextDate || getToday());
-      setScheduleType(transaction.nextDate ? "scheduled" : "none");
+      setScheduleType(isEditingScheduled ? "scheduled" : "none");
       setNextDate(transaction.nextDate || getToday());
       setRecurrence(transaction.recurrence || "one-time");
+      setNoFixedDate(flexibleSchedule);
+      setReferenceMonth(transaction.nextReferenceMonth || transaction.referenceMonth || getCurrentMonth());
       setMode("manual");
       recurringSubmissionKeyRef.current = "";
       return;
     }
 
     resetForm(initialType);
-  }, [initialType, isOpen, resetForm, transaction]);
+  }, [initialType, isEditingScheduled, isOpen, resetForm, transaction]);
 
   useEffect(() => {
     if (type === "investment") setScheduleType("none");
+    if (type !== "expense") setNoFixedDate(false);
   }, [type]);
 
   const handleClose = () => {
@@ -208,9 +229,29 @@ function TransactionModal({
     }
 
     const today = getToday();
+    const currentMonth = getCurrentMonth();
     const isScheduledFlow = isEditingScheduled || scheduleType !== "none";
+    const isFlexibleScheduled = isScheduledFlow && type === "expense" && noFixedDate;
 
-    if (isScheduledFlow && !nextDate) {
+    if (isFlexibleScheduled && !referenceMonth) {
+      notify({
+        title: "Mês necessário",
+        message: "Escolha o mês em que esse lembrete deve começar.",
+        variant: "warning",
+      });
+      return;
+    }
+
+    if (isFlexibleScheduled && referenceMonth < currentMonth) {
+      notify({
+        title: "Mês não permitido",
+        message: "Lembretes sem data fixa não podem começar em um mês que já passou.",
+        variant: "warning",
+      });
+      return;
+    }
+
+    if (isScheduledFlow && !isFlexibleScheduled && !nextDate) {
       notify({
         title: "Data necessária",
         message: "Escolha uma data para o agendamento.",
@@ -219,7 +260,7 @@ function TransactionModal({
       return;
     }
 
-    if (isScheduledFlow && nextDate < today) {
+    if (isScheduledFlow && !isFlexibleScheduled && nextDate < today) {
       notify({
         title: "Data não permitida",
         message: "Contas programadas ou recorrentes não podem começar em uma data passada.",
@@ -229,11 +270,36 @@ function TransactionModal({
     }
 
     const effectiveDescription = description || category || (type === "expense" ? "Despesa" : type === "investment" ? "Investimento" : "Receita");
-    const isRecurringToday = isScheduledFlow && recurrence === "monthly" && nextDate === today;
+    const isRecurringToday = isScheduledFlow
+      && !isFlexibleScheduled
+      && recurrence === "monthly"
+      && nextDate === today;
     const scheduledNextDate = isRecurringToday ? addMonthsToDate(nextDate, 1) : nextDate;
     const idempotencyKey = isRecurringToday
       ? (recurringSubmissionKeyRef.current || (recurringSubmissionKeyRef.current = createIdempotencyKey(`recurring-${type}`)))
       : createIdempotencyKey(`transaction-${type}`);
+    const scheduledPayload = isFlexibleScheduled
+      ? {
+          type: "expense",
+          amount: Number(amount),
+          description: effectiveDescription,
+          category,
+          nextDate: null,
+          nextReferenceMonth: referenceMonth,
+          scheduleMode: SCHEDULE_MODE.FLEXIBLE_MONTH,
+          recurrence,
+        }
+      : {
+          type,
+          amount: Number(amount),
+          description: effectiveDescription,
+          category,
+          nextDate: scheduledNextDate,
+          nextReferenceMonth: null,
+          scheduleMode: SCHEDULE_MODE.FIXED_DATE,
+          recurrence,
+        };
+
     submissionLockRef.current = true;
     setIsSubmitting(true);
 
@@ -251,20 +317,15 @@ function TransactionModal({
             }, { idempotencyKey });
           }
 
-          await onUpdateScheduledTransaction?.(transaction.id, {
-            type,
-            amount: Number(amount),
-            description: effectiveDescription,
-            category,
-            nextDate: scheduledNextDate,
-            recurrence,
-          }, { idempotencyKey });
+          await onUpdateScheduledTransaction?.(transaction.id, scheduledPayload, { idempotencyKey });
 
           notify({
             title: isRecurringToday ? "Lançamento realizado" : "Agendamento atualizado",
-            message: isRecurringToday
-              ? `O lançamento de hoje foi registrado. A próxima cobrança será em ${formatDatePtBr(scheduledNextDate)}.`
-              : "O pagamento programado foi salvo com sucesso.",
+            message: isFlexibleScheduled
+              ? `O lembrete foi salvo sem data fixa. O próximo mês de referência é ${formatReferenceMonthPtBr(referenceMonth)}.`
+              : isRecurringToday
+                ? `O lançamento de hoje foi registrado. A próxima cobrança será em ${formatDatePtBr(scheduledNextDate)}.`
+                : "O pagamento programado foi salvo com sucesso.",
             variant: "success",
           });
         } else {
@@ -316,20 +377,19 @@ function TransactionModal({
         }, { idempotencyKey });
       }
 
-      await onAddScheduledTransaction?.({
-        type,
-        amount: Number(amount),
-        description: effectiveDescription,
-        category,
-        nextDate: scheduledNextDate,
-        recurrence,
-      }, { idempotencyKey });
+      await onAddScheduledTransaction?.(scheduledPayload, { idempotencyKey });
 
       notify({
-        title: isRecurringToday ? "Lançamento realizado e recorrência criada" : "Agendamento salvo",
-        message: isRecurringToday
-          ? `O lançamento de hoje foi registrado imediatamente. A próxima cobrança será em ${formatDatePtBr(scheduledNextDate)}.`
-          : "O lançamento recorrente foi adicionado à sua agenda.",
+        title: isFlexibleScheduled
+          ? "Lembrete criado"
+          : isRecurringToday
+            ? "Lançamento realizado e recorrência criada"
+            : "Agendamento salvo",
+        message: isFlexibleScheduled
+          ? `A despesa de ${formatReferenceMonthPtBr(referenceMonth)} ficará pendente até você marcar como paga e não afeta o saldo antes disso.`
+          : isRecurringToday
+            ? `O lançamento de hoje foi registrado imediatamente. A próxima cobrança será em ${formatDatePtBr(scheduledNextDate)}.`
+            : "O lançamento recorrente foi adicionado à sua agenda.",
         variant: "success",
       });
       recurringSubmissionKeyRef.current = "";
@@ -353,6 +413,8 @@ function TransactionModal({
   };
 
   if (!isOpen) return null;
+
+  const scheduledFieldsVisible = allowScheduling && (isEditingScheduled || (!isEditing && scheduleType === "scheduled"));
 
   return (
     <div className={styles.overlay} role="presentation">
@@ -458,18 +520,46 @@ function TransactionModal({
                 />
               </div>
             )}
-            {(allowScheduling && (isEditingScheduled || (!isEditing && scheduleType === "scheduled"))) ? (
+            {scheduledFieldsVisible ? (
               <>
-                <div className={styles.formGroup}>
-                  <label id="transaction-next-date-label" htmlFor="transaction-next-date">Próxima data</label>
-                  <DatePicker
-                    id="transaction-next-date"
-                    value={nextDate}
-                    onChange={setNextDate}
-                    min={getToday()}
-                    ariaLabelledBy="transaction-next-date-label"
-                  />
-                </div>
+                {type === "expense" ? (
+                  <label className={styles.flexibleToggle} htmlFor="transaction-no-fixed-date">
+                    <input
+                      id="transaction-no-fixed-date"
+                      type="checkbox"
+                      checked={noFixedDate}
+                      onChange={(event) => setNoFixedDate(event.target.checked)}
+                    />
+                    <span>
+                      <strong>Sem data fixa no mês</strong>
+                      <small>Cria um lembrete mensal pendente e só desconta do saldo quando você marcar como pago.</small>
+                    </span>
+                  </label>
+                ) : null}
+
+                {type === "expense" && noFixedDate ? (
+                  <div className={styles.formGroup}>
+                    <label htmlFor="transaction-reference-month">Mês de início</label>
+                    <input
+                      id="transaction-reference-month"
+                      type="month"
+                      value={referenceMonth}
+                      min={getCurrentMonth()}
+                      onChange={(event) => setReferenceMonth(event.target.value)}
+                    />
+                  </div>
+                ) : (
+                  <div className={styles.formGroup}>
+                    <label id="transaction-next-date-label" htmlFor="transaction-next-date">Próxima data</label>
+                    <DatePicker
+                      id="transaction-next-date"
+                      value={nextDate}
+                      onChange={setNextDate}
+                      min={getToday()}
+                      ariaLabelledBy="transaction-next-date-label"
+                    />
+                  </div>
+                )}
                 <div className={styles.formGroup}>
                   <label id="transaction-recurrence-label">Recorrência</label>
                   <CustomSelect
@@ -483,13 +573,13 @@ function TransactionModal({
               </>
             ) : (
               <div className={styles.formGroup}>
-                  <label id="transaction-date-label" htmlFor="transaction-date">Data</label>
-                  <DatePicker
-                    id="transaction-date"
-                    value={date}
-                    onChange={setDate}
-                    ariaLabelledBy="transaction-date-label"
-                  />
+                <label id="transaction-date-label" htmlFor="transaction-date">Data</label>
+                <DatePicker
+                  id="transaction-date"
+                  value={date}
+                  onChange={setDate}
+                  ariaLabelledBy="transaction-date-label"
+                />
               </div>
             )}
             <div className={styles.formGroup}>
