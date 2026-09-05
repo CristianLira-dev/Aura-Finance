@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { FaArrowUp, FaChartLine, FaEdit, FaFileAlt, FaPlus, FaShieldAlt, FaTrash } from "react-icons/fa";
+import { FaArrowUp, FaChartLine, FaCheck, FaClock, FaEdit, FaFileAlt, FaPlus, FaShieldAlt, FaTrash } from "react-icons/fa";
 import Dashboard from "../components/Dashboard/Dashboard";
 import ExpensesChart from "../components/ExpensesChart/ExpensesChart";
 import EvolutionChart from "../components/EvolutionChart/EvolutionChart";
@@ -12,6 +12,7 @@ import StatementImport from "../components/StatementImport/StatementImport";
 import DataSkeleton from "../components/Loading/DataSkeleton";
 import { getApiBase } from "../lib/apiBase";
 import { countScheduledRealizedTransactions } from "../lib/scheduledDebitCount";
+import { formatReferenceMonth, isFinanciallyEffectiveTransaction, isPendingTransaction, SCHEDULE_MODE } from "../lib/transactions";
 import styles from "./auraRoutes.module.css";
 
 const formatCurrency = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value || 0));
@@ -40,11 +41,44 @@ export function AuraDashboardPage() {
 }
 
 export function AuraRecordsPage() {
-  const { transactions, scheduledTransactions, isDataLoading, onEditTransaction, onDeleteTransaction, onDeleteScheduledTransaction, openTransactionModal } = useAuraContext();
+  const {
+    transactions,
+    effectiveTransactions,
+    scheduledTransactions,
+    isDataLoading,
+    onEditTransaction,
+    onDeleteTransaction,
+    onDeleteScheduledTransaction,
+    onMarkTransactionPaid,
+    openTransactionModal,
+  } = useAuraContext();
   const [filter, setFilter] = useState("all");
   const [visibleRecordsCount, setVisibleRecordsCount] = useState(5);
   const [visibleScheduledCount, setVisibleScheduledCount] = useState(5);
-  const records = useMemo(() => transactions.filter((transaction) => filter === "all" || transaction.type === filter), [transactions, filter]);
+  const [payingTransactionId, setPayingTransactionId] = useState(null);
+  const settledTransactions = useMemo(
+    () => effectiveTransactions || transactions.filter(isFinanciallyEffectiveTransaction),
+    [effectiveTransactions, transactions],
+  );
+  const pendingExpenses = useMemo(
+    () => transactions
+      .filter((transaction) => transaction.type === "expense" && isPendingTransaction(transaction))
+      .sort((first, second) => String(second.referenceMonth || "").localeCompare(String(first.referenceMonth || ""))),
+    [transactions],
+  );
+  const pendingGroups = useMemo(() => {
+    const groups = new Map();
+    pendingExpenses.forEach((transaction) => {
+      const key = transaction.referenceMonth || "sem-mes";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(transaction);
+    });
+    return [...groups.entries()];
+  }, [pendingExpenses]);
+  const records = useMemo(
+    () => settledTransactions.filter((transaction) => filter === "all" || transaction.type === filter),
+    [settledTransactions, filter],
+  );
   const visibleRecords = records.slice(0, visibleRecordsCount);
   const visibleScheduledTransactions = scheduledTransactions.slice(0, visibleScheduledCount);
 
@@ -53,11 +87,67 @@ export function AuraRecordsPage() {
     setVisibleScheduledCount(5);
   }, [filter, scheduledTransactions.length, transactions.length]);
 
+  const handleMarkPaid = async (transactionId) => {
+    if (!onMarkTransactionPaid || payingTransactionId) return;
+    setPayingTransactionId(transactionId);
+    try {
+      await onMarkTransactionPaid(transactionId);
+    } finally {
+      setPayingTransactionId(null);
+    }
+  };
+
   if (isDataLoading) return <DataSkeleton variant="table" />;
 
   return (
     <section className={styles.routePage}>
       <RouteHeader eyebrow="HISTÓRICO FINANCEIRO" title="Registros" description="Consulte e organize suas movimentações em um espaço dedicado." action={<button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Novo registro</button>} />
+
+      {pendingExpenses.length ? (
+        <section className={styles.pendingCard} aria-labelledby="pending-expenses-title">
+          <div className={styles.cardHeading}>
+            <div>
+              <p className={styles.eyebrow}>LEMBRETES DO MÊS</p>
+              <h2 id="pending-expenses-title">Despesas pendentes</h2>
+              <p className={styles.pendingIntro}>Esses valores ainda não foram descontados do saldo. Dê baixa somente quando o pagamento realmente acontecer.</p>
+            </div>
+            <span className={styles.counter}>{pendingExpenses.length} pendente(s)</span>
+          </div>
+          <div className={styles.pendingGroups}>
+            {pendingGroups.map(([referenceMonth, items]) => (
+              <div className={styles.pendingGroup} key={referenceMonth}>
+                <div className={styles.pendingMonth}><FaClock aria-hidden="true" /><strong>{formatReferenceMonth(referenceMonth)}</strong></div>
+                <div className={styles.pendingList}>
+                  {items.map((transaction) => (
+                    <article className={styles.pendingItem} key={transaction.id}>
+                      <div className={styles.pendingItemInfo}>
+                        <span className={`${styles.typeBadge} ${styles.expense}`}>Pendente</span>
+                        <div>
+                          <h3>{transaction.description || "Despesa pendente"}</h3>
+                          <p>{transaction.category || "Sem categoria"} • sem data fixa</p>
+                        </div>
+                      </div>
+                      <div className={styles.pendingItemAction}>
+                        <strong>{formatCurrency(transaction.amount)}</strong>
+                        <button
+                          type="button"
+                          className={styles.payAction}
+                          onClick={() => handleMarkPaid(transaction.id)}
+                          disabled={payingTransactionId === transaction.id}
+                        >
+                          <FaCheck aria-hidden="true" />
+                          {payingTransactionId === transaction.id ? "Registrando..." : "Marcar como pago"}
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <div className={styles.filterBar} role="tablist" aria-label="Filtrar registros">
         {[{ id: "all", label: "Todos" }, { id: "income", label: "Receitas" }, { id: "expense", label: "Despesas" }, { id: "investment", label: "Investimentos" }].map((item) => <button key={item.id} type="button" className={filter === item.id ? styles.filterActive : styles.filterButton} onClick={() => setFilter(item.id)}>{item.label}</button>)}
       </div>
@@ -80,6 +170,7 @@ export function AuraRecordsPage() {
             {visibleScheduledTransactions.map((item) => {
               const typeLabel = item.type === "income" ? "Receita" : "Despesa";
               const recurrenceLabel = item.recurrence === "monthly" ? "Mensal" : "Uma vez";
+              const isFlexible = item.scheduleMode === SCHEDULE_MODE.FLEXIBLE_MONTH;
               const debitsCount = countScheduledRealizedTransactions(item, transactions);
               return (
                 <article className={styles.scheduledItem} key={item.id}>
@@ -101,8 +192,9 @@ export function AuraRecordsPage() {
                   <div className={styles.scheduledDetails}>
                     <div><span>Valor</span><strong className={styles.amount}>{formatCurrency(item.amount)}</strong></div>
                     <div><span>Categoria</span><strong>{item.category || "Sem categoria"}</strong></div>
-                    <div><span>Próximo débito</span><strong>{formatDate(item.nextDate)}</strong></div>
+                    <div><span>{isFlexible ? "Próximo mês" : "Próximo débito"}</span><strong>{isFlexible ? formatReferenceMonth(item.nextReferenceMonth) : formatDate(item.nextDate)}</strong></div>
                     <div><span>Recorrência</span><strong>{recurrenceLabel}</strong></div>
+                    <div><span>Modelo</span><strong>{isFlexible ? "Sem data fixa" : "Data fixa"}</strong></div>
                     <div><span>Débitos realizados</span><strong>{debitsCount} vez(es)</strong></div>
                   </div>
                 </article>
@@ -120,15 +212,15 @@ export function AuraRecordsPage() {
   );
 }
 
-export function AuraIncomePage() { const { transactions, isDataLoading } = useAuraContext(); if (isDataLoading) return <DataSkeleton variant="chart" />; return <section className={styles.routePage}><RouteHeader eyebrow="ENTRADAS" title="Receitas" description="Acompanhe suas fontes de renda e a evolução das entradas." /><IncomeChart transactions={transactions} /></section>; }
-export function AuraExpensesPage() { const { transactions, isDataLoading } = useAuraContext(); if (isDataLoading) return <DataSkeleton variant="chart" />; return <section className={styles.routePage}><RouteHeader eyebrow="SAÍDAS" title="Despesas" description="Visualize a distribuição dos seus gastos e identifique oportunidades de organização." /><ExpensesChart transactions={transactions} /></section>; }
-export function AuraEvolutionPage() { const { transactions, isDataLoading } = useAuraContext(); if (isDataLoading) return <DataSkeleton variant="chart" />; return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Evolução financeira" /><EvolutionChart transactions={transactions} /></section>; }
-export function AuraCategoriesPage() { const { transactions, isDataLoading } = useAuraContext(); if (isDataLoading) return <DataSkeleton variant="chart" />; return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Categorias" description="Entenda quais categorias concentram seus gastos." /><ExpensesChart transactions={transactions} /></section>; }
+export function AuraIncomePage() { const { effectiveTransactions, isDataLoading } = useAuraContext(); if (isDataLoading) return <DataSkeleton variant="chart" />; return <section className={styles.routePage}><RouteHeader eyebrow="ENTRADAS" title="Receitas" description="Acompanhe suas fontes de renda e a evolução das entradas." /><IncomeChart transactions={effectiveTransactions} /></section>; }
+export function AuraExpensesPage() { const { effectiveTransactions, isDataLoading } = useAuraContext(); if (isDataLoading) return <DataSkeleton variant="chart" />; return <section className={styles.routePage}><RouteHeader eyebrow="SAÍDAS" title="Despesas" description="Visualize a distribuição dos seus gastos e identifique oportunidades de organização." /><ExpensesChart transactions={effectiveTransactions} /></section>; }
+export function AuraEvolutionPage() { const { effectiveTransactions, isDataLoading } = useAuraContext(); if (isDataLoading) return <DataSkeleton variant="chart" />; return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Evolução financeira" /><EvolutionChart transactions={effectiveTransactions} /></section>; }
+export function AuraCategoriesPage() { const { effectiveTransactions, isDataLoading } = useAuraContext(); if (isDataLoading) return <DataSkeleton variant="chart" />; return <section className={styles.routePage}><RouteHeader eyebrow="ANÁLISE" title="Categorias" description="Entenda quais categorias concentram seus gastos." /><ExpensesChart transactions={effectiveTransactions} /></section>; }
 
 export function AuraInvestPage() {
-  const { transactions, isDataLoading } = useAuraContext();
+  const { effectiveTransactions, isDataLoading } = useAuraContext();
   if (isDataLoading) return <DataSkeleton variant="chart" />;
-  const investments = transactions.filter((transaction) => transaction.type === "investment");
+  const investments = effectiveTransactions.filter((transaction) => transaction.type === "investment");
   const total = investments.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
   return <section className={styles.routePage}><RouteHeader eyebrow="INVESTIMENTOS" title="Visão de investimentos" description="Acompanhe a evolução das aplicações e o total direcionado para investimentos." /><div className={styles.metricGrid}><article className={styles.metricInvested}><FaChartLine /><span>Total investido</span><strong>{formatCurrency(total)}</strong></article><article className={styles.metricMovements}><FaArrowUp /><span>Movimentações</span><strong>{investments.length}</strong></article><article className={styles.metricStrategy}><FaShieldAlt /><span>Estratégia</span><strong>Diversificação</strong></article></div><EvolutionChart transactions={investments} /></section>;
 }
