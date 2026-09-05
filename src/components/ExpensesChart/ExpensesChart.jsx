@@ -40,6 +40,7 @@ function ExpensesChart({ transactions }) {
   };
   const options = {
     responsive: true,
+    animation: { duration: 2000, easing: "easeOutQuart" },
     plugins: {
       legend: { display: false },
       tooltip: {
