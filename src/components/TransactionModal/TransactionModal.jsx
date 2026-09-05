@@ -269,7 +269,8 @@ function TransactionModal({
       return;
     }
 
-    const effectiveDescription = description || category || (type === "expense" ? "Despesa" : type === "investment" ? "Investimento" : "Receita");
+    const normalizedDescription = description.trim();
+    const effectiveDescription = normalizedDescription || category || (type === "expense" ? "Despesa" : type === "investment" ? "Investimento" : "Receita");
     const isRecurringToday = isScheduledFlow
       && !isFlexibleScheduled
       && recurrence === "monthly"
@@ -506,6 +507,18 @@ function TransactionModal({
                 type={type}
                 value={category}
                 onChange={setCategory}
+              />
+            </div>
+            <div className={styles.formGroup}>
+              <label htmlFor="transaction-description">Descrição (opcional)</label>
+              <input
+                id="transaction-description"
+                type="text"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Ex.: Corte de cabelo, mensalidade da academia..."
+                maxLength={300}
+                autoComplete="off"
               />
             </div>
             {!isEditing && allowScheduling && (
