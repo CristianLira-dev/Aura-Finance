@@ -104,45 +104,54 @@ export function AuraRecordsPage() {
       <RouteHeader eyebrow="HISTÓRICO FINANCEIRO" title="Registros" description="Consulte e organize suas movimentações em um espaço dedicado." action={<button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Novo registro</button>} />
 
       {pendingExpenses.length ? (
-        <section className={styles.pendingCard} aria-labelledby="pending-expenses-title">
+        <section className={styles.scheduledCard} aria-labelledby="pending-expenses-title">
           <div className={styles.cardHeading}>
             <div>
               <p className={styles.eyebrow}>LEMBRETES DO MÊS</p>
               <h2 id="pending-expenses-title">Despesas pendentes</h2>
-              <p className={styles.pendingIntro}>Esses valores ainda não foram descontados do saldo. Dê baixa somente quando o pagamento realmente acontecer.</p>
+              <p className={styles.description}>Esses valores ainda não foram descontados do saldo. Dê baixa somente quando o pagamento realmente acontecer.</p>
             </div>
             <span className={styles.counter}>{pendingExpenses.length} pendente(s)</span>
           </div>
-          <div className={styles.pendingGroups}>
+          <div className={styles.scheduledList}>
             {pendingGroups.map(([referenceMonth, items]) => (
-              <div className={styles.pendingGroup} key={referenceMonth}>
-                <div className={styles.pendingMonth}><FaClock aria-hidden="true" /><strong>{formatReferenceMonth(referenceMonth)}</strong></div>
-                <div className={styles.pendingList}>
+              <section className={styles.scheduledItem} key={referenceMonth}>
+                <div className={styles.scheduledTitle}>
+                  <span>Mês de referência</span>
+                  <h3><FaClock aria-hidden="true" /> {formatReferenceMonth(referenceMonth)}</h3>
+                </div>
+                <div className={styles.scheduledList}>
                   {items.map((transaction) => (
-                    <article className={styles.pendingItem} key={transaction.id}>
-                      <div className={styles.pendingItemInfo}>
-                        <span className={`${styles.typeBadge} ${styles.expense}`}>Pendente</span>
-                        <div>
+                    <article className={styles.scheduledItem} key={transaction.id}>
+                      <div className={styles.scheduledItemHeader}>
+                        <div className={styles.scheduledTitle}>
+                          <span>Despesa aguardando baixa</span>
                           <h3>{transaction.description || "Despesa pendente"}</h3>
-                          <p>{transaction.category || "Sem categoria"} • sem data fixa</p>
                         </div>
+                        <span className={`${styles.typeBadge} ${styles.expense}`}>Pendente</span>
                       </div>
-                      <div className={styles.pendingItemAction}>
-                        <strong>{formatCurrency(transaction.amount)}</strong>
-                        <button
-                          type="button"
-                          className={styles.payAction}
-                          onClick={() => handleMarkPaid(transaction.id)}
-                          disabled={payingTransactionId === transaction.id}
-                        >
-                          <FaCheck aria-hidden="true" />
-                          {payingTransactionId === transaction.id ? "Registrando..." : "Marcar como pago"}
-                        </button>
+                      <div className={styles.scheduledDetails}>
+                        <div><span>Valor</span><strong className={styles.amount}>{formatCurrency(transaction.amount)}</strong></div>
+                        <div><span>Categoria</span><strong>{transaction.category || "Sem categoria"}</strong></div>
+                        <div><span>Data</span><strong>Sem data fixa</strong></div>
+                        <div><span>Referência</span><strong>{formatReferenceMonth(transaction.referenceMonth)}</strong></div>
+                        <div>
+                          <span>Ação</span>
+                          <button
+                            type="button"
+                            className={styles.primaryButton}
+                            onClick={() => handleMarkPaid(transaction.id)}
+                            disabled={payingTransactionId === transaction.id}
+                          >
+                            <FaCheck aria-hidden="true" />
+                            {payingTransactionId === transaction.id ? "Registrando..." : "Marcar como pago"}
+                          </button>
+                        </div>
                       </div>
                     </article>
                   ))}
                 </div>
-              </div>
+              </section>
             ))}
           </div>
         </section>
