@@ -91,7 +91,14 @@ describe("JWT access token validation", () => {
   });
 
   it("só persiste sessões JWT válidas e remove token inválido do storage", () => {
-    const validToken = signToken();
+    const realNow = Math.floor(Date.now() / 1000);
+    const validToken = jwt.sign({
+      sub: USER_ID,
+      aud: "authenticated",
+      role: "authenticated",
+      iat: realNow - 10,
+      exp: realNow + 3600,
+    }, TEST_SECRET, { algorithm: "HS256" });
     const storage = createStorage();
 
     storeAuthSession({ token: validToken, name: "Aura User", email: "user@example.com" }, storage);
