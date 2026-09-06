@@ -7,6 +7,12 @@ import { usePrivacy } from "../Privacy/PrivacyContext";
 import { usePreferences } from "../Preferences/PreferencesContext";
 import AnimatedNumber from "../AnimatedNumber/AnimatedNumber";
 import DataSkeleton from "../Loading/DataSkeleton";
+import {
+  formatScheduledDate,
+  formatTransactionDate,
+  getScheduledSortTimestamp,
+  parseIsoDate,
+} from "../../lib/dashboardDates";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -68,10 +74,14 @@ function Dashboard({
   });
   const totalScheduled = scheduledTransactions.length;
   const upcomingScheduled = [...scheduledTransactions]
-    .sort((first, second) => new Date(first.nextDate) - new Date(second.nextDate))
+    .sort((first, second) => getScheduledSortTimestamp(first) - getScheduledSortTimestamp(second))
     .slice(0, 4);
   const recentTransactions = [...transactions]
-    .sort((first, second) => new Date(second.date) - new Date(first.date))
+    .sort((first, second) => {
+      const secondDate = parseIsoDate(second.date)?.getTime() ?? Number.NEGATIVE_INFINITY;
+      const firstDate = parseIsoDate(first.date)?.getTime() ?? Number.NEGATIVE_INFINITY;
+      return secondDate - firstDate;
+    })
     .slice(0, 5);
 
   const handleEdit = (record, recordType) => {
@@ -161,7 +171,7 @@ function Dashboard({
                         <strong>{item.description}</strong>
                         <small>
                           {item.category} •{" "}
-                          {date.format(new Date(`${item.nextDate}T00:00:00`))}
+                          {formatScheduledDate(item, date)}
                         </small>
                       </div>
                       {onUpdateScheduledTransaction ? (
@@ -211,7 +221,7 @@ function Dashboard({
                         <strong>{transaction.description}</strong>
                         <small>{transaction.category}</small>
                       </td>
-                      <td>{date.format(new Date(`${transaction.date}T00:00:00`))}</td>
+                      <td>{formatTransactionDate(transaction.date, date)}</td>
                       <td>
                         <span className={styles.status}>
                           {transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}
