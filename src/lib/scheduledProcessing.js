@@ -168,6 +168,7 @@ export async function processScheduledTransactionsOnLogin({
     expenses: 0,
     remindersCreated: 0,
     schedulesUpdated: 0,
+    insufficientFunds: 0,
   };
 
   for (const schedule of Array.isArray(schedules) ? schedules : []) {
@@ -240,6 +241,7 @@ export async function processScheduledTransactionsOnLogin({
 
     const plan = buildScheduledDuePlan(schedule, today);
     if (!plan.dueDates.length) continue;
+    let blockedByBalance = false;
 
     for (const dueDate of plan.dueDates) {
       const marker = getAutomaticScheduleMarker(schedule.id, dueDate);
@@ -262,6 +264,17 @@ export async function processScheduledTransactionsOnLogin({
             date: dueDate,
           }),
         });
+
+        if (transactionResponse.status === 422) {
+          const payload = await transactionResponse.json().catch(() => ({}));
+          if (payload.code === "INSUFFICIENT_BALANCE") {
+            summary.insufficientFunds += 1;
+            blockedByBalance = true;
+            break;
+          }
+          throw new Error(payload.error || "Não foi possível processar um lançamento programado.");
+        }
+
         await readJson(transactionResponse, "Não foi possível processar um lançamento programado.");
         existingMarkers.add(marker);
       }
@@ -270,6 +283,8 @@ export async function processScheduledTransactionsOnLogin({
       if (schedule.type === "income") summary.incomes += 1;
       if (schedule.type === "expense") summary.expenses += 1;
     }
+
+    if (blockedByBalance) continue;
 
     if (plan.completed) {
       const deleteResponse = await fetchImpl(`${base}/api/scheduled-transactions/${schedule.id}`, {
