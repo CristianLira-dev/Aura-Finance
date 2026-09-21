@@ -200,15 +200,13 @@ function TransactionModal({
       });
       handleClose();
     } catch (error) {
-      if (parsedWithAi) {
-        notify({
-          title: "A IA interpretou, mas não salvou",
-          message: translateErrorMessage(error, "Revise os dados no formulário e tente salvar manualmente."),
-          variant: "error",
-        });
-      } else {
-        setAiError(translateErrorMessage(error, "Não foi possível usar a IA agora."));
-      }
+      const title = parsedWithAi ? "A IA interpretou, mas não salvou" : "Não foi possível usar a IA";
+      const fallback = parsedWithAi
+        ? "Revise os dados e tente novamente."
+        : "Não foi possível interpretar o lançamento.";
+      const message = translateErrorMessage(error, fallback);
+      handleClose();
+      notify({ title, message, variant: "error" });
     } finally {
       submissionLockRef.current = false;
       setIsLoadingAi(false);
@@ -406,7 +404,9 @@ function TransactionModal({
         : scheduleType === "none"
           ? "Tente adicionar a transação novamente."
           : "Tente salvar o agendamento novamente.";
-      notify({ title, message: translateErrorMessage(error, fallback), variant: "error" });
+      const message = translateErrorMessage(error, fallback);
+      handleClose();
+      notify({ title, message, variant: "error" });
     } finally {
       submissionLockRef.current = false;
       setIsSubmitting(false);
