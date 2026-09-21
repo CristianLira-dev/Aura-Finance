@@ -1,3 +1,5 @@
+import { validateBalanceMutation } from "./balance-limit.js";
+
 const IDEMPOTENCY_TTL_MS = 10 * 60 * 1000;
 const operations = new Map();
 
@@ -15,6 +17,12 @@ function removeExpired(now = Date.now()) {
   }
 }
 
+async function executeMutation(req, operation) {
+  const balanceGuard = await validateBalanceMutation(req);
+  if (balanceGuard) return balanceGuard;
+  return operation();
+}
+
 /**
  * Executes a mutation once per user and idempotency key during the retention window.
  * The operation must return { status, body } and must not write to the response itself.
@@ -25,7 +33,7 @@ export async function respondIdempotently(req, res, operation) {
   const scopedKey = getScopedKey(req);
 
   if (!scopedKey) {
-    const result = await operation();
+    const result = await executeMutation(req, operation);
     return res.status(result.status || 200).json(result.body);
   }
 
@@ -36,7 +44,7 @@ export async function respondIdempotently(req, res, operation) {
   }
 
   const entry = { createdAt: now };
-  entry.promise = Promise.resolve().then(operation);
+  entry.promise = Promise.resolve().then(() => executeMutation(req, operation));
   operations.set(scopedKey, entry);
 
   try {
