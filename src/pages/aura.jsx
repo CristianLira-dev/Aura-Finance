@@ -11,6 +11,11 @@ import { translateErrorMessage } from "../lib/errorMessages";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { processScheduledTransactionsOnLogin } from "../lib/scheduledProcessing";
 import { isFinanciallyEffectiveTransaction, SCHEDULE_MODE } from "../lib/transactions";
+import {
+  buildBalanceLimitMessage,
+  exceedsOutgoingTransactionLimit,
+  getOutgoingTransactionLimit,
+} from "../lib/balanceLimit";
 
 function Aura() {
   const location = useLocation();
@@ -133,7 +138,12 @@ function Aura() {
 
   const readJsonOrError = async (response, fallbackMessage) => {
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || fallbackMessage);
+    if (!response.ok) {
+      const error = new Error(payload.error || fallbackMessage);
+      if (payload.code) error.code = payload.code;
+      if (payload.availableBalance !== undefined) error.availableBalance = payload.availableBalance;
+      throw error;
+    }
     return payload;
   };
 
@@ -208,6 +218,21 @@ function Aura() {
       .reduce((total, transaction) => total + transaction.amount, 0);
   const availableBalance = totalIncome - totalExpense - totalInvested;
 
+  const assertTransactionWithinBalance = (transactionData, currentTransaction = null) => {
+    const limit = getOutgoingTransactionLimit(availableBalance, currentTransaction);
+    if (!exceedsOutgoingTransactionLimit({
+      type: transactionData?.type,
+      amount: transactionData?.amount,
+      availableBalance,
+      currentTransaction,
+    })) return;
+
+    const error = new Error(buildBalanceLimitMessage(limit));
+    error.code = "INSUFFICIENT_BALANCE";
+    error.availableBalance = limit;
+    throw error;
+  };
+
   const refreshFinancialData = async () => {
     clearRequestCache("/api/financial-transactions");
     clearRequestCache("/api/financial-schedules");
@@ -215,6 +240,8 @@ function Aura() {
   };
 
   const handleAddTransaction = async (newTransaction, { idempotencyKey } = {}) => {
+    assertTransactionWithinBalance(newTransaction);
+
     const response = await authFetch("/api/transactions", {
       method: "POST",
       headers: {
@@ -295,6 +322,19 @@ function Aura() {
 
   const handleMarkTransactionPaid = async (id) => {
     const transaction = transactions.find((item) => String(item.id) === String(id));
+    if (transaction && exceedsOutgoingTransactionLimit({
+      type: transaction.type,
+      amount: transaction.amount,
+      availableBalance,
+    })) {
+      notify({
+        title: "Saldo insuficiente",
+        message: buildBalanceLimitMessage(availableBalance),
+        variant: "error",
+      });
+      return false;
+    }
+
     const approved = await confirm({
       title: "Marcar despesa como paga?",
       message: `A despesa “${transaction?.description || "Despesa pendente"}” passará a afetar seu saldo com a data de hoje.`,
@@ -415,6 +455,9 @@ function Aura() {
   };
 
   const handleUpdateTransaction = async (id, transactionData, { idempotencyKey } = {}) => {
+    const currentTransaction = transactions.find((item) => String(item.id) === String(id));
+    assertTransactionWithinBalance(transactionData, currentTransaction);
+
     const response = await authFetch(`/api/transactions/${id}`, {
       method: "PATCH",
       headers: {
