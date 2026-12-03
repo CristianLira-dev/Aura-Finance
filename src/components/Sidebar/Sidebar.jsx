@@ -65,6 +65,11 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
 
   const handleNavigate = (path) => navigate(path);
 
+  const handleLogoutFromSettings = () => {
+    setSettingsOpen(false);
+    onLogout?.();
+  };
+
   return (
     <aside className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ""}`}>
       <div className={styles.logo}>
@@ -106,7 +111,7 @@ function Sidebar({ onLogout, isCollapsed = false, onToggleCollapse, onOpenJointA
           isOpen={settingsOpen}
           profile={profile}
           onClose={() => setSettingsOpen(false)}
-          onLogout={onLogout}
+          onLogout={handleLogoutFromSettings}
           onSaveProfile={handleSaveProfile}
           onOpenJointAccounts={() => {
             setSettingsOpen(false);
