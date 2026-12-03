@@ -1,0 +1,38 @@
+{
+  "id": "/",
+  "name": "Aura Finance",
+  "short_name": "Aura",
+  "description": "Controle receitas, despesas, investimentos e sua vida financeira em um só lugar.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/aura",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0d0f",
+  "theme_color": "#0b0d0f",
+  "orientation": "any",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

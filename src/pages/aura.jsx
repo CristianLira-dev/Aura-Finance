@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar/Sidebar";
 import FloatingButton from "../components/FloatingButton/FloatingButton";
 import TransactionModal from "../components/TransactionModal/TransactionModal";
+import PwaInstallPrompt from "../components/PwaInstallPrompt/PwaInstallPrompt";
 import { useFeedback } from "../components/Feedback/FeedbackContext";
 import styles from "./aura.module.css";
 import { getApiBase } from "../lib/apiBase";
@@ -128,6 +129,7 @@ function Aura() {
     localStorage.removeItem("authName");
     localStorage.removeItem("authEmail");
     localStorage.removeItem("auraFinance.avatar");
+    sessionStorage.removeItem("auraFinance.pwaInstallDismissed");
     notify({
       title: "Sessão encerrada",
       message: "Você saiu do Aura Finance com segurança.",
@@ -486,6 +488,7 @@ function Aura() {
 
   return (
     <div className={`${styles.app} ${isSidebarCollapsed ? styles.sidebarCollapsed : ""}`}>
+      <PwaInstallPrompt />
       <Sidebar
         onLogout={handleLogout}
         isCollapsed={isSidebarCollapsed}
