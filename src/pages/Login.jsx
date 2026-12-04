@@ -2,7 +2,6 @@ import { useState } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import FinanceShell from "../components/FinanceShell/FinanceShell";
-import { useFeedback } from "../components/Feedback/FeedbackContext";
 import { getApiBase } from "../lib/apiBase";
 import { inspectJwtAccessToken, storeAuthSession } from "../lib/authToken";
 import { translateErrorMessage } from "../lib/errorMessages";
@@ -11,7 +10,6 @@ import styles from "./Auth.module.css";
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { notify } = useFeedback();
   const [email, setEmail] = useState(() => localStorage.getItem("authEmail") || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
