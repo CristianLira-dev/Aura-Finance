@@ -10,6 +10,7 @@ import { getApiBase } from "../lib/apiBase";
 import { clearRequestCache, fetchWithCache } from "../lib/requestCache";
 import { translateErrorMessage } from "../lib/errorMessages";
 import { createIdempotencyKey } from "../lib/idempotency";
+import { inspectJwtAccessToken } from "../lib/authToken";
 import { processScheduledTransactionsOnLogin } from "../lib/scheduledProcessing";
 import { isFinanciallyEffectiveTransaction, SCHEDULE_MODE } from "../lib/transactions";
 import {
@@ -106,7 +107,28 @@ function Aura() {
     const response = await authFetch("/api/auth/verification-status");
     if (response.status === 428) {
       const data = await response.json();
-      navigate(`/verify-email?email_client=${encodeURIComponent(data.verificationEmail || localStorage.getItem("authEmail") || "")}&purpose=periodic&return_to=/aura`, { replace: true });
+      const currentEmail = data.verificationEmail || localStorage.getItem("authEmail") || "";
+      const tokenInspection = inspectJwtAccessToken(getAuthToken(), { minValiditySeconds: 15 });
+
+      if (!tokenInspection.valid) {
+        handleExpiredSession();
+        return true;
+      }
+
+      try {
+        sessionStorage.setItem("authPendingVerificationToken", tokenInspection.token);
+        sessionStorage.setItem("authPendingVerificationName", localStorage.getItem("authName") || currentEmail);
+        sessionStorage.setItem("authPendingVerificationEmail", currentEmail);
+      } catch {
+        localStorage.removeItem("authToken");
+        navigate("/login", {
+          replace: true,
+          state: { from: { pathname: "/aura" } },
+        });
+        return true;
+      }
+
+      navigate(`/verify-email?email_client=${encodeURIComponent(currentEmail)}&purpose=periodic&return_to=/aura`, { replace: true });
       return true;
     }
     if (!response.ok) {
@@ -181,11 +203,49 @@ function Aura() {
 
     setIsDataLoading(true);
     checkEmailVerification()
-      .then((required) => {
+      .then(async (required) => {
         if (required) return null;
+
+        let scheduledSummary = null;
+        try {
+          scheduledSummary = await processScheduledTransactionsOnLogin({
+            apiBase: API_BASE,
+            token: getAuthToken(),
+          });
+
+          if (scheduledSummary.processed > 0) {
+            const movements = [];
+            if (scheduledSummary.expenses > 0) movements.push(`${scheduledSummary.expenses} despesa(s)`);
+            if (scheduledSummary.incomes > 0) movements.push(`${scheduledSummary.incomes} receita(s)`);
+            notify({
+              title: "Lançamentos programados atualizados",
+              message: `${movements.join(" e ")} foram processadas até a data de hoje.`,
+              variant: "success",
+            });
+          }
+
+          if (scheduledSummary.remindersCreated > 0) {
+            notify({
+              title: "Lembretes mensais disponíveis",
+              message: `${scheduledSummary.remindersCreated} despesa(s) sem data fixa aguardam sua baixa manual e ainda não afetam o saldo.`,
+              variant: "info",
+            });
+          }
+        } catch (processingError) {
+          console.error(processingError);
+          notify({
+            title: "Não foi possível atualizar os agendamentos",
+            message: translateErrorMessage(
+              processingError,
+              "O painel foi aberto, mas os lançamentos programados serão atualizados em uma próxima tentativa.",
+            ),
+            variant: "warning",
+          });
+        }
+
         return Promise.all([
-          fetchTransactions(),
-          fetchScheduledTransactions(),
+          fetchTransactions({ force: Boolean(scheduledSummary?.processed || scheduledSummary?.remindersCreated) }),
+          fetchScheduledTransactions({ force: Boolean(scheduledSummary?.processed || scheduledSummary?.remindersCreated) }),
           fetchInvestmentBoxes(),
           fetchActivityLog(),
         ]);

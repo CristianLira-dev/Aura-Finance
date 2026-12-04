@@ -22,6 +22,7 @@ import {
   verifyEmailCode,
 } from "./email-auth.js";
 import { registerJointAccountRoutes } from "./joint-account-routes.js";
+import { resolveLoginFailure } from "./login-auth.js";
 
 validateSupabaseEnvironment();
 
@@ -238,32 +239,32 @@ app.post("/api/register", asyncRoute(async (req, res) => {
 }));
 
 app.post("/api/login", asyncRoute(async (req, res) => {
-  const email = String(req.body?.email || "").trim().toLowerCase();
-  const password = String(req.body?.password || "");
+  let email;
+  try {
+    email = normalizeEmail(req.body?.email);
+  } catch (error) {
+    return res.status(error?.statusCode || 400).json({
+      error: error?.message || "Informe um e-mail válido.",
+      code: error?.code || "INVALID_EMAIL",
+    });
+  }
 
-  if (!email || !password) return res.status(400).json({ error: "Informe e-mail e senha." });
+  const password = String(req.body?.password || "");
+  if (!password) {
+    return res.status(400).json({
+      error: "Informe sua senha.",
+      code: "PASSWORD_REQUIRED",
+    });
+  }
 
   const { data, error } = await getSupabasePublic().auth.signInWithPassword({ email, password });
   if (error || !data.session || !data.user) {
-    return res.status(401).json({ error: error?.message || "E-mail ou senha inválidos." });
-  }
-
-  if (await isEmailVerificationDue(data.user.id, data.user.email || email)) {
-    if (!isEmailDeliveryConfigured()) return res.status(503).json({ error: "Configure EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY e os templates do EmailJS para ativar a verificação periódica." });
-    const verification = await createEmailVerificationChallenge({
-      userId: data.user.id,
+    const failure = await resolveLoginFailure({
       email,
-      name: data.user.user_metadata?.name || data.user.email,
-      purpose: "periodic",
+      error,
+      findUserByEmail: findAuthUserByEmail,
     });
-    return res.status(428).json({
-      error: "É necessário confirmar seu e-mail novamente.",
-      requiresEmailVerification: true,
-      verificationEmail: verification.email,
-      verificationExpiresAt: verification.expiresAt,
-      pendingToken: data.session.access_token,
-      name: data.user.user_metadata?.name || data.user.email,
-    });
+    return res.status(failure.status).json(failure.body);
   }
 
   return res.json({

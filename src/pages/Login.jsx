@@ -6,7 +6,6 @@ import { useFeedback } from "../components/Feedback/FeedbackContext";
 import { getApiBase } from "../lib/apiBase";
 import { inspectJwtAccessToken, storeAuthSession } from "../lib/authToken";
 import { translateErrorMessage } from "../lib/errorMessages";
-import { processScheduledTransactionsOnLogin } from "../lib/scheduledProcessing";
 import styles from "./Auth.module.css";
 
 function Login() {
@@ -35,26 +34,6 @@ function Login() {
       });
       const data = await response.json();
 
-      if (response.status === 428 && data.requiresEmailVerification) {
-        const pendingInspection = inspectJwtAccessToken(data.pendingToken, { minValiditySeconds: 30 });
-        if (!pendingInspection.valid) {
-          setError("A sessão temporária de verificação é inválida ou expirou. Faça login novamente.");
-          return;
-        }
-
-        try {
-          sessionStorage.setItem("authPendingVerificationToken", pendingInspection.token);
-          sessionStorage.setItem("authPendingVerificationName", data.name || email);
-          sessionStorage.setItem("authPendingVerificationEmail", email);
-        } catch {
-          setError("Não foi possível preparar a verificação neste navegador. Habilite o armazenamento da sessão e tente novamente.");
-          return;
-        }
-        localStorage.setItem("authEmail", email);
-        navigate(`/verify-email?email_client=${encodeURIComponent(email)}&purpose=periodic&return_to=/aura`, { replace: true });
-        return;
-      }
-
       if (!response.ok) {
         setError(translateErrorMessage(data.error, "Não foi possível entrar na sua conta."));
         return;
@@ -66,44 +45,11 @@ function Login() {
         return;
       }
 
-      let scheduledSummary;
-      try {
-        scheduledSummary = await processScheduledTransactionsOnLogin({
-          apiBase,
-          token: tokenInspection.token,
-        });
-      } catch (processingError) {
-        setError(translateErrorMessage(
-          processingError,
-          "Seu acesso foi validado, mas não foi possível atualizar os lançamentos programados. Tente entrar novamente.",
-        ));
-        return;
-      }
-
       storeAuthSession({
         token: tokenInspection.token,
         name: data.name,
         email,
       });
-
-      if (scheduledSummary.processed > 0) {
-        const movements = [];
-        if (scheduledSummary.expenses > 0) movements.push(`${scheduledSummary.expenses} despesa(s)`);
-        if (scheduledSummary.incomes > 0) movements.push(`${scheduledSummary.incomes} receita(s)`);
-        notify({
-          title: "Lançamentos programados atualizados",
-          message: `${movements.join(" e ")} foram processadas até a data de hoje.`,
-          variant: "success",
-        });
-      }
-
-      if (scheduledSummary.remindersCreated > 0) {
-        notify({
-          title: "Lembretes mensais disponíveis",
-          message: `${scheduledSummary.remindersCreated} despesa(s) sem data fixa aguardam sua baixa manual e ainda não afetam o saldo.`,
-          variant: "info",
-        });
-      }
 
       navigate(location.state?.from?.pathname || "/aura", { replace: true });
     } catch {
