@@ -1,49 +1,38 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { resolveLoginFailure } from "../backend/login-auth.js";
 
-describe("erros específicos do login", () => {
-  it("informa quando o e-mail não está cadastrado", async () => {
-    const findUserByEmail = vi.fn().mockResolvedValue(null);
-    const result = await resolveLoginFailure({
-      email: "naoexiste@example.com",
-      error: { code: "invalid_credentials", message: "Invalid login credentials" },
-      findUserByEmail,
-    });
+describe("erros do login", () => {
+  it.each([
+    { code: "invalid_credentials", message: "Invalid login credentials" },
+    { code: "user_not_found", message: "User not found" },
+    { code: "", message: "Invalid credentials" },
+  ])("não revela se o problema está no e-mail ou na senha", (authError) => {
+    const result = resolveLoginFailure({ error: authError });
 
     expect(result).toEqual({
       status: 401,
       body: {
-        error: "Não encontramos uma conta cadastrada com este e-mail.",
-        code: "EMAIL_NOT_FOUND",
+        error: "E-mail ou senha incorretos.",
+        code: "INVALID_CREDENTIALS",
       },
     });
-    expect(findUserByEmail).toHaveBeenCalledWith("naoexiste@example.com");
   });
 
-  it("informa senha incorreta quando o e-mail existe", async () => {
-    const findUserByEmail = vi.fn().mockResolvedValue({ id: "user-1" });
-    const result = await resolveLoginFailure({
-      email: "user@example.com",
-      error: { code: "invalid_credentials", message: "Invalid login credentials" },
-      findUserByEmail,
-    });
-
-    expect(result.body).toEqual({
-      error: "A senha informada está incorreta.",
-      code: "INVALID_PASSWORD",
-    });
-  });
-
-  it("preserva a orientação de confirmação de e-mail sem fazer busca administrativa", async () => {
-    const findUserByEmail = vi.fn();
-    const result = await resolveLoginFailure({
-      email: "user@example.com",
+  it("mantém erros de estado da conta específicos", () => {
+    const result = resolveLoginFailure({
       error: { code: "email_not_confirmed" },
-      findUserByEmail,
     });
 
     expect(result.status).toBe(403);
     expect(result.body.code).toBe("EMAIL_NOT_CONFIRMED");
-    expect(findUserByEmail).not.toHaveBeenCalled();
+  });
+
+  it("mantém falhas do serviço separadas de erros de credencial", () => {
+    const result = resolveLoginFailure({
+      error: { status: 500, message: "Auth service unavailable" },
+    });
+
+    expect(result.status).toBe(503);
+    expect(result.body.code).toBe("LOGIN_SYSTEM_ERROR");
   });
 });

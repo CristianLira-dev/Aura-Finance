@@ -1,10 +1,8 @@
-const INVALID_CREDENTIAL_CODES = new Set(["invalid_credentials", "user_not_found"]);
-
 function getAuthCode(error) {
   return String(error?.code || "").trim().toLowerCase();
 }
 
-export async function resolveLoginFailure({ email, error, findUserByEmail }) {
+export function resolveLoginFailure({ error }) {
   const code = getAuthCode(error);
 
   if (code === "email_not_confirmed") {
@@ -37,36 +35,22 @@ export async function resolveLoginFailure({ email, error, findUserByEmail }) {
     };
   }
 
-  const invalidCredentials = INVALID_CREDENTIAL_CODES.has(code)
-    || /invalid login credentials|invalid credentials/i.test(String(error?.message || ""));
-
-  if (invalidCredentials) {
-    const user = await findUserByEmail(email);
-
-    if (!user) {
-      return {
-        status: 401,
-        body: {
-          error: "Não encontramos uma conta cadastrada com este e-mail.",
-          code: "EMAIL_NOT_FOUND",
-        },
-      };
-    }
-
+  const status = Number(error?.status);
+  if (Number.isFinite(status) && status >= 500) {
     return {
-      status: 401,
+      status: 503,
       body: {
-        error: "A senha informada está incorreta.",
-        code: "INVALID_PASSWORD",
+        error: "Não foi possível entrar na sua conta devido a uma falha no serviço. Tente novamente.",
+        code: "LOGIN_SYSTEM_ERROR",
       },
     };
   }
 
   return {
-    status: Number(error?.status) >= 400 && Number(error?.status) < 500 ? Number(error.status) : 401,
+    status: 401,
     body: {
-      error: "Não foi possível entrar na sua conta. Tente novamente.",
-      code: "LOGIN_FAILED",
+      error: "E-mail ou senha incorretos.",
+      code: "INVALID_CREDENTIALS",
     },
   };
 }

@@ -242,28 +242,24 @@ app.post("/api/login", asyncRoute(async (req, res) => {
   let email;
   try {
     email = normalizeEmail(req.body?.email);
-  } catch (error) {
-    return res.status(error?.statusCode || 400).json({
-      error: error?.message || "Informe um e-mail válido.",
-      code: error?.code || "INVALID_EMAIL",
+  } catch {
+    return res.status(401).json({
+      error: "E-mail ou senha incorretos.",
+      code: "INVALID_CREDENTIALS",
     });
   }
 
   const password = String(req.body?.password || "");
   if (!password) {
-    return res.status(400).json({
-      error: "Informe sua senha.",
-      code: "PASSWORD_REQUIRED",
+    return res.status(401).json({
+      error: "E-mail ou senha incorretos.",
+      code: "INVALID_CREDENTIALS",
     });
   }
 
   const { data, error } = await getSupabasePublic().auth.signInWithPassword({ email, password });
   if (error || !data.session || !data.user) {
-    const failure = await resolveLoginFailure({
-      email,
-      error,
-      findUserByEmail: findAuthUserByEmail,
-    });
+    const failure = resolveLoginFailure({ error });
     return res.status(failure.status).json(failure.body);
   }
 

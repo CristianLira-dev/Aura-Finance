@@ -13,8 +13,8 @@ const ERROR_MESSAGES = [
   [/not found/i, "O recurso solicitado não foi encontrado."],
   [/already exists|duplicate/i, "Este registro já existe."],
   [/email.*already|already.*email/i, "Este e-mail já está cadastrado."],
-  [/invalid credentials/i, "E-mail ou senha inválidos."],
-  [/user not found/i, "Usuário não encontrado."],
+  [/invalid login credentials|invalid credentials/i, "E-mail ou senha incorretos."],
+  [/user not found/i, "E-mail ou senha incorretos."],
   [/password.*weak/i, "A senha informada não atende aos requisitos de segurança."],
 ];
 

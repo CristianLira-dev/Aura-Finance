@@ -7,6 +7,8 @@ import { inspectJwtAccessToken, storeAuthSession } from "../lib/authToken";
 import { translateErrorMessage } from "../lib/errorMessages";
 import styles from "./Auth.module.css";
 
+const LOGIN_CREDENTIAL_ERROR = "E-mail ou senha incorretos.";
+
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -33,7 +35,9 @@ function Login() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(translateErrorMessage(data.error, "Não foi possível entrar na sua conta."));
+        setError(response.status === 401
+          ? LOGIN_CREDENTIAL_ERROR
+          : translateErrorMessage(data.error, "Não foi possível entrar na sua conta."));
         return;
       }
 

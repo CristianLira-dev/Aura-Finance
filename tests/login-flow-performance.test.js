@@ -16,6 +16,8 @@ describe("fluxo rápido de login", () => {
     expect(route).toContain("signInWithPassword");
     expect(route).not.toContain("isEmailVerificationDue");
     expect(route).not.toContain("createEmailVerificationChallenge");
+    expect(route).not.toContain("findUserByEmail");
+    expect(route).not.toContain("findAuthUserByEmail");
   });
 
   it("não espera o processamento de agendamentos antes de sair da página de login", () => {
