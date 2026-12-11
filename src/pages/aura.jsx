@@ -268,12 +268,6 @@ function Aura() {
   const effectiveTransactions = transactions.filter(isFinanciallyEffectiveTransaction);
   const balanceEffectiveTransactions = effectiveTransactions
     .filter((transaction) => transaction.affectsBalance !== false);
-  const totalIncome = effectiveTransactions
-    .filter((transaction) => transaction.type === "income")
-    .reduce((total, transaction) => total + transaction.amount, 0);
-  const totalExpense = effectiveTransactions
-    .filter((transaction) => transaction.type === "expense")
-    .reduce((total, transaction) => total + transaction.amount, 0);
   const boxedInvestmentAmount = investmentBoxes
     .filter((box) => box.active)
     .reduce((total, box) => total + box.amount, 0);
