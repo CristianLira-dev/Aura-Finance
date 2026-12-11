@@ -31,6 +31,7 @@ function getTimeGreeting(date) {
 function Dashboard({
   transactions,
   totalInvested = 0,
+  availableBalance = 0,
   scheduledTransactions = [],
   onUpdateScheduledTransaction,
   onEditTransaction,
@@ -151,7 +152,7 @@ function Dashboard({
         </div>
         <div className={`${styles.cardsaldo} ${styles.balance}`} style={{ "--movement-color": movementColors.other }}>
           <span>Saldo</span>
-          <strong>{isPrivate ? privacyMask : animatedCurrency(totalIncome - totalExpense - totalInvested)}</strong>
+          <strong>{isPrivate ? privacyMask : animatedCurrency(availableBalance)}</strong>
         </div>
       </div>
       <div className={styles.overview}>
