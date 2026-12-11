@@ -307,13 +307,14 @@ describe("processamento de lançamentos programados no login", () => {
     expect(api.state.schedules[0].nextDate).toBe("2026-10-05");
   });
 
-  it("está conectado ao fluxo de login antes de abrir o dashboard", () => {
+  it("processa os agendamentos no Aura sem bloquear a navegação do login", () => {
     const loginPath = fileURLToPath(new URL("../src/pages/Login.jsx", import.meta.url));
-    const source = fs.readFileSync(loginPath, "utf8");
-    const processorIndex = source.indexOf("await processScheduledTransactionsOnLogin");
-    const navigateIndex = source.indexOf('navigate(location.state?.from?.pathname || "/aura"');
+    const auraPath = fileURLToPath(new URL("../src/pages/aura.jsx", import.meta.url));
+    const loginSource = fs.readFileSync(loginPath, "utf8");
+    const auraSource = fs.readFileSync(auraPath, "utf8");
 
-    expect(processorIndex).toBeGreaterThan(-1);
-    expect(navigateIndex).toBeGreaterThan(processorIndex);
+    expect(loginSource).not.toContain("processScheduledTransactionsOnLogin");
+    expect(loginSource).toContain('navigate(location.state?.from?.pathname || "/aura"');
+    expect(auraSource).toContain("await processScheduledTransactionsOnLogin");
   });
 });
