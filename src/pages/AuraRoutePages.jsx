@@ -12,6 +12,7 @@ import StatementImport from "../components/StatementImport/StatementImport";
 import DataSkeleton from "../components/Loading/DataSkeleton";
 import { getApiBase } from "../lib/apiBase";
 import { countScheduledRealizedTransactions } from "../lib/scheduledDebitCount";
+import { getRecordSelectionSummary } from "../lib/recordSelectionSummary";
 import { formatReferenceMonth, isFinanciallyEffectiveTransaction, isPendingTransaction, SCHEDULE_MODE } from "../lib/transactions";
 import styles from "./auraRoutes.module.css";
 
@@ -56,6 +57,7 @@ export function AuraRecordsPage() {
   const [visibleRecordsCount, setVisibleRecordsCount] = useState(5);
   const [visibleScheduledCount, setVisibleScheduledCount] = useState(5);
   const [payingTransactionId, setPayingTransactionId] = useState(null);
+  const [selectedRecordIds, setSelectedRecordIds] = useState([]);
   const settledTransactions = useMemo(
     () => effectiveTransactions || transactions.filter(isFinanciallyEffectiveTransaction),
     [effectiveTransactions, transactions],
@@ -80,12 +82,45 @@ export function AuraRecordsPage() {
     [settledTransactions, filter],
   );
   const visibleRecords = records.slice(0, visibleRecordsCount);
+  const selectableVisibleRecords = visibleRecords.filter((transaction) => ["income", "expense"].includes(transaction.type));
+  const selectedRecords = settledTransactions.filter((transaction) => selectedRecordIds.includes(String(transaction.id)));
+  const selectionSummary = getRecordSelectionSummary(selectedRecords);
+  const allVisibleSelectableRecordsSelected = selectableVisibleRecords.length > 0
+    && selectableVisibleRecords.every((transaction) => selectedRecordIds.includes(String(transaction.id)));
   const visibleScheduledTransactions = scheduledTransactions.slice(0, visibleScheduledCount);
 
   useEffect(() => {
     setVisibleRecordsCount(5);
     setVisibleScheduledCount(5);
   }, [filter, scheduledTransactions.length, transactions.length]);
+
+  useEffect(() => {
+    const selectableIds = new Set(
+      settledTransactions
+        .filter((transaction) => ["income", "expense"].includes(transaction.type))
+        .map((transaction) => String(transaction.id)),
+    );
+    setSelectedRecordIds((current) => current.filter((recordId) => selectableIds.has(recordId)));
+  }, [settledTransactions]);
+
+  const toggleRecordSelection = (transactionId) => {
+    const normalizedId = String(transactionId);
+    setSelectedRecordIds((current) => (
+      current.includes(normalizedId)
+        ? current.filter((recordId) => recordId !== normalizedId)
+        : [...current, normalizedId]
+    ));
+  };
+
+  const toggleVisibleRecordSelection = () => {
+    const visibleIds = selectableVisibleRecords.map((transaction) => String(transaction.id));
+    setSelectedRecordIds((current) => {
+      if (allVisibleSelectableRecordsSelected) {
+        return current.filter((recordId) => !visibleIds.includes(recordId));
+      }
+      return [...new Set([...current, ...visibleIds])];
+    });
+  };
 
   const handleMarkPaid = async (transactionId) => {
     if (!onMarkTransactionPaid || payingTransactionId) return;
@@ -162,8 +197,94 @@ export function AuraRecordsPage() {
       </div>
       <section className={styles.tableCard}>
         <div className={styles.cardHeading}><div><p className={styles.eyebrow}>MOVIMENTAÇÕES</p><h2>Registros financeiros</h2></div><span className={styles.counter}>{records.length} registros</span></div>
+
+        {selectionSummary.hasSelection ? (
+          <section className={styles.selectionSummary} aria-live="polite" aria-label="Resumo dos registros selecionados">
+            <div className={styles.selectionSummaryHeader}>
+              <div>
+                <p className={styles.eyebrow}>SELEÇÃO ATUAL</p>
+                <strong>{selectionSummary.selectedCount} registro(s) selecionado(s)</strong>
+              </div>
+              <button type="button" className={styles.clearSelectionButton} onClick={() => setSelectedRecordIds([])}>
+                Limpar seleção
+              </button>
+            </div>
+            <div className={styles.selectionMetrics}>
+              {selectionSummary.showIncome ? (
+                <article className={styles.selectionIncome}>
+                  <span>Receitas</span>
+                  <strong>{formatCurrency(selectionSummary.income)}</strong>
+                </article>
+              ) : null}
+              {selectionSummary.showExpense ? (
+                <article className={styles.selectionExpense}>
+                  <span>Gastos</span>
+                  <strong>{formatCurrency(selectionSummary.expense)}</strong>
+                </article>
+              ) : null}
+              {selectionSummary.showBalance ? (
+                <article className={styles.selectionBalance}>
+                  <span>Saldo</span>
+                  <strong>{formatCurrency(selectionSummary.balance)}</strong>
+                </article>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
         {records.length ? <>
-          <div className={styles.tableWrap}><table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Tipo</th><th>Valor</th><th>Ações</th></tr></thead><tbody>{visibleRecords.map((transaction) => <tr key={transaction.id}><td data-label="Descrição"><strong>{transaction.description || "Movimentação"}</strong></td><td data-label="Categoria">{transaction.category || "Sem categoria"}</td><td data-label="Data">{formatDate(transaction.date)}</td><td data-label="Tipo"><span className={`${styles.typeBadge} ${styles[transaction.type]}`}>{transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}</span></td><td data-label="Valor" className={styles.amount}>{transaction.type === "expense" ? "−" : "+"}{formatCurrency(transaction.amount)}</td><td data-label="Ações"><div className={styles.rowActions}><button type="button" className={styles.textAction} onClick={() => onEditTransaction(transaction, "transacao")}>Editar</button><button type="button" className={styles.deleteAction} onClick={() => onDeleteTransaction(transaction.id)}>Excluir</button></div></td></tr>)}</tbody></table></div>{visibleRecordsCount < records.length ? <button type="button" className={styles.loadMoreButton} onClick={() => setVisibleRecordsCount((current) => current + 10)}>Ver mais</button> : null}
+          <div className={styles.tableWrap}>
+            <table>
+              <thead>
+                <tr>
+                  <th className={styles.selectionColumn}>
+                    <input
+                      type="checkbox"
+                      className={styles.recordCheckbox}
+                      checked={allVisibleSelectableRecordsSelected}
+                      onChange={toggleVisibleRecordSelection}
+                      disabled={selectableVisibleRecords.length === 0}
+                      aria-label="Selecionar receitas e despesas visíveis"
+                    />
+                  </th>
+                  <th>Descrição</th>
+                  <th>Categoria</th>
+                  <th>Data</th>
+                  <th>Tipo</th>
+                  <th>Valor</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleRecords.map((transaction) => {
+                  const isSelectable = ["income", "expense"].includes(transaction.type);
+                  const isSelected = selectedRecordIds.includes(String(transaction.id));
+                  return (
+                    <tr key={transaction.id} className={isSelected ? styles.selectedRow : undefined}>
+                      <td data-label="Selecionar" className={styles.selectionCell}>
+                        {isSelectable ? (
+                          <input
+                            type="checkbox"
+                            className={styles.recordCheckbox}
+                            checked={isSelected}
+                            onChange={() => toggleRecordSelection(transaction.id)}
+                            aria-label={`Selecionar ${transaction.description || "movimentação"}`}
+                          />
+                        ) : <span className={styles.notSelectable} aria-label="Investimentos não entram nesta seleção">—</span>}
+                      </td>
+                      <td data-label="Descrição"><strong>{transaction.description || "Movimentação"}</strong></td>
+                      <td data-label="Categoria">{transaction.category || "Sem categoria"}</td>
+                      <td data-label="Data">{formatDate(transaction.date)}</td>
+                      <td data-label="Tipo"><span className={`${styles.typeBadge} ${styles[transaction.type]}`}>{transaction.type === "income" ? "Receita" : transaction.type === "expense" ? "Despesa" : "Investimento"}</span></td>
+                      <td data-label="Valor" className={styles.amount}>{transaction.type === "expense" ? "−" : "+"}{formatCurrency(transaction.amount)}</td>
+                      <td data-label="Ações"><div className={styles.rowActions}><button type="button" className={styles.textAction} onClick={() => onEditTransaction(transaction, "transacao")}>Editar</button><button type="button" className={styles.deleteAction} onClick={() => onDeleteTransaction(transaction.id)}>Excluir</button></div></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {visibleRecordsCount < records.length ? <button type="button" className={styles.loadMoreButton} onClick={() => setVisibleRecordsCount((current) => current + 10)}>Ver mais</button> : null}
         </> : <div className={styles.emptyState}><FaFileAlt /><strong>Nenhum registro encontrado</strong><p>Crie seu primeiro lançamento para começar a acompanhar sua vida financeira.</p><button type="button" className={styles.primaryButton} onClick={openTransactionModal}><FaPlus /> Adicionar registro</button></div>}
       </section>
       {scheduledTransactions.length ? (

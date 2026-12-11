@@ -176,6 +176,107 @@
   color: var(--color-text);
 }
 
+.selectionSummary {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.selectionSummaryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.selectionSummaryHeader strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--color-text);
+  font-size: 0.82rem;
+}
+
+.clearSelectionButton {
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background: transparent;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.clearSelectionButton:hover,
+.clearSelectionButton:focus-visible {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.selectionMetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.selectionMetrics article {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.selectionMetrics span {
+  color: var(--color-text-subtle);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.selectionMetrics strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.selectionIncome strong { color: var(--color-movement-income); }
+.selectionExpense strong { color: var(--color-movement-expense); }
+.selectionBalance strong { color: var(--color-accent-blue); }
+
+.selectionColumn,
+.selectionCell {
+  width: 42px;
+  text-align: center !important;
+}
+
+.recordCheckbox {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-blue);
+  cursor: pointer;
+}
+
+.recordCheckbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.notSelectable {
+  color: var(--color-text-subtle);
+}
+
+.selectedRow {
+  background: rgba(62, 207, 142, 0.055);
+}
+
 .typeBadge {
   padding: 4px 8px;
   border-radius: 999px;
@@ -513,11 +614,11 @@
 
   .tableWrap tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "description type"
-      "category amount"
-      "date actions";
+      "select description type"
+      "select category amount"
+      "select date actions";
     gap: 8px 12px;
     padding: 13px 0;
     border-bottom: 1px solid var(--color-border);
@@ -544,13 +645,15 @@
     content: attr(data-label);
   }
 
-  .tableWrap td:nth-child(1) { grid-area: description; }
-  .tableWrap td:nth-child(2) { grid-area: category; }
-  .tableWrap td:nth-child(3) { grid-area: date; }
-  .tableWrap td:nth-child(4) { grid-area: type; justify-self: end; }
-  .tableWrap td:nth-child(5) { grid-area: amount; justify-self: end; text-align: right; }
-  .tableWrap td:nth-child(6) { grid-area: actions; justify-self: start; }
-  .tableWrap td:nth-child(6)::before { display: none; }
+  .tableWrap td:nth-child(1) { grid-area: select; align-self: center; }
+  .tableWrap td:nth-child(1)::before { display: none; }
+  .tableWrap td:nth-child(2) { grid-area: description; }
+  .tableWrap td:nth-child(3) { grid-area: category; }
+  .tableWrap td:nth-child(4) { grid-area: date; }
+  .tableWrap td:nth-child(5) { grid-area: type; justify-self: end; }
+  .tableWrap td:nth-child(6) { grid-area: amount; justify-self: end; text-align: right; }
+  .tableWrap td:nth-child(7) { grid-area: actions; justify-self: start; }
+  .tableWrap td:nth-child(7)::before { display: none; }
   .tableWrap .rowActions { flex-wrap: wrap; }
 
   .metricGrid {
@@ -568,6 +671,10 @@
 
   .counter {
     margin-left: auto;
+  }
+
+  .selectionSummaryHeader {
+    align-items: flex-start;
   }
 }
 
@@ -615,24 +722,37 @@
   }
 
   .tableWrap tr {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
-      "description"
-      "category"
-      "date"
-      "type"
-      "amount"
-      "actions";
+      "select description"
+      "select category"
+      "select date"
+      "select type"
+      "select amount"
+      "select actions";
   }
 
-  .tableWrap td:nth-child(4),
-  .tableWrap td:nth-child(5) {
+  .tableWrap td:nth-child(5),
+  .tableWrap td:nth-child(6) {
     justify-self: start;
     text-align: left;
   }
 
-  .tableWrap td:nth-child(6) {
+  .tableWrap td:nth-child(7) {
     justify-self: stretch;
+  }
+
+  .selectionSummaryHeader {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .clearSelectionButton {
+    justify-self: start;
+  }
+
+  .selectionMetrics {
+    grid-template-columns: 1fr;
   }
 
   .tableWrap .rowActions {
