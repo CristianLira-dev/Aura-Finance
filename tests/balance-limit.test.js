@@ -26,11 +26,25 @@ describe("limite de saldo para transações", () => {
         { id: "expense", type: "expense", amount: 30, status: "PAID" },
         { id: "pending", type: "expense", amount: 80, status: "PENDING" },
         { id: "investment", type: "investment", amount: 10, status: "PAID" },
+        { id: "external-investment", type: "investment", amount: 500, status: "PAID", affects_balance: false },
+        { id: "external-expense", type: "expense", amount: 250, status: "PAID", affects_balance: false },
       ],
       investmentBoxes: [{ id: "box", amount: 20 }],
     });
 
     expect(balance).toBe(40);
+  });
+
+  it("ignora lançamentos patrimoniais marcados para não afetar o saldo", () => {
+    const balance = calculateAvailableBalance({
+      transactions: [
+        { type: "income", amount: 1000, status: "PAID" },
+        { type: "expense", amount: 230.26, status: "PAID", affects_balance: false },
+        { type: "investment", amount: 6669.50, status: "PAID", affects_balance: false },
+      ],
+    });
+
+    expect(balance).toBe(1000);
   });
 
   it("bloqueia uma despesa maior que o saldo e permite usar exatamente o saldo", () => {
@@ -56,6 +70,17 @@ describe("limite de saldo para transações", () => {
       availableBalance: 10,
       currentTransaction,
     })).toBe(true);
+  });
+
+  it("não devolve ao limite um lançamento editado que não afeta o saldo", () => {
+    const currentTransaction = {
+      type: "expense",
+      amount: 230.26,
+      status: "PAID",
+      affectsBalance: false,
+    };
+
+    expect(getOutgoingTransactionLimit(100, currentTransaction)).toBe(100);
   });
 
   it("gera a mensagem de toast com o saldo disponível em reais", () => {

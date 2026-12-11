@@ -20,6 +20,7 @@ export function calculateAvailableBalance({ transactions = [], investmentBoxes =
   for (const transaction of transactions) {
     if (excludeTransactionId && String(transaction?.id) === String(excludeTransactionId)) continue;
     if (String(transaction?.status || "PAID").toUpperCase() === STATUS_PENDING) continue;
+    if (transaction?.affects_balance === false || transaction?.affectsBalance === false) continue;
 
     const amount = toFiniteAmount(transaction?.amount);
     if (transaction?.type === "income") income += amount;
@@ -49,7 +50,7 @@ async function readUserFinancialState(userId) {
   const [transactionsResult, boxesResult] = await Promise.all([
     admin
       .from("transactions")
-      .select("id,type,amount,status")
+      .select("id,type,amount,status,affects_balance")
       .eq("user_id", userId),
     admin
       .from("investment_boxes")

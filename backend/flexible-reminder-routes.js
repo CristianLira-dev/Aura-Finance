@@ -63,6 +63,7 @@ function serializeTransaction(row) {
     status: row.status || STATUS_PAID,
     sourceScheduleId: row.source_schedule_id || null,
     paidAt: row.paid_at || null,
+    affectsBalance: row.affects_balance !== false,
     createdAt: row.created_at,
   };
 }

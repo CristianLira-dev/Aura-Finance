@@ -18,7 +18,7 @@ export function isOutgoingTransaction(type) {
 export function getOutgoingTransactionLimit(availableBalance, currentTransaction = null) {
   let limit = toFiniteAmount(availableBalance);
 
-  if (currentTransaction && isFinanciallyEffectiveTransaction(currentTransaction)) {
+  if (currentTransaction && currentTransaction.affectsBalance !== false && isFinanciallyEffectiveTransaction(currentTransaction)) {
     const currentAmount = toFiniteAmount(currentTransaction.amount);
     if (currentTransaction.type === "income") limit -= currentAmount;
     if (isOutgoingTransaction(currentTransaction.type)) limit += currentAmount;

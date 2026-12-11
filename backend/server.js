@@ -116,6 +116,7 @@ function serializeTransaction(row) {
     category: row.category,
     notes: row.notes || "",
     date: row.transaction_date,
+    affectsBalance: row.affects_balance !== false,
     createdAt: row.created_at,
   };
 }

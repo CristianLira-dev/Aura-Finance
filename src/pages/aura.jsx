@@ -266,21 +266,34 @@ function Aura() {
   }, []);
 
   const effectiveTransactions = transactions.filter(isFinanciallyEffectiveTransaction);
+  const balanceEffectiveTransactions = effectiveTransactions
+    .filter((transaction) => transaction.affectsBalance !== false);
   const totalIncome = effectiveTransactions
     .filter((transaction) => transaction.type === "income")
     .reduce((total, transaction) => total + transaction.amount, 0);
   const totalExpense = effectiveTransactions
     .filter((transaction) => transaction.type === "expense")
     .reduce((total, transaction) => total + transaction.amount, 0);
-  const totalInvested = investmentBoxes
+  const boxedInvestmentAmount = investmentBoxes
     .filter((box) => box.active)
-    .reduce((total, box) => total + box.amount, 0)
+    .reduce((total, box) => total + box.amount, 0);
+  const totalInvested = boxedInvestmentAmount
     + effectiveTransactions
       .filter((transaction) => transaction.type === "investment")
       .reduce((total, transaction) => total + transaction.amount, 0);
-  const availableBalance = totalIncome - totalExpense - totalInvested;
+  const balanceIncome = balanceEffectiveTransactions
+    .filter((transaction) => transaction.type === "income")
+    .reduce((total, transaction) => total + transaction.amount, 0);
+  const balanceExpense = balanceEffectiveTransactions
+    .filter((transaction) => transaction.type === "expense")
+    .reduce((total, transaction) => total + transaction.amount, 0);
+  const balanceInvestment = balanceEffectiveTransactions
+    .filter((transaction) => transaction.type === "investment")
+    .reduce((total, transaction) => total + transaction.amount, 0);
+  const availableBalance = balanceIncome - balanceExpense - balanceInvestment - boxedInvestmentAmount;
 
   const assertTransactionWithinBalance = (transactionData, currentTransaction = null) => {
+    if (currentTransaction?.affectsBalance === false) return;
     const limit = getOutgoingTransactionLimit(availableBalance, currentTransaction);
     if (!exceedsOutgoingTransactionLimit({
       type: transactionData?.type,
