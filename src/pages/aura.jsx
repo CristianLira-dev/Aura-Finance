@@ -545,6 +545,7 @@ function Aura() {
     transactions: effectiveTransactions,
     activityLog,
     totalInvested,
+    availableBalance,
     scheduledTransactions,
     isLoading: isDataLoading,
     onDeleteTransaction: handleDeleteTransaction,
