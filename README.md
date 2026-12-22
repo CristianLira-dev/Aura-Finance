@@ -1,139 +1,163 @@
-# AuraFinance
+[![AuraFinance — O que entrou, o que saiu e quanto sobrou. Resumo no computador e evolução financeira no celular.](docs/readme/capa.png)](https://aura-finance-system.vercel.app/)
 
-> **Clareza para organizar o presente. Confiança para planejar o futuro.**
+<p align="center">
+  <strong><a href="https://aura-finance-system.vercel.app/">Abrir AuraFinance</a></strong> &nbsp; · &nbsp;
+  <a href="#demonstração">Demonstração</a> &nbsp; · &nbsp;
+  <a href="#galeria">Galeria</a> &nbsp; · &nbsp;
+  <a href="#instagram">Instagram</a> &nbsp; · &nbsp;
+  <a href="#desenvolvimento-local">Desenvolvimento local</a>
+</p>
 
-O **AuraFinance** é uma experiência de gestão financeira pessoal criada para transformar informações dispersas em uma visão mais simples, clara e consciente da vida financeira.
+O **AuraFinance** é um app web de finanças pessoais e compartilhadas. Ele reúne lançamentos, contas a pagar e reservas por objetivo. Você pode conferir o saldo disponível hoje, comparar os gastos por categoria e consultar o histórico de uma conta conjunta.
 
-Mais do que registrar receitas e despesas, o produto foi pensado para ajudar cada pessoa a compreender seus hábitos, acompanhar sua evolução e tomar decisões com mais segurança. A proposta é unir organização, contexto e uma experiência visual sofisticada em um único espaço.
+**Explore sem cadastro.** Na [página inicial](https://aura-finance-system.vercel.app/), abra o **Tour guiado** na prévia do painel. Experimente trocar o período e filtrar as movimentações por receitas ou despesas.
 
-## O conceito
+## Demonstração
 
-Cuidar das finanças não deveria exigir planilhas complexas, múltiplas ferramentas ou conhecimentos técnicos. O AuraFinance nasce para tornar esse processo mais acessível, visual e próximo da rotina real de cada usuário.
+### Quanto sobrou do projeto de design?
 
-A plataforma reúne as principais informações financeiras em uma experiência única, permitindo acompanhar movimentações, identificar padrões, visualizar prioridades e construir uma relação mais equilibrada com o dinheiro.
+Marina recebeu **R$ 1.200** pelo trabalho. Para descobrir quanto sobrou, ela abre **Registros** e seleciona o pagamento, a impressão de R$ 320 e o transporte de R$ 80. A cada clique, o painel recalcula o resultado da seleção. A compra de mercado fica fora da conta.
 
-> **O AuraFinance não olha apenas para números. Ele ajuda a transformar números em decisões.**
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/registros.png">
+  <img src="docs/readme/selecao.gif" width="100%" alt="Marina seleciona o pagamento de R$ 1.200 e duas despesas. O saldo da seleção passa de R$ 1.200 para R$ 880 e termina em R$ 800.">
+</picture>
 
-## O problema que queremos resolver
+**Sobraram R$ 800.** Esse valor corresponde apenas aos três lançamentos selecionados. [Ver a tela completa de Registros](docs/readme/registros.png).
 
-Muitas pessoas sabem que precisam organizar a vida financeira, mas encontram dificuldades para manter registros atualizados, interpretar seus próprios hábitos e enxergar a evolução ao longo do tempo.
+## Galeria
 
-Despesas ficam espalhadas, receitas não são acompanhadas com precisão e objetivos acabam sendo adiados por falta de clareza. O AuraFinance foi concebido para reduzir essa fricção e oferecer uma leitura mais humana, objetiva e visual das finanças pessoais.
+As capturas e a animação mostram a interface do aplicativo em execução local, com respostas simuladas da API. Todos os nomes, valores e lançamentos são fictícios. Abra qualquer imagem para ver os detalhes.
 
-## Nossa proposta de valor
+| Resumo geral | Despesas por categoria |
+| :--- | :--- |
+| [![Resumo com receitas, investimentos, despesas, saldo disponível e próximos lançamentos](docs/readme/resumo.png)](docs/readme/resumo.png) | [![Gráfico de barras das despesas por categoria no tema claro](docs/readme/despesas.png)](docs/readme/despesas.png) |
+| **Caixinhas de investimento** | **Exportação de extrato** |
+| [![Reservas para emergências, viagem de férias e casa nova](docs/readme/caixinhas.png)](docs/readme/caixinhas.png) | [![Seleção do período e opções de download em PDF, CSV e OFX](docs/readme/extrato.png)](docs/readme/extrato.png) |
 
-| Pilar | Experiência proporcionada |
+### No celular
+
+<p align="center">
+  <a href="docs/readme/celular-ia.png"><img width="32%" src="docs/readme/celular-ia.png" alt="Formulário de lançamento por texto com a frase Gastei R$ 80 com transporte ontem."></a>
+  <a href="docs/readme/celular-caixinhas.png"><img width="32%" src="docs/readme/celular-caixinhas.png" alt="Lista de caixinhas e formulário para separar parte do saldo no tema claro."></a>
+  <a href="docs/readme/celular-evolucao.png"><img width="32%" src="docs/readme/celular-evolucao.png" alt="Gráfico de evolução com saldo acumulado, receitas e despesas de julho a dezembro."></a>
+</p>
+
+O botão **+** abre um novo lançamento. Na barra inferior, **Caixinhas** mostra quanto já foi reservado para cada objetivo e **Relatórios** compara receitas, despesas e saldo acumulado ao longo dos meses.
+
+## Recursos
+
+| Tarefa | Como funciona |
 | --- | --- |
-| **Clareza** | Informações organizadas para facilitar a compreensão da vida financeira. |
-| **Controle** | Acompanhamento de receitas, despesas, investimentos e compromissos. |
-| **Consciência** | Visualização de hábitos e padrões que influenciam as decisões. |
-| **Planejamento** | Apoio para transformar objetivos financeiros em próximos passos. |
-| **Privacidade** | Uma experiência pensada para que o usuário mantenha seus dados sob controle. |
-| **Simplicidade** | Menos complexidade operacional e mais foco no que realmente importa. |
+| Registrar uma movimentação | Informe tipo, categoria, valor e data ou use **Adicionar com IA** para descrever a transação em uma frase. |
+| Programar pagamentos | Defina uma data ou crie um lembrete mensal flexível. A despesa pendente só afeta o saldo quando você a marca como paga. |
+| Separar uma reserva | Transfira parte do saldo disponível para uma caixinha. A transferência não conta como despesa. |
+| Dividir as contas | Convide membros para uma conta conjunta e acompanhe as movimentações e os investimentos do grupo. |
+| Importar um extrato | Envie CSV, OFX ou PDF com texto selecionável de até 2 MB. Revise as categorias e possíveis duplicidades antes de confirmar. |
+| Exportar o histórico | Escolha o período e baixe as receitas e despesas em PDF, CSV ou OFX. |
+| Ocultar valores | Use **Ocultar valores** no resumo ao consultar o painel em público. |
 
-## Uma visão completa da vida financeira
+## Instagram
 
-O AuraFinance oferece uma experiência integrada para acompanhar diferentes dimensões do cotidiano financeiro. Cada recurso foi desenhado para funcionar de maneira intuitiva e contribuir para uma visão mais ampla do momento atual e das possibilidades futuras.
+Conceito de carrossel em três peças para o feed, no formato **4:5** (1080 × 1350 px). A sequência apresenta o painel, retoma o exemplo do projeto de design e mostra como separar o dinheiro por objetivo.
 
-### Dashboard financeiro
+<p align="center">
+  <a href="docs/readme/instagram/01-resumo.jpg"><img width="32%" src="docs/readme/instagram/01-resumo.jpg" alt="1 de 3. Para onde vai seu dinheiro? Uma passageira consulta o celular no trem."></a>
+  <a href="docs/readme/instagram/02-registros.jpg"><img width="32%" src="docs/readme/instagram/02-registros.jpg" alt="2 de 3. Quanto sobrou do projeto? Um recibo destaca R$ 800 de saldo após R$ 400 em gastos."></a>
+  <a href="docs/readme/instagram/03-caixinhas.jpg"><img width="32%" src="docs/readme/instagram/03-caixinhas.jpg" alt="3 de 3. Cada plano, uma caixinha. Uma casa e um avião representam dois objetivos de poupança."></a>
+</p>
 
-Uma visão geral com os principais indicadores da vida financeira, incluindo saldo disponível, receitas, despesas, economia e evolução ao longo do tempo.
+<p align="center"><a href="docs/readme/instagram/">Ver as três artes em tamanho completo</a></p>
 
-O dashboard foi pensado para apresentar contexto, não apenas valores isolados. Indicadores, gráficos e movimentações recentes trabalham juntos para mostrar o que está acontecendo e quais sinais merecem atenção.
+## Arquitetura
 
-### Registros de movimentações
+A interface em **React 18** usa **React Router** para navegação e **Chart.js** para os gráficos. A API em **Node.js e Express 5** valida as sessões com o **Supabase Auth** e acessa os dados no **PostgreSQL**. O **Ollama** é opcional.
 
-Receitas, despesas e investimentos podem ser organizados em um histórico centralizado, com informações de descrição, categoria, data, valor e observações.
-
-A experiência permite corrigir, revisar e atualizar registros sem perder a consistência da visão financeira do usuário.
-
-### Categorias personalizadas
-
-As movimentações podem ser organizadas por categorias que refletem a realidade de cada pessoa. Sugestões comuns tornam o início mais rápido, enquanto categorias personalizadas permitem adaptar a experiência a diferentes estilos de vida.
-
-### Evolução financeira
-
-Gráficos de linha e indicadores visuais ajudam a acompanhar a evolução do saldo, o comportamento das receitas e o controle das despesas ao longo do tempo.
-
-A intenção é tornar perceptível aquilo que muitas vezes passa despercebido em uma lista de números: progresso, mudanças de comportamento e oportunidades de melhoria.
-
-### Importação de extratos
-
-O AuraFinance foi pensado para reduzir o trabalho manual de organização. Extratos podem ser analisados, convertidos em movimentações e apresentados para revisão antes da confirmação.
-
-A pessoa mantém o controle sobre o que será salvo, podendo revisar categorias, datas, valores e possíveis duplicidades antes de concluir a operação.
-
-Quando a Ollama está configurada, o conteúdo textual do arquivo é enviado para uma análise semântica: a IA identifica movimentações mesmo quando o banco usa nomes de colunas diferentes, ordem de campos distinta, cabeçalhos ausentes ou texto convertido de PDF. O backend solicita uma lista estruturada de transações, valida cada data, valor, tipo e categoria e exibe o resultado na prévia editável. Se a IA estiver desativada ou não conseguir interpretar o arquivo, o parser local continua disponível como fallback para CSV, OFX e PDF com texto selecionável. Identificadores bancários, CPF, CNPJ e números longos são mascarados antes do envio ao provedor cloud.
-
-### Exportação e portabilidade
-
-As informações financeiras podem ser utilizadas em diferentes contextos, permitindo que o usuário tenha mais liberdade para consultar, transportar e analisar seu histórico quando necessário.
-
-### Planejamento e objetivos
-
-A organização financeira ganha mais significado quando está conectada a objetivos. O AuraFinance cria espaço para acompanhar prioridades, estruturar planos e visualizar a relação entre escolhas do presente e possibilidades futuras.
-
-## Uma experiência que acompanha o usuário
-
-A interface do AuraFinance foi construída para ser acolhedora, objetiva e consistente. A navegação prioriza hierarquia visual, linguagem clara e interações que ajudam o usuário a concluir suas tarefas sem distrações desnecessárias.
-
-A experiência visual combina superfícies sólidas, contraste equilibrado, tipografia legível e detalhes esmeralda que reforçam a sensação de confiança, progresso e organização.
-
-O produto também contempla diferentes necessidades de uso, com modo claro e escuro, adaptação para dispositivos móveis, foco em acessibilidade e recursos de privacidade para ocultar valores quando necessário.
-
-## Privacidade como parte da experiência
-
-Informações financeiras são pessoais e devem ser tratadas com responsabilidade. Por isso, a privacidade não é apresentada como um recurso adicional, mas como parte fundamental da experiência do AuraFinance.
-
-O usuário pode controlar a exposição visual dos valores, revisar suas preferências e utilizar o produto com mais tranquilidade em diferentes ambientes e situações do dia a dia.
-
-## Para quem é o AuraFinance
-
-O AuraFinance foi pensado para pessoas que desejam entender melhor sua relação com o dinheiro, independentemente do nível de experiência com organização financeira.
-
-Ele pode apoiar quem está começando a registrar as próprias movimentações, quem busca mais disciplina no acompanhamento mensal e quem deseja enxergar com mais clareza o caminho entre a situação atual e seus objetivos.
-
-## O que torna o AuraFinance diferente
-
-A proposta do AuraFinance não é transformar a vida financeira em uma obrigação burocrática. O objetivo é criar uma experiência que incentive melhores decisões por meio de informação organizada, visualização clara e uma relação mais natural com o planejamento.
-
-O diferencial está na combinação entre simplicidade e profundidade: simples o suficiente para fazer parte da rotina, completo o suficiente para acompanhar diferentes momentos da vida financeira.
-
-## Visão de futuro
-
-O AuraFinance está sendo desenvolvido como um espaço cada vez mais inteligente, pessoal e útil para decisões financeiras.
-
-A visão é evoluir de um organizador de movimentações para um companheiro de planejamento: uma experiência capaz de ajudar o usuário a perceber padrões, antecipar necessidades, acompanhar conquistas e construir uma relação mais consciente com seus recursos.
-
-## Identidade
-
-| Elemento | Direção do AuraFinance |
+| Parte do projeto | Pontos de entrada |
 | --- | --- |
-| **Personalidade** | Claro, confiável, sofisticado e próximo. |
-| **Estética** | Minimalista, tecnológica e funcional. |
-| **Linguagem** | Direta, acolhedora e orientada à ação. |
-| **Sensação** | Controle, tranquilidade e evolução. |
-| **Princípio** | A tecnologia deve simplificar decisões, não complicá-las. |
+| Interface e rotas | [App.jsx](src/App.jsx) · [Páginas](src/pages/) · [Componentes](src/components/) |
+| Estado financeiro e regras de cálculo | [Painel](src/pages/aura.jsx) · [Funções auxiliares](src/lib/) · [Resumo da seleção](src/lib/recordSelectionSummary.js) |
+| API | [Inicialização](backend/runtime.js) · [Rotas](backend/server.js) · [Conta conjunta](backend/joint-account-routes.js) |
+| Extratos e IA | [Importação](backend/statement-import.js) · [Exportação](backend/statement-export.js) · [Ollama](backend/ollama.js) |
+| Dados e autenticação | [Clientes Supabase](backend/supabase.js) · [Migrações SQL](supabase/migrations/) · [Verificação por e-mail](backend/email-auth.js) |
 
-## AuraFinance
+## Desenvolvimento local
 
-**Uma forma mais clara de olhar para o seu dinheiro.**
+Use **Node.js 22** e **npm**, como no [fluxo de integração contínua](.github/workflows/verify.yml).
 
-Organize escolhas. Acompanhe o que importa. Planeje o próximo passo.
-
-## Configuração da IA para registros
-
-O modal de novos lançamentos possui o modo **Adicionar com IA**. Ele envia uma descrição em linguagem natural ao backend, que interpreta o texto como receita, despesa ou investimento e, após uma resposta válida, registra automaticamente tipo, valor, descrição, categoria e data.
-
-A integração usa o Ollama no servidor tanto para os registros em linguagem natural quanto para a análise semântica de extratos. Em desenvolvimento local, é possível usar uma instância local com `OLLAMA_ENABLED=true` e `OLLAMA_MODEL=qwen3:4b`. Em produção, configure as variáveis no serviço backend do Render, nunca no frontend ou no Git:
-
-```env
-OLLAMA_ENABLED=true
-OLLAMA_BASE_URL=https://ollama.com
-OLLAMA_MODEL=gpt-oss:20b
-OLLAMA_API_KEY=seu_token_do_ollama
+```bash
+git clone https://github.com/CristianLira-dev/Aura-Finance.git
+cd Aura-Finance
+npm ci
 ```
 
-Quando `OLLAMA_BASE_URL` não é informado e `OLLAMA_API_KEY` está ausente, o backend assume a instância local `http://127.0.0.1:11434`, que não exige autenticação, usando `qwen3:4b` como padrão local. Se `OLLAMA_BASE_URL=https://ollama.com` for usado, `OLLAMA_API_KEY` é obrigatória e, sem `OLLAMA_MODEL`, o backend usa `gpt-oss:20b`, que está listado no catálogo cloud consultado. Se o provedor não estiver configurado ou indisponível, a interface informa o problema e nenhum registro é salvo. No modo IA, uma resposta válida é salva automaticamente; no modo Manual, o usuário continua confirmando o lançamento pelo botão de envio.
+### Abrir a interface
 
-As categorias recebidas do modelo são validadas no backend contra as categorias permitidas para cada tipo, assim como valor, data, descrição e tamanho do texto. A chave do provedor permanece exclusivamente no backend.
+Execute `npm run dev:web` e acesse [localhost:5173](http://localhost:5173/). A página inicial e o tour demonstrativo podem ser explorados sem credenciais.
+
+> [!IMPORTANT]
+> Sem `VITE_API_URL`, o [cliente HTTP](src/lib/apiBase.js) usa a API publicada mesmo em desenvolvimento. Para testar gravações em ambiente isolado, configure a API local e um projeto Supabase de desenvolvimento antes de entrar na conta. O [proxy do Vite](vite.config.js) também direciona chamadas relativas a `/api/joint-accounts` para o ambiente publicado.
+
+### Executar a interface e a API
+
+Use um projeto Supabase com o esquema base do AuraFinance instalado. As [migrações versionadas](supabase/migrations/) alteram tabelas existentes, como `public.transactions`, e são insuficientes para iniciar um banco vazio.
+
+Crie um arquivo `.env` na raiz e preencha os campos entre `<` e `>` com os dados do ambiente de desenvolvimento.
+
+```dotenv
+VITE_API_URL=http://localhost:3001
+PUBLIC_APP_URL=http://localhost:5173
+PORT=3001
+SUPABASE_URL=https://<projeto>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=<chave_publicavel>
+SUPABASE_SECRET_KEY=<chave_secreta>
+```
+
+Mantenha o arquivo fora do Git. Variáveis com prefixo `VITE_` ficam disponíveis no navegador. Guarde as chaves secretas exclusivamente no servidor.
+
+Com a configuração pronta, execute `npm run dev`. A interface abre na porta 5173 e a API escuta na porta 3001. Consulte [GET /api/health](http://localhost:3001/api/health) para verificar a conexão com o Supabase.
+
+<details>
+<summary><strong>Configurar cadastro, verificação e recuperação de senha com EmailJS</strong></summary>
+
+O cadastro exige o envio do código de verificação. Configure `EMAILJS_SERVICE_ID` e `EMAILJS_PUBLIC_KEY` no servidor e associe os IDs aos modelos usados por cada fluxo. Se o serviço exigir autenticação privada, configure também `EMAILJS_PRIVATE_KEY`.
+
+| Variável | Modelo |
+| --- | --- |
+| `EMAILJS_TEMPLATE_VERIFICATION_ID` | [Verificação por código](docs/emailjs-verification-template.html) |
+| `EMAILJS_TEMPLATE_RESET_ID` | [Redefinição de senha](docs/emailjs-reset-password-template.html) |
+| `EMAILJS_TEMPLATE_WELCOME_ID` | [Boas-vindas](docs/emailjs-welcome-template.html) |
+
+</details>
+
+<details>
+<summary><strong>Habilitar o Ollama local ou na nuvem</strong></summary>
+
+Com o modelo instalado no Ollama local, adicione estas variáveis ao ambiente do servidor e reinicie a API.
+
+```dotenv
+OLLAMA_ENABLED=true
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen3:4b
+```
+
+Para a versão em nuvem, use `OLLAMA_BASE_URL=https://ollama.com`, `OLLAMA_MODEL=gpt-oss:20b` e informe `OLLAMA_API_KEY` apenas no servidor.
+
+- **Lançamento por texto.** Ao clicar em **Interpretar e salvar com IA**, o app tenta salvar automaticamente a transação após a validação. Se a interpretação falhar, você pode preencher o formulário manual.
+- **Extratos.** O servidor mascara padrões como CPF, CNPJ e números de conta antes de enviar o texto ao modelo. Outros dados, como descrições e valores, podem seguir para o provedor configurado. Se a IA estiver desativada ou não retornar movimentações válidas, o servidor tenta usar o resultado do processamento local. A importação passa pela prévia editável.
+
+</details>
+
+### Verificar o projeto
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+O [GitHub Actions](https://github.com/CristianLira-dev/Aura-Finance/actions/workflows/verify.yml) executa essas verificações a cada envio para a branch `main`. Os [testes com Vitest](tests/) cobrem, entre outros fluxos, cálculo de saldo, registros selecionados, agendamentos, extratos e contas conjuntas.
+
+---
+
+Desenvolvido por [Cristian Lira](https://github.com/CristianLira-dev) · [Licença MIT](LICENSE)
